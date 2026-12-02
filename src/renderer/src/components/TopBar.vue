@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useGameStore } from '@renderer/stores/gameStore'
+import logoMark from '@renderer/assets/logo-mark.png'
 
 const emit = defineEmits<{
   openStats: []
@@ -29,9 +30,14 @@ function toggleSound(): void {
     <div class="flex items-center gap-5">
       <div class="flex items-center gap-2.5">
         <div
-          class="flex h-8 w-8 items-center justify-center rounded-lg border border-[#d9b466]/45 bg-[#d9b466]/10 font-casino text-lg text-[#f0d28c]"
+          class="flex h-9 w-9 items-center justify-center rounded-lg border border-[#d9b466]/35 bg-[#0a1f16]/90 p-1 shadow-inner"
         >
-          ♠
+          <img
+            :src="logoMark"
+            alt="Electron Blackjack Logo"
+            draggable="false"
+            class="h-full w-full object-contain"
+          />
         </div>
         <div>
           <h1 class="font-casino text-base font-bold tracking-wide text-[#f7f2e7] leading-tight">

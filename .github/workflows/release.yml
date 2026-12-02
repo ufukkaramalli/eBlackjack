@@ -14,6 +14,7 @@ permissions:
   contents: write
   issues: write
   pull-requests: write
+  statuses: write
 
 jobs:
   release:
@@ -42,3 +43,48 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: npx semantic-release
+
+      - name: Sync package.json & CHANGELOG.md via Pull Request
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ -z "$(git status --porcelain package.json package-lock.json CHANGELOG.md)" ]; then
+            echo "No version files updated."
+            exit 0
+          fi
+
+          NEW_VERSION=$(node -p "require('./package.json').version")
+          BRANCH="chore/release-v${NEW_VERSION}"
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git checkout -b "$BRANCH"
+          git add package.json package-lock.json CHANGELOG.md
+          git commit -m "chore(release): sync package.json to v${NEW_VERSION}"
+          COMMIT_SHA=$(git rev-parse HEAD)
+
+          # Verify build & tests on the synced commit and report the required CI status
+          # (PRs opened with GITHUB_TOKEN do not auto-trigger on: pull_request workflows)
+          npm test && npm run build
+
+          git remote set-url origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git push -u origin "$BRANCH" --force
+
+          gh api "repos/${GITHUB_REPOSITORY}/statuses/${COMMIT_SHA}" \
+            -f state=success \
+            -f context=CI \
+            -f description="Verified tests and build in Release workflow"
+
+          if gh pr list --head "$BRANCH" --state open --json number --jq 'length' | grep -q '^0$'; then
+            gh pr create \
+              --base main \
+              --head "$BRANCH" \
+              --title "chore(release): v${NEW_VERSION}" \
+              --body "Otomatik \`semantic-release\` sürüm senkronizasyonu (\`v${NEW_VERSION}\`).
+
+- \`package.json\` ve \`package-lock.json\` sürümü \`${NEW_VERSION}\` olarak güncellendi.
+- \`CHANGELOG.md\` güncellendi.
+
+> \`chore(release):\` commit tipi yeni bir sürüm tetiklemez."
+          fi

@@ -9,6 +9,7 @@ import DealerShoe from '@renderer/components/DealerShoe.vue'
 import ChipStack from '@renderer/components/ChipStack.vue'
 import StatsModal from '@renderer/components/StatsModal.vue'
 import SettingsModal from '@renderer/components/SettingsModal.vue'
+import logoMark from '@renderer/assets/logo-mark.png'
 
 const store = useGameStore()
 
@@ -80,6 +81,15 @@ onUnmounted(() => {
 
     <!-- Main Felt Arena -->
     <main class="relative z-10 flex flex-1 min-h-0 flex-col items-center justify-between px-4 py-3 sm:py-5">
+      <!-- Subtle embossed gold center-table logo watermark -->
+      <img
+        :src="logoMark"
+        alt=""
+        aria-hidden="true"
+        draggable="false"
+        class="pointer-events-none absolute top-[47%] left-1/2 -translate-x-1/2 -translate-y-1/2 h-[250px] w-[250px] sm:h-[300px] sm:w-[300px] select-none object-contain opacity-[0.085] mix-blend-screen"
+      />
+
       <!-- Authentic curved gold felt arc decoration -->
       <svg
         class="pointer-events-none absolute inset-x-0 top-[36%] -translate-y-1/2 mx-auto w-full max-w-4xl opacity-45"
