@@ -155,14 +155,22 @@ export const useGameStore = defineStore('blackjack', () => {
 
   function playRoundResultSound(settled: RoundState): void {
     const hasBlackjack = settled.playerHands.some((h) => h.outcome === 'blackjack')
-    const hasWin = settled.playerHands.some((h) => h.outcome === 'win')
-    const allPush = settled.playerHands.every((h) => h.outcome === 'push')
-
     if (hasBlackjack) {
       soundManager.playBlackjack()
-    } else if (hasWin) {
+      return
+    }
+
+    const totalBet =
+      settled.playerHands.reduce((sum, h) => sum + h.bet, 0) + settled.insuranceBet
+    const insuranceReturn =
+      settled.insuranceOutcome === 'won' ? settled.insuranceBet * 3 : 0
+    const totalPayout =
+      settled.playerHands.reduce((sum, h) => sum + h.payout, 0) + insuranceReturn
+    const net = totalPayout - totalBet
+
+    if (net > 0) {
       soundManager.playWin()
-    } else if (allPush) {
+    } else if (net === 0) {
       soundManager.playPush()
     } else {
       soundManager.playLose()

@@ -16,41 +16,41 @@ class SoundManager {
 
       const ctx = new AudioCtx()
 
-      // Soft dynamics + gentle high-frequency rolloff for warm acoustic lounge feel
+      // Warm acoustic lounge bus: gentle high-end smoothness + clean loudness control
       const lowpass = ctx.createBiquadFilter()
       lowpass.type = 'lowpass'
-      lowpass.frequency.value = 9200
+      lowpass.frequency.value = 9600
       lowpass.Q.value = 0.5
 
       const compressor = ctx.createDynamicsCompressor()
-      compressor.threshold.value = -16
-      compressor.knee.value = 18
+      compressor.threshold.value = -14
+      compressor.knee.value = 16
       compressor.ratio.value = 3
       compressor.attack.value = 0.004
       compressor.release.value = 0.16
 
       const master = ctx.createGain()
-      master.gain.value = 0.85
+      master.gain.value = 0.92
 
       master.connect(lowpass)
       lowpass.connect(compressor)
       compressor.connect(ctx.destination)
 
-      // Short subtle carpeted VIP lounge room impulse (~0.24s)
+      // Short subtle carpeted VIP lounge room impulse (~0.28s)
       const reverb = ctx.createConvolver()
-      const irLen = Math.floor(ctx.sampleRate * 0.24)
+      const irLen = Math.floor(ctx.sampleRate * 0.28)
       const ir = ctx.createBuffer(2, irLen, ctx.sampleRate)
       for (let ch = 0; ch < 2; ch++) {
         const channel = ir.getChannelData(ch)
         for (let i = 0; i < irLen; i++) {
-          const decay = Math.pow(1 - i / irLen, 3.2)
+          const decay = Math.pow(1 - i / irLen, 2.9)
           channel[i] = (Math.random() * 2 - 1) * decay * 0.45
         }
       }
       reverb.buffer = ir
 
       const reverbSend = ctx.createGain()
-      reverbSend.gain.value = 0.18
+      reverbSend.gain.value = 0.2
       reverbSend.connect(reverb)
       reverb.connect(lowpass)
 
@@ -75,7 +75,7 @@ class SoundManager {
     return this.ctx
   }
 
-  private route(node: AudioNode, wetAmount = 0.18): void {
+  private route(node: AudioNode, wetAmount = 0.2): void {
     if (!this.masterGain) return
     node.connect(this.masterGain)
     if (wetAmount > 0 && this.reverbSend && this.ctx) {
@@ -97,11 +97,10 @@ class SoundManager {
     const pitchJitter = 0.965 + Math.random() * 0.07
 
     const triggerTransient = (at: number, amp: number, brightScale: number): void => {
-      // Short woody-ceramic modal resonances
       const modes = [
-        { freq: 2420 * pitchJitter * brightScale, q: 16, gain: 0.075 * amp, decay: 0.028 },
-        { freq: 4380 * pitchJitter * brightScale, q: 22, gain: 0.055 * amp, decay: 0.022 },
-        { freq: 6820 * pitchJitter * brightScale, q: 18, gain: 0.03 * amp, decay: 0.015 }
+        { freq: 2420 * pitchJitter * brightScale, q: 16, gain: 0.08 * amp, decay: 0.028 },
+        { freq: 4380 * pitchJitter * brightScale, q: 22, gain: 0.058 * amp, decay: 0.022 },
+        { freq: 6820 * pitchJitter * brightScale, q: 18, gain: 0.032 * amp, decay: 0.015 }
       ]
 
       for (const m of modes) {
@@ -125,13 +124,12 @@ class SoundManager {
         src.start(at, Math.random() * 0.2, m.decay + 0.01)
       }
 
-      // Subtle low clay body knock
       const body = ctx.createOscillator()
       const bodyGain = ctx.createGain()
       body.type = 'sine'
       body.frequency.setValueAtTime(620 * pitchJitter, at)
       body.frequency.exponentialRampToValueAtTime(340 * pitchJitter, at + 0.018)
-      bodyGain.gain.setValueAtTime(0.038 * amp, at)
+      bodyGain.gain.setValueAtTime(0.042 * amp, at)
       bodyGain.gain.exponentialRampToValueAtTime(0.0001, at + 0.022)
       body.connect(bodyGain)
       this.route(bodyGain, 0.1)
@@ -139,7 +137,6 @@ class SoundManager {
       body.stop(at + 0.025)
     }
 
-    // Primary impact + realistic micro-settle click 16ms later
     triggerTransient(baseTime, 0.95 * intensity, 1.0)
     triggerTransient(baseTime + 0.016, 0.42 * intensity, 1.06)
   }
@@ -150,7 +147,7 @@ class SoundManager {
   public playChipCascade(count = 4, startOffsetSec = 0): void {
     const safeCount = Math.min(Math.max(count, 2), 6)
     for (let i = 0; i < safeCount; i++) {
-      this.playChip(startOffsetSec + i * 0.044, 0.72 + (i / safeCount) * 0.22)
+      this.playChip(startOffsetSec + i * 0.046, 0.72 + (i / safeCount) * 0.24)
     }
   }
 
@@ -164,7 +161,6 @@ class SoundManager {
     const now = ctx.currentTime + offsetSec
     const jitter = 0.93 + Math.random() * 0.14
 
-    // Felt-card friction swoosh
     const slide = ctx.createBufferSource()
     slide.buffer = this.noiseBuffer
 
@@ -184,7 +180,6 @@ class SoundManager {
     this.route(slideGain, 0.15)
     slide.start(now, Math.random() * 0.25, 0.07)
 
-    // Subtle crisp paper landing snap
     const snap = ctx.createBufferSource()
     snap.buffer = this.noiseBuffer
 
@@ -262,137 +257,143 @@ class SoundManager {
   }
 
   /**
-   * Warm velvet Rhodes-style electric piano note helper.
+   * Warm acoustic lounge tone (Rhodes / vibraphone bell hybrid) clearly audible on laptop speakers.
    */
-  private playVelvetNote(freq: number, startAt: number, duration: number, volume: number): void {
+  private playLoungeTone(
+    freq: number,
+    startAt: number,
+    duration: number,
+    volume: number,
+    brightness = 3200
+  ): void {
     const ctx = this.ctx
     if (!ctx) return
 
     const osc1 = ctx.createOscillator()
     const osc2 = ctx.createOscillator()
+    const osc3 = ctx.createOscillator()
+
     osc1.type = 'sine'
     osc2.type = 'triangle'
+    osc3.type = 'sine'
+
     osc1.frequency.setValueAtTime(freq, startAt)
     osc2.frequency.setValueAtTime(freq * 2, startAt)
+    osc3.frequency.setValueAtTime(freq * 3, startAt)
 
     const filter = ctx.createBiquadFilter()
     filter.type = 'lowpass'
-    filter.frequency.setValueAtTime(Math.min(freq * 4.2, 2600), startAt)
-    filter.frequency.exponentialRampToValueAtTime(Math.max(freq * 1.4, 420), startAt + duration)
+    filter.frequency.setValueAtTime(brightness, startAt)
+    filter.frequency.exponentialRampToValueAtTime(Math.max(freq * 1.6, 520), startAt + duration)
 
-    const harmGain = ctx.createGain()
-    harmGain.gain.setValueAtTime(0.16, startAt)
-    harmGain.gain.exponentialRampToValueAtTime(0.01, startAt + duration * 0.45)
+    const g2 = ctx.createGain()
+    g2.gain.setValueAtTime(0.28, startAt)
+    g2.gain.exponentialRampToValueAtTime(0.02, startAt + duration * 0.55)
+
+    const g3 = ctx.createGain()
+    g3.gain.setValueAtTime(0.11, startAt)
+    g3.gain.exponentialRampToValueAtTime(0.005, startAt + duration * 0.25)
 
     const env = ctx.createGain()
     env.gain.setValueAtTime(0.0001, startAt)
-    env.gain.linearRampToValueAtTime(volume, startAt + 0.014)
+    env.gain.linearRampToValueAtTime(volume, startAt + 0.01)
     env.gain.exponentialRampToValueAtTime(0.0001, startAt + duration)
 
     osc1.connect(filter)
-    osc2.connect(harmGain)
-    harmGain.connect(filter)
+    osc2.connect(g2)
+    g2.connect(filter)
+    osc3.connect(g3)
+    g3.connect(filter)
     filter.connect(env)
-    this.route(env, 0.36)
+    this.route(env, 0.34)
 
     osc1.start(startAt)
     osc2.start(startAt)
-    osc1.stop(startAt + duration + 0.03)
-    osc2.stop(startAt + duration + 0.03)
+    osc3.start(startAt)
+    osc1.stop(startAt + duration + 0.04)
+    osc2.stop(startAt + duration + 0.04)
+    osc3.stop(startAt + duration + 0.04)
   }
 
   /**
-   * Understated luxury lounge maj7 chord + soft payout chip clink.
+   * Win: Clear ascending luxury lounge resolution (D4 -> F#4 -> A4 -> D5) + payout chip clink.
    */
   public playWin(): void {
     const ctx = this.ensureGraph()
     if (!ctx) return
 
-    const now = ctx.currentTime
-    // Warm Dmaj7 voicing (D4, F#4, A4, C#5)
-    const chord = [293.66, 369.99, 440.0, 554.37]
-    chord.forEach((freq, idx) => {
-      this.playVelvetNote(freq, now + idx * 0.032, 0.72, 0.045)
-    })
-    this.playChipCascade(3, 0.08)
+    const now = ctx.currentTime + 0.06
+    const notes = [
+      { freq: 293.66, offset: 0, dur: 0.45, vol: 0.14 }, // D4
+      { freq: 369.99, offset: 0.085, dur: 0.48, vol: 0.15 }, // F#4
+      { freq: 440.0, offset: 0.17, dur: 0.55, vol: 0.16 }, // A4
+      { freq: 587.33, offset: 0.255, dur: 0.78, vol: 0.18 } // D5
+    ]
+
+    for (const n of notes) {
+      this.playLoungeTone(n.freq, now + n.offset, n.dur, n.vol, 3800)
+    }
+
+    this.playChipCascade(3, 0.22)
   }
 
   /**
-   * Rich VIP salon maj9 shimmer + celebratory clay chip cascade for natural Blackjack.
+   * Blackjack: Grand VIP salon maj9 flourish + rich celebratory chip cascade.
    */
   public playBlackjack(): void {
     const ctx = this.ensureGraph()
     if (!ctx) return
 
-    const now = ctx.currentTime
-    // Luxurious Dmaj9 voicing (D4, A4, C#5, E5, F#5)
-    const voicing = [293.66, 440.0, 554.37, 659.25, 739.99]
-    voicing.forEach((freq, idx) => {
-      this.playVelvetNote(freq, now + idx * 0.042, 0.95, 0.05)
-    })
-    this.playChipCascade(5, 0.12)
+    const now = ctx.currentTime + 0.06
+    const notes = [
+      { freq: 293.66, offset: 0, dur: 0.55, vol: 0.15 }, // D4
+      { freq: 369.99, offset: 0.065, dur: 0.55, vol: 0.15 }, // F#4
+      { freq: 440.0, offset: 0.13, dur: 0.65, vol: 0.16 }, // A4
+      { freq: 554.37, offset: 0.195, dur: 0.75, vol: 0.17 }, // C#5
+      { freq: 659.25, offset: 0.26, dur: 0.85, vol: 0.17 }, // E5
+      { freq: 739.99, offset: 0.33, dur: 1.05, vol: 0.19 } // F#5
+    ]
+
+    for (const n of notes) {
+      this.playLoungeTone(n.freq, now + n.offset, n.dur, n.vol, 4600)
+    }
+
+    this.playChipCascade(5, 0.2)
   }
 
   /**
-   * Dignified muted felt double-tap for Push (tie).
+   * Push (Tie): Distinct balanced neutral double-chime on the same pitch (neither rising nor falling).
    */
   public playPush(): void {
     const ctx = this.ensureGraph()
     if (!ctx) return
 
-    const now = ctx.currentTime
-    ;[0, 0.075].forEach((offset, i) => {
-      const osc = ctx.createOscillator()
-      const gain = ctx.createGain()
-      osc.type = 'sine'
-      const freq = i === 0 ? 195 : 232
-      osc.frequency.setValueAtTime(freq, now + offset)
-      osc.frequency.exponentialRampToValueAtTime(freq * 0.75, now + offset + 0.055)
-
-      gain.gain.setValueAtTime(0.0001, now + offset)
-      gain.gain.linearRampToValueAtTime(0.05, now + offset + 0.006)
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + offset + 0.075)
-
-      osc.connect(gain)
-      this.route(gain, 0.16)
-      osc.start(now + offset)
-      osc.stop(now + offset + 0.085)
+    const now = ctx.currentTime + 0.06
+    // Two identical poised fifth intervals (E4 + B4) — unmistakably neutral & even
+    ;[0, 0.17].forEach((offset) => {
+      this.playLoungeTone(329.63, now + offset, 0.26, 0.14, 2100) // E4
+      this.playLoungeTone(493.88, now + offset, 0.24, 0.11, 2400) // B4
     })
   }
 
   /**
-   * Restrained low acoustic felt thud + warm dampened bass interval for Loss / Bust.
+   * Lose / Bust: Distinct calm descending minor-triad resolution (G4 -> Eb4 -> C4),
+   * clearly audible on laptop speakers without sounding cartoonish.
    */
   public playLose(): void {
     const ctx = this.ensureGraph()
     if (!ctx) return
 
-    const now = ctx.currentTime
-    // Soft muted low fifth (A2 + D2 feel, deeply low-passed)
-    const notes = [146.83, 110.0]
-    notes.forEach((freq, idx) => {
-      const at = now + idx * 0.055
-      const osc = ctx.createOscillator()
-      const filter = ctx.createBiquadFilter()
-      const gain = ctx.createGain()
+    const now = ctx.currentTime + 0.08
+    const notes = [
+      { freq: 392.0, offset: 0, dur: 0.34, vol: 0.14 }, // G4
+      { freq: 311.13, offset: 0.125, dur: 0.38, vol: 0.15 }, // Eb4
+      { freq: 261.63, offset: 0.26, dur: 0.62, vol: 0.16 } // C4
+    ]
 
-      osc.type = 'sine'
-      osc.frequency.setValueAtTime(freq, at)
-      osc.frequency.exponentialRampToValueAtTime(freq * 0.94, at + 0.28)
-
-      filter.type = 'lowpass'
-      filter.frequency.setValueAtTime(320, at)
-
-      gain.gain.setValueAtTime(0.0001, at)
-      gain.gain.linearRampToValueAtTime(0.065, at + 0.015)
-      gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.3)
-
-      osc.connect(filter)
-      filter.connect(gain)
-      this.route(gain, 0.22)
-      osc.start(at)
-      osc.stop(at + 0.32)
-    })
+    for (const n of notes) {
+      this.playLoungeTone(n.freq, now + n.offset, n.dur, n.vol, 1750)
+    }
   }
 }
 
