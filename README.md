@@ -29,9 +29,20 @@ npm run dev
 | Komut | Açıklama |
 | --- | --- |
 | `npm run dev` | Geliştirme modunda (HMR ile) Electron uygulamasını başlatır |
-| `npm test` | Blackjack oyun motoru birim testlerini (Vitest) çalıştırır |
+| `npm run test` | Blackjack oyun motoru birim testlerini (Vitest) çalıştırır |
 | `npm run typecheck` | Main, preload ve Vue renderer için TypeScript tip kontrolü yapar |
 | `npm run build` | Tip kontrolü ve üretim derlemesini (`out/`) oluşturur |
+| `npm run release:dry` | Semantic Release simülasyonunu (dry-run) yerelde çalıştırır |
 | `npm run build:win` | Windows kurulum (`.exe` NSIS & portable) paketi üretir |
 | `npm run build:mac` | macOS (`.dmg` & `.zip`) paketi üretir |
 | `npm run build:linux` | Linux (`.AppImage` & `.deb`) paketi üretir |
+
+## Sürümleme (Semantic Release) & Dal Koruması
+
+- **`main` Dal Koruması:** Doğrudan push ve force-push kapalıdır; değişiklikler Pull Request + başarılı `CI` kontrolü ile birleştirilir.
+- **Otomatik Sürümleme:** `main` dalına birleştirilen [Conventional Commits](https://www.conventionalcommits.org/) biçimindeki commit'lere göre GitHub Actions üzerinden otomatik Git etiketi (`vX.Y.Z`) ve GitHub Release oluşturulur:
+  - `fix:`, `perf:`, `refactor:` → **Patch** (`1.0.x`)
+  - `feat:` → **Minor** (`1.x.0`)
+  - `feat!:` veya gövdede `BREAKING CHANGE:` → **Major** (`x.0.0`)
+  - `docs:`, `chore:`, `ci:`, `test:` → Yeni sürüm tetiklemez
+
