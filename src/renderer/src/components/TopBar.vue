@@ -34,14 +34,14 @@ function toggleSound(): void {
         >
           <img
             :src="logoMark"
-            alt="Electron Blackjack Logo"
+            alt="eBlackjack Logo"
             draggable="false"
             class="h-full w-full object-contain"
           />
         </div>
         <div>
           <h1 class="font-casino text-base font-bold tracking-wide text-[#f7f2e7] leading-tight">
-            Blackjack
+            eBlackjack
           </h1>
           <p class="text-[11px] text-white/50 leading-tight">
             {{ store.settings.deckCount }} Deste · {{ store.settings.dealerHitsSoft17 ? 'H17' : 'S17' }}
