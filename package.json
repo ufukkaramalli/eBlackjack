@@ -1,13 +1,13 @@
 {
-  "name": "electron-blackjack",
+  "name": "eblackjack",
   "version": "1.0.1",
-  "description": "Electron ve Vue 3 ile geliştirilen masaüstü Blackjack oyunu",
+  "description": "eBlackjack — Çoklu platform masaüstü Blackjack oyunu",
   "main": "./out/main/index.js",
   "author": "ufukkaramalli",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/ufukkaramalli/electron-blackjack.git"
+    "url": "https://github.com/ufukkaramalli/eBlackjack.git"
   },
   "scripts": {
     "predev": "node -e \"require('electron')\"",

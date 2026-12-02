@@ -1,5 +1,5 @@
-appId: com.ufukkaramalli.electronblackjack
-productName: Electron Blackjack
+appId: com.ufukkaramalli.eblackjack
+productName: eBlackjack
 directories:
   buildResources: build
   output: release
@@ -13,7 +13,7 @@ files:
 asarUnpack:
   - resources/**
 win:
-  executableName: electron-blackjack
+  executableName: eblackjack
   icon: build/icon.ico
   target:
     - nsis

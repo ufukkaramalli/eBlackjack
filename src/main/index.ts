@@ -24,7 +24,7 @@ function createWindow(): void {
     minWidth: 940,
     minHeight: 680,
     show: false,
-    title: 'Electron Blackjack',
+    title: 'eBlackjack',
     icon: iconImage,
     backgroundColor: '#0b2218',
     autoHideMenuBar: true,
@@ -52,8 +52,10 @@ function createWindow(): void {
   }
 }
 
+app.setName('eBlackjack')
+
 app.whenReady().then(() => {
-  electronApp.setAppUserModelId('com.ufukkaramalli.electronblackjack')
+  electronApp.setAppUserModelId('com.ufukkaramalli.eblackjack')
 
   if (process.platform === 'darwin' && app.dock) {
     const iconPath = resolveAppIconPath()
