@@ -1,0 +1,230 @@
+<script setup lang="ts">
+import { useGameStore } from '@renderer/stores/gameStore'
+import type { GameSettings, TableTheme } from '@shared/types'
+
+defineProps<{
+  open: boolean
+}>()
+
+const emit = defineEmits<{
+  close: []
+}>()
+
+const store = useGameStore()
+
+const DECK_OPTIONS: GameSettings['deckCount'][] = [1, 4, 6, 8]
+
+const THEMES: { id: TableTheme; name: string; swatch: string }[] = [
+  { id: 'emerald', name: 'Zümrüt Masa', swatch: 'bg-[#165239]' },
+  { id: 'burgundy', name: 'Bordo Kadife', swatch: 'bg-[#5d1924]' },
+  { id: 'midnight', name: 'Gece Mavisi', swatch: 'bg-[#17314a]' }
+]
+
+const BANKROLL_PRESETS = [500, 1000, 2500, 5000]
+</script>
+
+<template>
+  <Transition name="fade">
+    <div
+      v-if="open"
+      class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+      @click.self="emit('close')"
+    >
+      <div class="modal-panel w-full max-w-lg rounded-2xl p-6 text-white">
+        <div class="mb-5 flex items-center justify-between border-b border-white/10 pb-3.5">
+          <div>
+            <h2 class="font-casino text-xl font-bold text-[#f7f2e7]">Masa Ayarları</h2>
+            <p class="text-xs text-white/55">Kurallar, tema ve ses tercihleri</p>
+          </div>
+          <button
+            id="btn-close-settings"
+            type="button"
+            class="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 text-white/70 transition hover:bg-white/10 hover:text-white cursor-pointer"
+            @click="emit('close')"
+          >
+            ✕
+          </button>
+        </div>
+
+        <div class="space-y-5">
+          <!-- Table Theme -->
+          <div>
+            <label class="mb-2 block text-xs font-semibold uppercase tracking-wider text-white/65">
+              Masa Teması
+            </label>
+            <div class="grid grid-cols-3 gap-2.5">
+              <button
+                v-for="t in THEMES"
+                :key="t.id"
+                :id="`btn-theme-${t.id}`"
+                type="button"
+                class="flex items-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-medium transition cursor-pointer"
+                :class="
+                  store.settings.theme === t.id
+                    ? 'border-[#d9b466] bg-[#d9b466]/15 text-[#f7e7ba]'
+                    : 'border-white/10 bg-white/[0.03] text-white/75 hover:bg-white/[0.07]'
+                "
+                @click="store.updateSettings({ theme: t.id })"
+              >
+                <span class="h-4 w-4 rounded-full border border-white/30 shrink-0" :class="t.swatch" />
+                <span>{{ t.name }}</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Deck Count -->
+          <div>
+            <label class="mb-2 block text-xs font-semibold uppercase tracking-wider text-white/65">
+              Deste Sayısı (Shoe)
+            </label>
+            <div class="grid grid-cols-4 gap-2">
+              <button
+                v-for="count in DECK_OPTIONS"
+                :key="count"
+                type="button"
+                class="rounded-xl border py-2 text-xs font-semibold transition cursor-pointer"
+                :class="
+                  store.settings.deckCount === count
+                    ? 'border-[#d9b466] bg-[#d9b466]/15 text-[#f7e7ba]'
+                    : 'border-white/10 bg-white/[0.03] text-white/75 hover:bg-white/[0.07]'
+                "
+                @click="store.updateSettings({ deckCount: count })"
+              >
+                {{ count }} Deste
+              </button>
+            </div>
+          </div>
+
+          <!-- Soft 17 Rule -->
+          <div class="flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3">
+            <div>
+              <div class="text-sm font-medium text-white">Krupiye Soft 17 Kuralı</div>
+              <div class="text-xs text-white/55">
+                {{
+                  store.settings.dealerHitsSoft17
+                    ? 'H17 — Krupiye Soft 17\'de kart çeker'
+                    : 'S17 — Krupiye tüm 17\'lerde kalır (Standart)'
+                }}
+              </div>
+            </div>
+            <button
+              id="btn-toggle-s17"
+              type="button"
+              class="rounded-lg border px-3 py-1.5 text-xs font-bold transition cursor-pointer"
+              :class="
+                store.settings.dealerHitsSoft17
+                  ? 'border-amber-400/50 bg-amber-400/15 text-amber-200'
+                  : 'border-emerald-400/40 bg-emerald-500/15 text-emerald-200'
+              "
+              @click="store.updateSettings({ dealerHitsSoft17: !store.settings.dealerHitsSoft17 })"
+            >
+              {{ store.settings.dealerHitsSoft17 ? 'H17' : 'S17' }}
+            </button>
+          </div>
+
+          <!-- Speed & Sound -->
+          <div class="grid grid-cols-2 gap-3">
+            <div class="rounded-xl border border-white/10 bg-white/[0.03] p-3">
+              <div class="mb-2 text-xs font-medium text-white/70">Krupiye Hızı</div>
+              <div class="grid grid-cols-2 gap-1.5">
+                <button
+                  type="button"
+                  class="rounded-lg py-1.5 text-xs font-semibold transition cursor-pointer"
+                  :class="
+                    store.settings.animationSpeed === 'normal'
+                      ? 'bg-[#d9b466] text-[#171207]'
+                      : 'bg-white/5 text-white/70 hover:bg-white/10'
+                  "
+                  @click="store.updateSettings({ animationSpeed: 'normal' })"
+                >
+                  Normal
+                </button>
+                <button
+                  type="button"
+                  class="rounded-lg py-1.5 text-xs font-semibold transition cursor-pointer"
+                  :class="
+                    store.settings.animationSpeed === 'fast'
+                      ? 'bg-[#d9b466] text-[#171207]'
+                      : 'bg-white/5 text-white/70 hover:bg-white/10'
+                  "
+                  @click="store.updateSettings({ animationSpeed: 'fast' })"
+                >
+                  Hızlı
+                </button>
+              </div>
+            </div>
+
+            <div class="rounded-xl border border-white/10 bg-white/[0.03] p-3">
+              <div class="mb-2 text-xs font-medium text-white/70">Ses Efektleri</div>
+              <button
+                type="button"
+                class="w-full rounded-lg py-1.5 text-xs font-semibold transition cursor-pointer"
+                :class="
+                  store.settings.soundEnabled
+                    ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/40'
+                    : 'bg-white/5 text-white/60 border border-white/10'
+                "
+                @click="store.updateSettings({ soundEnabled: !store.settings.soundEnabled })"
+              >
+                {{ store.settings.soundEnabled ? 'Açık' : 'Kapalı' }}
+              </button>
+            </div>
+          </div>
+
+          <!-- Starting Bankroll & Refill -->
+          <div>
+            <div class="mb-2 flex items-center justify-between">
+              <label class="text-xs font-semibold uppercase tracking-wider text-white/65">
+                Başlangıç Kasası
+              </label>
+              <button
+                id="btn-refill-now"
+                type="button"
+                class="text-xs font-medium text-[#f0d28c] hover:underline cursor-pointer"
+                @click="store.refillBankroll()"
+              >
+                Kasayı Şimdi Yenile
+              </button>
+            </div>
+            <div class="grid grid-cols-4 gap-2">
+              <button
+                v-for="amount in BANKROLL_PRESETS"
+                :key="amount"
+                type="button"
+                class="tabular-nums rounded-xl border py-2 text-xs font-semibold transition cursor-pointer"
+                :class="
+                  store.settings.startingBankroll === amount
+                    ? 'border-[#d9b466] bg-[#d9b466]/15 text-[#f7e7ba]'
+                    : 'border-white/10 bg-white/[0.03] text-white/75 hover:bg-white/[0.07]'
+                "
+                @click="store.updateSettings({ startingBankroll: amount })"
+              >
+                ${{ amount.toLocaleString('en-US') }}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="mt-6 flex items-center justify-between border-t border-white/10 pt-3.5">
+          <button
+            id="btn-reset-all"
+            type="button"
+            class="rounded-lg border border-red-400/30 bg-red-500/10 px-3 py-1.5 text-xs font-medium text-red-300 transition hover:bg-red-500/20 cursor-pointer"
+            @click="store.resetAll()"
+          >
+            Her Şeyi Sıfırla
+          </button>
+
+          <button
+            type="button"
+            class="rounded-lg bg-white/10 px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-white/20 cursor-pointer"
+            @click="emit('close')"
+          >
+            Tamam
+          </button>
+        </div>
+      </div>
+    </div>
+  </Transition>
+</template>

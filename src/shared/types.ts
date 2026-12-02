@@ -1,0 +1,150 @@
+export type Suit = 'spades' | 'hearts' | 'diamonds' | 'clubs'
+
+export type Rank =
+  | 'A'
+  | '2'
+  | '3'
+  | '4'
+  | '5'
+  | '6'
+  | '7'
+  | '8'
+  | '9'
+  | '10'
+  | 'J'
+  | 'Q'
+  | 'K'
+
+export interface Card {
+  id: string
+  suit: Suit
+  rank: Rank
+  faceUp: boolean
+}
+
+export type HandOutcome = 'pending' | 'blackjack' | 'win' | 'lose' | 'bust' | 'push'
+
+export interface HandEvaluation {
+  total: number
+  hardTotal: number
+  isSoft: boolean
+  isBlackjack: boolean
+  isBust: boolean
+  canSplit: boolean
+}
+
+export interface PlayerHand {
+  id: string
+  cards: Card[]
+  bet: number
+  isDoubled: boolean
+  isSplit: boolean
+  isSplitAces: boolean
+  isStood: boolean
+  outcome: HandOutcome
+  payout: number
+}
+
+export type GamePhase =
+  | 'betting'
+  | 'insurance'
+  | 'player-turn'
+  | 'dealer-turn'
+  | 'round-over'
+
+export type TableTheme = 'emerald' | 'burgundy' | 'midnight'
+
+export interface GameSettings {
+  deckCount: 1 | 4 | 6 | 8
+  dealerHitsSoft17: boolean
+  startingBankroll: number
+  theme: TableTheme
+  soundEnabled: boolean
+  animationSpeed: 'normal' | 'fast'
+}
+
+export interface RoundHistoryItem {
+  id: string
+  timestamp: number
+  totalBet: number
+  totalPayout: number
+  net: number
+  outcomes: HandOutcome[]
+  dealerTotal: number
+}
+
+export interface GameStats {
+  roundsPlayed: number
+  handsPlayed: number
+  wins: number
+  losses: number
+  pushes: number
+  blackjacks: number
+  biggestWin: number
+  totalWagered: number
+  netProfit: number
+  currentStreak: number
+  bestStreak: number
+  history: RoundHistoryItem[]
+}
+
+export interface PersistedState {
+  bankroll: number
+  settings: GameSettings
+  stats: GameStats
+}
+
+export interface RoundState {
+  phase: GamePhase
+  shoe: Card[]
+  shoeSize: number
+  reshuffledThisRound: boolean
+  bankroll: number
+  stagedBet: number
+  lastBet: number
+  dealerCards: Card[]
+  playerHands: PlayerHand[]
+  activeHandIndex: number
+  insuranceBet: number
+  insuranceOutcome: 'none' | 'won' | 'lost'
+  message: string
+}
+
+export const DEFAULT_SETTINGS: GameSettings = {
+  deckCount: 6,
+  dealerHitsSoft17: false,
+  startingBankroll: 1000,
+  theme: 'emerald',
+  soundEnabled: true,
+  animationSpeed: 'normal'
+}
+
+export const DEFAULT_STATS: GameStats = {
+  roundsPlayed: 0,
+  handsPlayed: 0,
+  wins: 0,
+  losses: 0,
+  pushes: 0,
+  blackjacks: 0,
+  biggestWin: 0,
+  totalWagered: 0,
+  netProfit: 0,
+  currentStreak: 0,
+  bestStreak: 0,
+  history: []
+}
+
+export function createDefaultPersistedState(): PersistedState {
+  return {
+    bankroll: DEFAULT_SETTINGS.startingBankroll,
+    settings: { ...DEFAULT_SETTINGS },
+    stats: { ...DEFAULT_STATS, history: [] }
+  }
+}
+
+export interface BlackjackAPI {
+  loadState: () => Promise<PersistedState>
+  saveState: (state: PersistedState) => Promise<void>
+  resetState: () => Promise<PersistedState>
+  getPlatform: () => string
+}
