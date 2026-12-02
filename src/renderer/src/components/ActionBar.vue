@@ -1,0 +1,96 @@
+<script setup lang="ts">
+import { useGameStore } from '@renderer/stores/gameStore'
+
+const store = useGameStore()
+</script>
+
+<template>
+  <!-- Insurance Decision Prompt -->
+  <div
+    v-if="store.round.phase === 'insurance'"
+    class="flex flex-wrap items-center justify-center gap-3 w-full max-w-3xl mx-auto"
+  >
+    <div class="mr-2 text-sm text-white/85">
+      Sigorta (2:1 ödeme) —
+      <span class="tabular-nums font-bold text-[#f0d28c]">
+        ${{ store.insuranceCost.toLocaleString('en-US') }}
+      </span>
+    </div>
+
+    <button
+      id="btn-insurance-yes"
+      type="button"
+      class="rounded-xl bg-gradient-to-b from-[#e7c578] to-[#b88c38] px-5 py-2.5 text-sm font-bold text-[#1a1306] shadow-lg transition hover:brightness-110 active:scale-[0.98] cursor-pointer"
+      @click="store.chooseInsurance(true)"
+    >
+      Sigorta Al
+    </button>
+
+    <button
+      id="btn-insurance-no"
+      type="button"
+      class="rounded-xl border border-white/20 bg-white/[0.08] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-white/[0.15] active:scale-[0.98] cursor-pointer"
+      @click="store.chooseInsurance(false)"
+    >
+      Hayır, Devam Et
+    </button>
+  </div>
+
+  <!-- Active Player Turn Actions -->
+  <div
+    v-else-if="store.round.phase === 'player-turn'"
+    class="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3.5 w-full max-w-3xl mx-auto"
+  >
+    <button
+      id="btn-hit"
+      type="button"
+      class="flex items-center gap-2.5 rounded-xl bg-gradient-to-b from-emerald-500 to-emerald-700 px-6 py-3 text-sm font-bold text-white shadow-[0_8px_20px_rgba(16,185,129,0.28)] transition hover:brightness-110 active:scale-[0.98] disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
+      :disabled="!store.allowHit"
+      @click="store.hit()"
+    >
+      <span>Kart Çek</span>
+      <kbd class="rounded bg-black/25 px-1.5 py-0.5 text-[10px] font-semibold text-white/90">H</kbd>
+    </button>
+
+    <button
+      id="btn-stand"
+      type="button"
+      class="flex items-center gap-2.5 rounded-xl bg-gradient-to-b from-stone-200 to-stone-300 px-6 py-3 text-sm font-bold text-stone-900 shadow-lg transition hover:brightness-105 active:scale-[0.98] disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
+      :disabled="!store.allowStand"
+      @click="store.stand()"
+    >
+      <span>Kal</span>
+      <kbd class="rounded bg-black/15 px-1.5 py-0.5 text-[10px] font-semibold text-stone-800">S</kbd>
+    </button>
+
+    <button
+      id="btn-double"
+      type="button"
+      class="flex items-center gap-2.5 rounded-xl border border-[#d9b466]/55 bg-[#d9b466]/15 px-5 py-3 text-sm font-bold text-[#f4da9c] transition hover:bg-[#d9b466]/25 active:scale-[0.98] disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+      :disabled="!store.allowDouble"
+      @click="store.doubleDown()"
+    >
+      <span>İkiye Katla</span>
+      <kbd class="rounded bg-black/30 px-1.5 py-0.5 text-[10px] font-semibold text-[#f4da9c]/90">D</kbd>
+    </button>
+
+    <button
+      id="btn-split"
+      type="button"
+      class="flex items-center gap-2.5 rounded-xl border border-white/20 bg-white/[0.07] px-5 py-3 text-sm font-bold text-white transition hover:bg-white/[0.14] active:scale-[0.98] disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+      :disabled="!store.allowSplit"
+      @click="store.split()"
+    >
+      <span>Böl</span>
+      <kbd class="rounded bg-black/30 px-1.5 py-0.5 text-[10px] font-semibold text-white/80">P</kbd>
+    </button>
+  </div>
+
+  <!-- Dealer Turn Status -->
+  <div
+    v-else-if="store.round.phase === 'dealer-turn'"
+    class="flex items-center justify-center py-2.5 text-sm font-medium tracking-wide text-[#f0d28c]"
+  >
+    Krupiye kart çekiyor...
+  </div>
+</template>

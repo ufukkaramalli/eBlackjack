@@ -1,0 +1,206 @@
+@import "tailwindcss";
+
+:root {
+  --font-display: 'Georgia', 'Times New Roman', serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Inter, sans-serif;
+
+  /* Default: Classic Monte Carlo Emerald Felt */
+  --felt-center: #165239;
+  --felt-mid: #0f3d2a;
+  --felt-edge: #071e15;
+  --rail-bg: #1a120d;
+  --rail-border: rgba(214, 178, 102, 0.28);
+  --gold: #d9b466;
+  --gold-bright: #f0d28c;
+  --gold-muted: rgba(217, 180, 102, 0.52);
+  --surface: rgba(10, 18, 14, 0.72);
+  --surface-strong: rgba(14, 21, 18, 0.94);
+  --surface-border: rgba(217, 180, 102, 0.22);
+}
+
+[data-theme='burgundy'] {
+  --felt-center: #5d1924;
+  --felt-mid: #43111a;
+  --felt-edge: #21070c;
+  --rail-bg: #170c0d;
+  --rail-border: rgba(226, 188, 114, 0.3);
+  --surface: rgba(24, 9, 12, 0.76);
+  --surface-strong: rgba(28, 11, 14, 0.95);
+}
+
+[data-theme='midnight'] {
+  --felt-center: #17314a;
+  --felt-mid: #102336;
+  --felt-edge: #08121e;
+  --rail-bg: #0c121a;
+  --rail-border: rgba(186, 206, 224, 0.24);
+  --gold: #d6b876;
+  --gold-bright: #eed7a1;
+  --surface: rgba(10, 17, 26, 0.76);
+  --surface-strong: rgba(13, 21, 32, 0.95);
+}
+
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+  font-family: var(--font-sans);
+  color: #f4f1ea;
+  background-color: var(--felt-edge);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.font-casino {
+  font-family: var(--font-display);
+}
+
+/* Tactile felt background with overhead lamp vignette & subtle weave */
+.casino-table-bg {
+  background:
+    radial-gradient(ellipse 75% 65% at 50% 38%, var(--felt-center) 0%, var(--felt-mid) 58%, var(--felt-edge) 100%);
+  position: relative;
+}
+
+.casino-table-bg::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.16;
+  background-image:
+    radial-gradient(rgba(255, 255, 255, 0.12) 0.6px, transparent 0.6px),
+    radial-gradient(rgba(0, 0, 0, 0.25) 0.6px, transparent 0.6px);
+  background-size: 6px 6px;
+  background-position: 0 0, 3px 3px;
+}
+
+.table-panel {
+  background: var(--surface);
+  border: 1px solid var(--surface-border);
+  backdrop-filter: blur(12px);
+}
+
+.modal-panel {
+  background: var(--surface-strong);
+  border: 1px solid var(--surface-border);
+  box-shadow: 0 28px 64px rgba(0, 0, 0, 0.65);
+}
+
+/* 3D Playing Card Flip */
+.card-scene {
+  perspective: 900px;
+}
+
+.card-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.42s cubic-bezier(0.22, 0.9, 0.32, 1);
+}
+
+.card-inner.is-flipped {
+  transform: rotateY(180deg);
+}
+
+.card-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  border-radius: 10px;
+}
+
+.card-face-front {
+  background: linear-gradient(160deg, #fffdf8 0%, #f5efe1 100%);
+  border: 1px solid rgba(25, 22, 18, 0.18);
+  box-shadow:
+    0 10px 22px rgba(0, 0, 0, 0.38),
+    0 2px 5px rgba(0, 0, 0, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.card-face-back {
+  transform: rotateY(180deg);
+  background: #17243b;
+  border: 3px solid #f7f3e8;
+  box-shadow:
+    0 10px 22px rgba(0, 0, 0, 0.4),
+    0 2px 5px rgba(0, 0, 0, 0.24);
+  overflow: hidden;
+}
+
+.card-back-pattern {
+  background-color: #16233a;
+  background-image:
+    repeating-linear-gradient(
+      45deg,
+      rgba(217, 180, 102, 0.22) 0px,
+      rgba(217, 180, 102, 0.22) 1.5px,
+      transparent 1.5px,
+      transparent 9px
+    ),
+    repeating-linear-gradient(
+      -45deg,
+      rgba(217, 180, 102, 0.22) 0px,
+      rgba(217, 180, 102, 0.22) 1.5px,
+      transparent 1.5px,
+      transparent 9px
+    );
+}
+
+/* Card deal entrance transition */
+.card-deal-enter-active {
+  transition: all 0.28s cubic-bezier(0.2, 0.85, 0.3, 1);
+}
+
+.card-deal-leave-active {
+  transition: all 0.2s ease-in;
+}
+
+.card-deal-enter-from {
+  opacity: 0;
+  transform: translate(34px, -42px) scale(0.86) rotate(6deg);
+}
+
+.card-deal-leave-to {
+  opacity: 0;
+  transform: translateY(16px) scale(0.92);
+}
+
+/* Casino Chip styling */
+.casino-chip {
+  position: relative;
+  border-radius: 9999px;
+  box-shadow:
+    0 6px 14px rgba(0, 0, 0, 0.48),
+    inset 0 2px 3px rgba(255, 255, 255, 0.28),
+    inset 0 -3px 5px rgba(0, 0, 0, 0.4);
+  transition: transform 0.14s ease, box-shadow 0.14s ease, opacity 0.14s ease;
+}
+
+.casino-chip:hover:not(:disabled) {
+  transform: translateY(-4px) scale(1.04);
+  box-shadow:
+    0 11px 20px rgba(0, 0, 0, 0.56),
+    inset 0 2px 3px rgba(255, 255, 255, 0.36),
+    inset 0 -3px 5px rgba(0, 0, 0, 0.42);
+}
+
+.casino-chip:active:not(:disabled) {
+  transform: translateY(-1px) scale(0.98);
+}
+
+/* Fade / modal transitions */
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 0.18s ease;
+}
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
+}
