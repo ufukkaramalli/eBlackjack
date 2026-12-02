@@ -1,10 +1,23 @@
-import { app, BrowserWindow, ipcMain, shell } from 'electron'
+import { app, BrowserWindow, ipcMain, nativeImage, shell } from 'electron'
+import { existsSync } from 'fs'
 import { join } from 'path'
 import { electronApp, is, optimizer } from '@electron-toolkit/utils'
 import type { PersistedState } from '@shared/types'
 import { loadPersistedState, resetPersistedState, savePersistedState } from './storage'
 
+function resolveAppIconPath(): string | undefined {
+  const candidates = [
+    join(__dirname, '../../resources/icon.png'),
+    join(process.resourcesPath, 'app.asar.unpacked/resources/icon.png'),
+    join(process.resourcesPath, 'resources/icon.png')
+  ]
+  return candidates.find((p) => existsSync(p))
+}
+
 function createWindow(): void {
+  const iconPath = resolveAppIconPath()
+  const iconImage = iconPath ? nativeImage.createFromPath(iconPath) : undefined
+
   const mainWindow = new BrowserWindow({
     width: 1220,
     height: 820,
@@ -12,6 +25,7 @@ function createWindow(): void {
     minHeight: 680,
     show: false,
     title: 'Electron Blackjack',
+    icon: iconImage,
     backgroundColor: '#0b2218',
     autoHideMenuBar: true,
     webPreferences: {
@@ -40,6 +54,13 @@ function createWindow(): void {
 
 app.whenReady().then(() => {
   electronApp.setAppUserModelId('com.ufukkaramalli.electronblackjack')
+
+  if (process.platform === 'darwin' && app.dock) {
+    const iconPath = resolveAppIconPath()
+    if (iconPath) {
+      app.dock.setIcon(nativeImage.createFromPath(iconPath))
+    }
+  }
 
   app.on('browser-window-created', (_, window) => {
     optimizer.watchWindowShortcuts(window)
