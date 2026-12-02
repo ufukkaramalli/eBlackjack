@@ -1,0 +1,39 @@
+{
+  "branches": ["main"],
+  "plugins": [
+    [
+      "@semantic-release/commit-analyzer",
+      {
+        "preset": "conventionalcommits",
+        "releaseRules": [
+          { "type": "feat", "release": "minor" },
+          { "type": "fix", "release": "patch" },
+          { "type": "perf", "release": "patch" },
+          { "type": "refactor", "release": "patch" },
+          { "type": "revert", "release": "patch" },
+          { "breaking": true, "release": "major" }
+        ]
+      }
+    ],
+    [
+      "@semantic-release/release-notes-generator",
+      {
+        "preset": "conventionalcommits",
+        "presetConfig": {
+          "types": [
+            { "type": "feat", "section": "Yeni Özellikler" },
+            { "type": "fix", "section": "Hata Düzeltmeleri" },
+            { "type": "perf", "section": "Performans İyileştirmeleri" },
+            { "type": "refactor", "section": "Kod İyileştirmeleri" },
+            { "type": "revert", "section": "Geri Alınan Değişiklikler" },
+            { "type": "docs", "section": "Dokümantasyon", "hidden": true },
+            { "type": "chore", "section": "Bakım", "hidden": true },
+            { "type": "ci", "section": "CI/CD", "hidden": true },
+            { "type": "test", "section": "Testler", "hidden": true }
+          ]
+        }
+      }
+    ],
+    "@semantic-release/github"
+  ]
+}
