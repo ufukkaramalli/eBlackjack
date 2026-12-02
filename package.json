@@ -10,9 +10,12 @@
     "url": "https://github.com/ufukkaramalli/electron-blackjack.git"
   },
   "scripts": {
+    "predev": "node -e \"require('electron')\"",
     "dev": "electron-vite dev",
     "build": "npm run typecheck && electron-vite build",
+    "prepreview": "node -e \"require('electron')\"",
     "preview": "electron-vite preview",
+    "prestart": "node -e \"require('electron')\"",
     "start": "electron-vite preview",
     "typecheck": "npm run typecheck:node && npm run typecheck:web",
     "typecheck:node": "tsc --noEmit -p tsconfig.node.json --composite false",
