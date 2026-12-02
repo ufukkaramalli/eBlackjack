@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import type { Card, HandOutcome } from '@shared/types'
 import { evaluateHand, formatHandScore } from '@shared/engine/hand'
 import PlayingCard from './PlayingCard.vue'
+import ChipStack from './ChipStack.vue'
 
 const props = withDefaults(
   defineProps<{
@@ -78,26 +79,32 @@ const outcomeBadge = computed(() => {
   }
 })
 
-const netDelta = computed(() => {
-  if (props.outcome === 'pending' || props.bet <= 0) return null
-  const diff = props.payout - props.bet
-  if (diff > 0) return `+$${diff.toLocaleString('en-US')}`
-  if (diff < 0) return `-$${Math.abs(diff).toLocaleString('en-US')}`
-  return '$0'
+const profitAmount = computed(() => {
+  if (props.outcome !== 'win' && props.outcome !== 'blackjack') return 0
+  return Math.max(0, props.payout - props.bet)
+})
+
+const showTableBetChip = computed(() => {
+  if (props.isDealer || props.bet <= 0) return false
+  // On lose/bust the house sweeps the bet chips
+  if (props.outcome === 'lose' || props.outcome === 'bust') return false
+  return true
 })
 </script>
 
 <template>
   <div
-    class="relative flex flex-col items-center rounded-2xl px-4 py-3 transition-all duration-200"
+    class="relative flex flex-col items-center rounded-2xl px-4 py-2.5 transition-all duration-250"
     :class="[
-      isActive
-        ? 'bg-white/[0.06] ring-1 ring-[#d9b466]/60 shadow-[0_0_32px_rgba(217,180,102,0.14)]'
-        : 'bg-transparent'
+      outcome === 'blackjack'
+        ? 'bg-[#d9b466]/[0.08] ring-1 ring-[#f0d28c]/75 blackjack-halo'
+        : isActive
+          ? 'bg-white/[0.06] ring-1 ring-[#d9b466]/60 shadow-[0_0_32px_rgba(217,180,102,0.14)]'
+          : 'bg-transparent'
     ]"
   >
     <!-- Header row: Label + Score pill -->
-    <div class="mb-2.5 flex items-center gap-2.5">
+    <div class="mb-2 flex items-center gap-2">
       <span class="text-xs font-medium uppercase tracking-[0.16em] text-white/65">
         {{ label }}
       </span>
@@ -123,7 +130,7 @@ const netDelta = computed(() => {
     </div>
 
     <!-- Cards fan -->
-    <div class="relative flex min-h-[124px] sm:min-h-[140px] items-center justify-center">
+    <div class="relative flex min-h-[120px] sm:min-h-[136px] items-center justify-center">
       <TransitionGroup
         v-if="cards.length > 0"
         name="card-deal"
@@ -145,10 +152,10 @@ const netDelta = computed(() => {
       <!-- Empty felt card slot -->
       <div
         v-else
-        class="flex items-center justify-center rounded-xl border border-dashed border-white/15 bg-black/10"
+        class="flex items-center justify-center rounded-xl border border-dashed border-[#d9b466]/20 bg-black/10"
         :class="compact ? 'w-[74px] h-[106px]' : 'w-[86px] h-[124px] sm:w-[98px] sm:h-[140px]'"
       >
-        <span class="font-casino text-xl text-white/15">♠</span>
+        <span class="font-casino text-xl text-[#d9b466]/20">♠</span>
       </div>
 
       <!-- Outcome Overlay Pill -->
@@ -159,21 +166,57 @@ const netDelta = computed(() => {
           :class="outcomeBadge.classes"
         >
           {{ outcomeBadge.text }}
-          <span v-if="netDelta" class="ml-1.5 tabular-nums opacity-90">{{ netDelta }}</span>
         </div>
       </Transition>
     </div>
 
-    <!-- Bet chip indicator below player hand -->
-    <div v-if="!isDealer && bet > 0" class="mt-4 flex items-center gap-1.5 text-xs text-white/80">
-      <span
-        class="inline-flex h-4 w-4 items-center justify-center rounded-full border border-[#d9b466] bg-[#d9b466]/20 text-[9px] font-bold text-[#f0d28c]"
-      >
-        $
-      </span>
-      <span class="tabular-nums font-semibold text-[#f0d28c]">
-        ${{ bet.toLocaleString('en-US') }}
-      </span>
+    <!-- Recessed Gold Betting Circle & 3D Chip Stacks (Player only) -->
+    <div
+      v-if="!isDealer"
+      class="mt-5 flex min-h-[78px] items-end justify-center gap-4"
+    >
+      <div class="relative flex flex-col items-center justify-end">
+        <!-- Fixed true circular gold betting spot painted on the felt -->
+        <div
+          class="pointer-events-none absolute bottom-5 left-1/2 -translate-x-1/2 rounded-full border transition-colors duration-200"
+          :class="[
+            compact ? 'h-[50px] w-[50px]' : 'h-[62px] w-[62px]',
+            bet > 0 && showTableBetChip
+              ? 'border-[#d9b466]/65 bg-black/25 shadow-[inset_0_2px_10px_rgba(0,0,0,0.45)]'
+              : 'border-dashed border-[#d9b466]/30 bg-black/10'
+          ]"
+        />
+
+        <!-- 3D stacked chips rising out of the betting circle -->
+        <div
+          class="relative z-10 flex items-end justify-center"
+          :class="compact ? 'min-w-[54px] min-h-[68px]' : 'min-w-[66px] min-h-[76px]'"
+        >
+          <ChipStack
+            v-if="showTableBetChip"
+            :amount="bet"
+            variant="bet"
+            :size="compact ? 'sm' : 'md'"
+          />
+          <span
+            v-else
+            class="mb-[38px] text-[10px] font-medium uppercase tracking-[0.16em] text-[#d9b466]/40"
+          >
+            {{ outcome === 'lose' || outcome === 'bust' ? '—' : 'Bahis' }}
+          </span>
+        </div>
+      </div>
+
+      <!-- Payout chip stack sliding in on Win / Blackjack -->
+      <Transition name="payout-slide">
+        <div v-if="profitAmount > 0" class="flex items-end">
+          <ChipStack
+            :amount="profitAmount"
+            variant="payout"
+            :size="compact ? 'sm' : 'md'"
+          />
+        </div>
+      </Transition>
     </div>
   </div>
 </template>

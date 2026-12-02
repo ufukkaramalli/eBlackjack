@@ -8,9 +8,9 @@ const store = useGameStore()
   <!-- Insurance Decision Prompt -->
   <div
     v-if="store.round.phase === 'insurance'"
-    class="flex flex-wrap items-center justify-center gap-3 w-full max-w-3xl mx-auto"
+    class="flex flex-nowrap items-center justify-center gap-3 w-full max-w-4xl mx-auto"
   >
-    <div class="mr-2 text-sm text-white/85">
+    <div class="mr-2 text-sm text-white/85 whitespace-nowrap">
       Sigorta (2:1 ödeme) —
       <span class="tabular-nums font-bold text-[#f0d28c]">
         ${{ store.insuranceCost.toLocaleString('en-US') }}
@@ -20,7 +20,7 @@ const store = useGameStore()
     <button
       id="btn-insurance-yes"
       type="button"
-      class="rounded-xl bg-gradient-to-b from-[#e7c578] to-[#b88c38] px-5 py-2.5 text-sm font-bold text-[#1a1306] shadow-lg transition hover:brightness-110 active:scale-[0.98] cursor-pointer"
+      class="whitespace-nowrap rounded-xl bg-gradient-to-b from-[#e7c578] to-[#b88c38] px-5 py-2.5 text-sm font-bold text-[#1a1306] shadow-lg transition hover:brightness-110 active:scale-[0.98] cursor-pointer"
       @click="store.chooseInsurance(true)"
     >
       Sigorta Al
@@ -29,7 +29,7 @@ const store = useGameStore()
     <button
       id="btn-insurance-no"
       type="button"
-      class="rounded-xl border border-white/20 bg-white/[0.08] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-white/[0.15] active:scale-[0.98] cursor-pointer"
+      class="whitespace-nowrap rounded-xl border border-white/20 bg-white/[0.08] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-white/[0.15] active:scale-[0.98] cursor-pointer"
       @click="store.chooseInsurance(false)"
     >
       Hayır, Devam Et
@@ -39,12 +39,12 @@ const store = useGameStore()
   <!-- Active Player Turn Actions -->
   <div
     v-else-if="store.round.phase === 'player-turn'"
-    class="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3.5 w-full max-w-3xl mx-auto"
+    class="flex flex-nowrap items-center justify-center gap-3 w-full max-w-4xl mx-auto"
   >
     <button
       id="btn-hit"
       type="button"
-      class="flex items-center gap-2.5 rounded-xl bg-gradient-to-b from-emerald-500 to-emerald-700 px-6 py-3 text-sm font-bold text-white shadow-[0_8px_20px_rgba(16,185,129,0.28)] transition hover:brightness-110 active:scale-[0.98] disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
+      class="flex items-center gap-2.5 whitespace-nowrap rounded-xl bg-gradient-to-b from-emerald-500 to-emerald-700 px-6 py-2.5 text-sm font-bold text-white shadow-[0_8px_20px_rgba(16,185,129,0.28)] transition hover:brightness-110 active:scale-[0.98] disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
       :disabled="!store.allowHit"
       @click="store.hit()"
     >
@@ -55,7 +55,7 @@ const store = useGameStore()
     <button
       id="btn-stand"
       type="button"
-      class="flex items-center gap-2.5 rounded-xl bg-gradient-to-b from-stone-200 to-stone-300 px-6 py-3 text-sm font-bold text-stone-900 shadow-lg transition hover:brightness-105 active:scale-[0.98] disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
+      class="flex items-center gap-2.5 whitespace-nowrap rounded-xl bg-gradient-to-b from-stone-200 to-stone-300 px-6 py-2.5 text-sm font-bold text-stone-900 shadow-lg transition hover:brightness-105 active:scale-[0.98] disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
       :disabled="!store.allowStand"
       @click="store.stand()"
     >
@@ -66,7 +66,7 @@ const store = useGameStore()
     <button
       id="btn-double"
       type="button"
-      class="flex items-center gap-2.5 rounded-xl border border-[#d9b466]/55 bg-[#d9b466]/15 px-5 py-3 text-sm font-bold text-[#f4da9c] transition hover:bg-[#d9b466]/25 active:scale-[0.98] disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+      class="flex items-center gap-2.5 whitespace-nowrap rounded-xl border border-[#d9b466]/55 bg-[#d9b466]/15 px-5 py-2.5 text-sm font-bold text-[#f4da9c] transition hover:bg-[#d9b466]/25 active:scale-[0.98] disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
       :disabled="!store.allowDouble"
       @click="store.doubleDown()"
     >
@@ -77,7 +77,7 @@ const store = useGameStore()
     <button
       id="btn-split"
       type="button"
-      class="flex items-center gap-2.5 rounded-xl border border-white/20 bg-white/[0.07] px-5 py-3 text-sm font-bold text-white transition hover:bg-white/[0.14] active:scale-[0.98] disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+      class="flex items-center gap-2.5 whitespace-nowrap rounded-xl border border-white/20 bg-white/[0.07] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-white/[0.14] active:scale-[0.98] disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
       :disabled="!store.allowSplit"
       @click="store.split()"
     >
@@ -89,8 +89,9 @@ const store = useGameStore()
   <!-- Dealer Turn Status -->
   <div
     v-else-if="store.round.phase === 'dealer-turn'"
-    class="flex items-center justify-center py-2.5 text-sm font-medium tracking-wide text-[#f0d28c]"
+    class="flex items-center justify-center gap-2.5 w-full text-sm font-medium tracking-wide text-[#f0d28c]"
   >
-    Krupiye kart çekiyor...
+    <span class="inline-block h-2 w-2 rounded-full bg-[#d9b466] animate-pulse" />
+    <span>Krupiye kart çekiyor...</span>
   </div>
 </template>

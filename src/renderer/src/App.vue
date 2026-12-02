@@ -5,6 +5,8 @@ import TopBar from '@renderer/components/TopBar.vue'
 import HandArea from '@renderer/components/HandArea.vue'
 import ChipTray from '@renderer/components/ChipTray.vue'
 import ActionBar from '@renderer/components/ActionBar.vue'
+import DealerShoe from '@renderer/components/DealerShoe.vue'
+import ChipStack from '@renderer/components/ChipStack.vue'
 import StatsModal from '@renderer/components/StatsModal.vue'
 import SettingsModal from '@renderer/components/SettingsModal.vue'
 
@@ -20,8 +22,8 @@ const showChipTray = computed(
 
 const ruleInscription = computed(() =>
   store.settings.dealerHitsSoft17
-    ? 'BLACKJACK PAYS 3 TO 2 · DEALER HITS SOFT 17'
-    : 'BLACKJACK PAYS 3 TO 2 · DEALER STANDS ON ALL 17s'
+    ? 'BLACKJACK PAYS 3 TO 2 · INSURANCE PAYS 2 TO 1 · DEALER HITS SOFT 17'
+    : 'BLACKJACK PAYS 3 TO 2 · INSURANCE PAYS 2 TO 1 · DEALER STANDS ON ALL 17s'
 )
 
 function handleKeyDown(e: KeyboardEvent): void {
@@ -39,7 +41,7 @@ function handleKeyDown(e: KeyboardEvent): void {
 
   if ((key === ' ' || key === 'enter') && showChipTray.value && store.canDeal) {
     e.preventDefault()
-    store.deal()
+    void store.deal()
     return
   }
 
@@ -62,9 +64,9 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="casino-table-bg flex h-full w-full flex-col justify-between overflow-hidden">
+  <div class="casino-table-bg flex h-full w-full flex-col overflow-hidden">
     <!-- Top Header Rail -->
-    <TopBar @open-stats="statsOpen = true" @open-settings="settingsOpen = true" />
+    <TopBar class="shrink-0" @open-stats="statsOpen = true" @open-settings="settingsOpen = true" />
 
     <!-- Shuffle toast -->
     <Transition name="fade">
@@ -77,9 +79,52 @@ onUnmounted(() => {
     </Transition>
 
     <!-- Main Felt Arena -->
-    <main class="relative z-10 flex flex-1 flex-col items-center justify-between px-4 py-4 sm:py-6">
+    <main class="relative z-10 flex flex-1 min-h-0 flex-col items-center justify-between px-4 py-3 sm:py-5">
+      <!-- Authentic curved gold felt arc decoration -->
+      <svg
+        class="pointer-events-none absolute inset-x-0 top-[36%] -translate-y-1/2 mx-auto w-full max-w-4xl opacity-45"
+        viewBox="0 0 900 150"
+        fill="none"
+        aria-hidden="true"
+      >
+        <defs>
+          <path id="felt-arc-path" d="M 70 36 Q 450 124 830 36" />
+        </defs>
+        <path
+          d="M 48 22 Q 450 118 852 22"
+          stroke="var(--gold)"
+          stroke-opacity="0.28"
+          stroke-width="1.2"
+        />
+        <path
+          d="M 82 48 Q 450 134 818 48"
+          stroke="var(--gold)"
+          stroke-opacity="0.18"
+          stroke-width="1"
+        />
+        <text
+          fill="var(--gold)"
+          fill-opacity="0.82"
+          font-size="11.5"
+          font-family="Georgia, serif"
+          letter-spacing="4.2"
+        >
+          <textPath href="#felt-arc-path" startOffset="50%" text-anchor="middle">
+            {{ ruleInscription }}
+          </textPath>
+        </text>
+      </svg>
+
+      <!-- Visual Dealer Shoe in upper-right corner -->
+      <DealerShoe
+        class="absolute top-4 right-5 z-10"
+        :remaining="store.round.shoe.length"
+        :total="store.round.shoeSize"
+        :shuffling="store.shuffleNotice"
+      />
+
       <!-- Dealer Zone -->
-      <section class="flex w-full justify-center">
+      <section class="relative z-10 flex w-full justify-center">
         <HandArea
           label="Krupiye"
           :cards="store.round.dealerCards"
@@ -88,37 +133,41 @@ onUnmounted(() => {
         />
       </section>
 
-      <!-- Table Inscription & Status Banner -->
-      <section class="my-1 flex flex-col items-center text-center">
-        <div
-          class="font-casino text-[11px] sm:text-xs uppercase tracking-[0.26em] text-[#d9b466]/45"
-        >
-          {{ ruleInscription }}
-        </div>
-
+      <!-- Center Status Banner & Insurance Chip Spot -->
+      <section class="relative z-10 mt-6 flex flex-col items-center gap-2 text-center">
         <div
           id="table-status-message"
-          class="mt-2 rounded-full border border-white/10 bg-black/30 px-4 py-1 text-xs sm:text-sm font-medium text-[#f7f2e7] backdrop-blur-sm"
+          class="rounded-full border border-[#d9b466]/20 bg-black/40 px-4 py-1 text-xs sm:text-sm font-medium text-[#f7f2e7] shadow-md backdrop-blur-sm"
         >
           {{ store.round.message }}
         </div>
 
-        <div
-          v-if="store.round.insuranceBet > 0"
-          class="mt-1.5 text-[11px] text-[#f0d28c]/85"
-        >
-          Sigorta: ${{ store.round.insuranceBet.toLocaleString('en-US') }}
-          <span v-if="store.round.insuranceOutcome === 'won'" class="text-emerald-300 font-semibold">
-            (Kazandı · 2:1)
-          </span>
-          <span v-else-if="store.round.insuranceOutcome === 'lost'" class="text-red-300">
-            (Kaybedildi)
-          </span>
-        </div>
+        <Transition name="fade">
+          <div
+            v-if="store.round.insuranceBet > 0"
+            class="flex items-center gap-2 rounded-full border border-[#d9b466]/35 bg-black/35 px-3 py-1"
+          >
+            <ChipStack
+              :amount="store.round.insuranceBet"
+              variant="insurance"
+              size="sm"
+              :show-label="false"
+            />
+            <span class="text-xs text-[#f0d28c]">
+              Sigorta ${{ store.round.insuranceBet.toLocaleString('en-US') }}
+              <span v-if="store.round.insuranceOutcome === 'won'" class="ml-1 text-emerald-300 font-semibold">
+                (Kazandı · 2:1)
+              </span>
+              <span v-else-if="store.round.insuranceOutcome === 'lost'" class="ml-1 text-red-300">
+                (Kaybedildi)
+              </span>
+            </span>
+          </div>
+        </Transition>
       </section>
 
       <!-- Player Zone -->
-      <section class="flex w-full flex-wrap items-end justify-center gap-3 sm:gap-6">
+      <section class="relative z-10 flex w-full flex-wrap items-end justify-center gap-3 sm:gap-6">
         <template v-if="store.round.playerHands.length > 0">
           <HandArea
             v-for="(hand, idx) in store.round.playerHands"
@@ -145,9 +194,10 @@ onUnmounted(() => {
       </section>
     </main>
 
-    <!-- Bottom Controls Rail -->
+    <!-- Fixed-Height Bottom Controls Rail (never shifts vertically between phases) -->
     <footer
-      class="table-panel relative z-20 border-x-0 border-b-0 px-5 py-3.5 sm:py-4"
+      id="table-footer"
+      class="table-panel relative z-20 flex h-[90px] shrink-0 items-center border-x-0 border-b-0 px-5"
     >
       <ChipTray v-if="showChipTray" />
       <ActionBar v-else />
