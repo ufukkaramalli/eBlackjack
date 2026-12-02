@@ -51,6 +51,7 @@ export const useGameStore = defineStore('blackjack', () => {
   let shuffleNoticeTimer: ReturnType<typeof setTimeout> | null = null
 
   const dealerDelayMs = computed(() => (settings.value.animationSpeed === 'fast' ? 240 : 520))
+  const dealStepMs = computed(() => (settings.value.animationSpeed === 'fast' ? 65 : 135))
 
   const availableBalance = computed(() =>
     round.value.phase === 'betting'
@@ -92,6 +93,7 @@ export const useGameStore = defineStore('blackjack', () => {
 
   function triggerShuffleNotice(): void {
     shuffleNotice.value = true
+    soundManager.playShuffle()
     if (shuffleNoticeTimer) clearTimeout(shuffleNoticeTimer)
     shuffleNoticeTimer = setTimeout(() => {
       shuffleNotice.value = false
@@ -105,7 +107,6 @@ export const useGameStore = defineStore('blackjack', () => {
   }
 
   async function persist(): Promise<void> {
-    // Only persist settled bankroll outside an active mid-hand wager
     const bankrollToSave =
       round.value.phase === 'betting' || round.value.phase === 'round-over'
         ? round.value.bankroll
@@ -179,18 +180,19 @@ export const useGameStore = defineStore('blackjack', () => {
     if (round.value.phase !== 'dealer-turn' || isDealerAnimating.value) return
     isDealerAnimating.value = true
     try {
-      await delay(Math.floor(dealerDelayMs.value * 0.7))
+      await delay(Math.floor(dealerDelayMs.value * 0.65))
       round.value = revealDealerHoleCard(round.value)
-      soundManager.playCard()
+      soundManager.playFlip()
 
       while (dealerShouldDraw(round.value, settings.value)) {
         await delay(dealerDelayMs.value)
+        const prevReshuffled = round.value.reshuffledThisRound
         round.value = dealerDrawOne(round.value, settings.value)
-        if (round.value.reshuffledThisRound) triggerShuffleNotice()
+        if (round.value.reshuffledThisRound && !prevReshuffled) triggerShuffleNotice()
         soundManager.playCard()
       }
 
-      await delay(Math.floor(dealerDelayMs.value * 0.65))
+      await delay(Math.floor(dealerDelayMs.value * 0.6))
       const settled = settleRound(round.value)
       finalizeSettledRound(settled)
     } finally {
@@ -213,14 +215,21 @@ export const useGameStore = defineStore('blackjack', () => {
       round.value = prepareNextBettingPhase(round.value, false)
       return
     }
+    if (round.value.stagedBet > 0) {
+      soundManager.playChip(0, 0.65)
+    }
     round.value = clearBet(round.value)
   }
 
-  function setBet(amount: number): void {
+  function setBet(amount: number, cascade = false): void {
     if (isDealerAnimating.value) return
     const next = setBetAmount(round.value, amount)
     if (next.stagedBet !== round.value.stagedBet) {
-      soundManager.playChip()
+      if (cascade) {
+        soundManager.playChipCascade(3)
+      } else {
+        soundManager.playChip()
+      }
     }
     round.value = next
   }
@@ -228,36 +237,102 @@ export const useGameStore = defineStore('blackjack', () => {
   function rebet(): void {
     if (isDealerAnimating.value) return
     if (round.value.lastBet <= 0) return
-    setBet(Math.min(round.value.lastBet, round.value.bankroll))
+    setBet(Math.min(round.value.lastBet, round.value.bankroll), true)
   }
 
   function doubleStagedBet(): void {
     if (isDealerAnimating.value) return
     const current = round.value.phase === 'round-over' ? round.value.lastBet : round.value.stagedBet
     if (current <= 0) return
-    setBet(Math.min(current * 2, round.value.bankroll))
+    setBet(Math.min(current * 2, round.value.bankroll), true)
   }
 
   function allIn(): void {
     if (isDealerAnimating.value) return
     if (round.value.bankroll <= 0) return
-    setBet(round.value.bankroll)
+    setBet(round.value.bankroll, true)
   }
 
-  function deal(): void {
+  async function deal(): Promise<void> {
     if (!canDeal.value) return
+    const preDealBankroll = round.value.bankroll
     const next = startDeal(round.value, settings.value)
     if (next === round.value) return
 
-    soundManager.playCard()
-    if (next.reshuffledThisRound) {
-      triggerShuffleNotice()
-    }
+    isDealerAnimating.value = true
+    try {
+      if (next.reshuffledThisRound) {
+        triggerShuffleNotice()
+        await delay(dealStepMs.value * 2)
+      }
 
-    if (next.phase === 'round-over') {
-      finalizeSettledRound(next)
-    } else {
-      round.value = next
+      const finalHand = next.playerHands[0]
+      const [p1, p2] = finalHand.cards
+      const [d1, d2Final] = next.dealerCards
+      const d2Hidden = { ...d2Final, faceUp: false }
+
+      const activeBet = finalHand.bet
+      const workingBankroll = preDealBankroll - activeBet
+
+      const stagedHand = (cards: typeof finalHand.cards) => ({
+        ...finalHand,
+        cards,
+        outcome: 'pending' as const,
+        payout: 0,
+        isStood: false
+      })
+
+      const baseFrame: RoundState = {
+        ...next,
+        phase: 'player-turn',
+        bankroll: workingBankroll,
+        insuranceBet: 0,
+        insuranceOutcome: 'none',
+        message: 'Kartlar dağıtılıyor...',
+        dealerCards: [],
+        playerHands: [stagedHand([p1])]
+      }
+
+      // 1. Player's first card
+      round.value = baseFrame
+      soundManager.playCard()
+      await delay(dealStepMs.value)
+
+      // 2. Dealer's upcard
+      round.value = {
+        ...baseFrame,
+        dealerCards: [d1]
+      }
+      soundManager.playCard()
+      await delay(dealStepMs.value)
+
+      // 3. Player's second card
+      round.value = {
+        ...baseFrame,
+        dealerCards: [d1],
+        playerHands: [stagedHand([p1, p2])]
+      }
+      soundManager.playCard()
+      await delay(dealStepMs.value)
+
+      // 4. Dealer's hole card (face down)
+      round.value = {
+        ...baseFrame,
+        dealerCards: [d1, d2Hidden],
+        playerHands: [stagedHand([p1, p2])]
+      }
+      soundManager.playCard()
+
+      if (next.phase === 'round-over') {
+        // Natural Blackjack reveal with brief suspense
+        await delay(dealStepMs.value * 2)
+        soundManager.playFlip()
+        finalizeSettledRound(next)
+      } else {
+        round.value = next
+      }
+    } finally {
+      isDealerAnimating.value = false
     }
   }
 
@@ -267,6 +342,7 @@ export const useGameStore = defineStore('blackjack', () => {
 
     const next = resolveInsurance(round.value, take)
     if (next.phase === 'round-over') {
+      soundManager.playFlip()
       finalizeSettledRound(next)
     } else {
       round.value = next
@@ -301,8 +377,8 @@ export const useGameStore = defineStore('blackjack', () => {
 
   function doubleDown(): void {
     if (!allowDouble.value) return
-    soundManager.playChip()
-    soundManager.playCard()
+    soundManager.playChipCascade(2)
+    soundManager.playCard(0.08)
     const next = playerDouble(round.value, settings.value)
     if (next.phase === 'round-over') {
       finalizeSettledRound(next)
@@ -316,8 +392,9 @@ export const useGameStore = defineStore('blackjack', () => {
 
   function split(): void {
     if (!allowSplit.value) return
-    soundManager.playChip()
-    soundManager.playCard()
+    soundManager.playChipCascade(2)
+    soundManager.playCard(0.06)
+    soundManager.playCard(0.16)
     const next = playerSplit(round.value, settings.value)
     round.value = next
     if (next.phase === 'dealer-turn') {
@@ -351,7 +428,7 @@ export const useGameStore = defineStore('blackjack', () => {
       bankroll: target,
       message: `Kasa $${target.toLocaleString('en-US')} olarak yenilendi`
     }
-    soundManager.playChip()
+    soundManager.playChipCascade(4)
     void persist()
   }
 

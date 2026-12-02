@@ -66,19 +66,19 @@ const dealLabel = computed(() => {
 </script>
 
 <template>
-  <div class="flex flex-col items-center gap-3.5 sm:flex-row sm:justify-between w-full max-w-4xl mx-auto">
+  <div class="flex flex-nowrap items-center justify-between gap-4 w-full max-w-5xl mx-auto">
     <!-- Left: Bet readout & quick modifiers -->
-    <div class="flex items-center gap-2.5">
-      <div class="rounded-xl border border-white/10 bg-black/30 px-3.5 py-2 text-left min-w-[110px]">
+    <div class="flex items-center gap-2.5 shrink-0">
+      <div class="rounded-xl border border-white/10 bg-black/30 px-3.5 py-1.5 text-left min-w-[104px]">
         <div class="text-[10px] uppercase tracking-[0.14em] text-white/50">
           {{ isRoundOver ? 'Son Bahis' : 'Bahis' }}
         </div>
-        <div class="tabular-nums text-lg font-bold text-[#f0d28c] leading-tight">
+        <div class="tabular-nums text-base font-bold text-[#f0d28c] leading-tight">
           ${{ displayBet.toLocaleString('en-US') }}
         </div>
       </div>
 
-      <div class="flex flex-wrap gap-1.5">
+      <div class="flex items-center gap-1.5">
         <button
           id="btn-clear-bet"
           type="button"
@@ -123,19 +123,19 @@ const dealLabel = computed(() => {
     </div>
 
     <!-- Center: Tactile Casino Chips -->
-    <div class="flex items-center gap-2.5 sm:gap-3">
+    <div class="flex items-center gap-2.5 sm:gap-3 shrink-0">
       <button
         v-for="chip in CHIPS"
         :key="chip.value"
         :id="`btn-chip-${chip.value}`"
         type="button"
-        class="casino-chip flex h-13 w-13 sm:h-14 sm:w-14 items-center justify-center border-[3px] border-dashed cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
+        class="casino-chip flex h-13 w-13 items-center justify-center border-[3px] border-dashed cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
         :class="[chip.bg, chip.ring, chip.text]"
         :disabled="!canAddChip(chip.value)"
         @click="store.addChip(chip.value)"
       >
         <span
-          class="flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full border border-white/25 bg-black/15 tabular-nums text-xs sm:text-[13px] font-bold"
+          class="flex h-9 w-9 items-center justify-center rounded-full border border-white/25 bg-black/15 tabular-nums text-xs font-bold"
         >
           {{ chip.label }}
         </span>
@@ -143,11 +143,11 @@ const dealLabel = computed(() => {
     </div>
 
     <!-- Right: Deal CTA -->
-    <div class="flex items-center">
+    <div class="flex items-center justify-end shrink-0 min-w-[168px]">
       <button
         id="btn-deal"
         type="button"
-        class="flex items-center gap-2 rounded-xl bg-gradient-to-b from-[#e7c578] to-[#b88c38] px-6 py-3 text-sm font-bold tracking-wide text-[#1a1306] shadow-[0_8px_22px_rgba(217,180,102,0.32)] transition hover:brightness-110 active:scale-[0.98] disabled:opacity-35 disabled:shadow-none disabled:cursor-not-allowed cursor-pointer"
+        class="flex items-center gap-2 whitespace-nowrap rounded-xl bg-gradient-to-b from-[#e7c578] to-[#b88c38] px-5 py-2.5 text-sm font-bold tracking-wide text-[#1a1306] shadow-[0_8px_22px_rgba(217,180,102,0.32)] transition hover:brightness-110 active:scale-[0.98] disabled:opacity-35 disabled:shadow-none disabled:cursor-not-allowed cursor-pointer"
         :disabled="!store.canDeal"
         @click="store.deal()"
       >

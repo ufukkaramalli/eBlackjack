@@ -195,6 +195,59 @@ body,
   transform: translateY(-1px) scale(0.98);
 }
 
+/* Table chip drop transition */
+.chip-drop-enter-active {
+  transition: all 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.12);
+}
+
+.chip-drop-leave-active {
+  transition: all 0.16s ease-in;
+}
+
+.chip-drop-enter-from {
+  opacity: 0;
+  transform: translateY(-22px) scale(1.12);
+}
+
+.chip-drop-leave-to {
+  opacity: 0;
+  transform: translateY(-10px) scale(0.85);
+}
+
+/* Payout chip slide-in transition */
+.payout-slide-enter-active {
+  transition: all 0.36s cubic-bezier(0.18, 0.89, 0.32, 1.08);
+}
+
+.payout-slide-leave-active {
+  transition: all 0.18s ease-in;
+}
+
+.payout-slide-enter-from {
+  opacity: 0;
+  transform: translate(24px, -28px) scale(0.82);
+}
+
+.payout-slide-leave-to {
+  opacity: 0;
+  transform: translateY(10px) scale(0.9);
+}
+
+/* Subtle luxury gold shimmer for Blackjack win */
+@keyframes bj-glow {
+  0%,
+  100% {
+    box-shadow: 0 0 24px rgba(217, 180, 102, 0.24), inset 0 0 18px rgba(217, 180, 102, 0.08);
+  }
+  50% {
+    box-shadow: 0 0 42px rgba(240, 210, 140, 0.44), inset 0 0 24px rgba(240, 210, 140, 0.16);
+  }
+}
+
+.blackjack-halo {
+  animation: bj-glow 2s ease-in-out infinite;
+}
+
 /* Fade / modal transitions */
 .fade-enter-active,
 .fade-leave-active {
