@@ -4,6 +4,7 @@ import type { Card, HandOutcome } from '@shared/types'
 import { evaluateHand, formatHandScore } from '@shared/engine/hand'
 import PlayingCard from './PlayingCard.vue'
 import ChipStack from './ChipStack.vue'
+import logoMark from '@renderer/assets/logo-mark.png'
 
 const props = withDefaults(
   defineProps<{
@@ -149,13 +150,20 @@ const showTableBetChip = computed(() => {
         </div>
       </TransitionGroup>
 
-      <!-- Empty felt card slot -->
+      <!-- Empty felt card slot (Architectural Chrome outline) -->
       <div
         v-else
-        class="flex items-center justify-center rounded-xl border border-dashed border-[#d9b466]/20 bg-black/10"
+        class="flex items-center justify-center rounded-xl border border-dashed border-[#c4ccd6]/25 bg-black/15"
         :class="compact ? 'w-[74px] h-[106px]' : 'w-[86px] h-[124px] sm:w-[98px] sm:h-[140px]'"
       >
-        <span class="font-casino text-xl text-[#d9b466]/20">♠</span>
+        <img
+          :src="logoMark"
+          alt=""
+          aria-hidden="true"
+          draggable="false"
+          class="select-none object-contain opacity-22"
+          :class="compact ? 'w-9' : 'w-11'"
+        />
       </div>
 
       <!-- Outcome Overlay Pill -->
