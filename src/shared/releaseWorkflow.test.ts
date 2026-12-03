@@ -39,4 +39,48 @@ describe('release CI workflows and electron-builder config', () => {
     expect(content).toMatch(/dmg:\s*\n\s*artifactName:\s*\$\{name\}-\$\{version\}-\$\{arch\}\.\$\{ext\}/)
     expect(content).toMatch(/portable:\s*\n\s*artifactName:\s*\$\{name\}-\$\{version\}-portable\.\$\{ext\}/)
   })
+
+  it('avoids direct GitHub expression interpolation inside bash run blocks in build-release.yml', () => {
+    const content = readFileSync(resolve(ROOT, '.github/workflows/build-release.yml'), 'utf8')
+    const lines = content.split('\n')
+    let inRunBlock = false
+    let runIndent = 0
+    const unsafeLines: string[] = []
+
+    for (const line of lines) {
+      const trimmed = line.trim()
+      const indent = line.length - line.trimStart().length
+      if (/^run:\s*\|/.test(trimmed)) {
+        inRunBlock = true
+        runIndent = indent
+        continue
+      }
+      if (/^run:\s*\S/.test(trimmed)) {
+        if (/\$\{\{\s*(inputs|steps)\./.test(trimmed)) {
+          unsafeLines.push(trimmed)
+        }
+        inRunBlock = false
+        continue
+      }
+      if (inRunBlock) {
+        if (trimmed !== '' && indent <= runIndent) {
+          inRunBlock = false
+        } else if (/\$\{\{\s*(inputs|steps)\./.test(line)) {
+          unsafeLines.push(trimmed)
+        }
+      }
+    }
+
+    expect(unsafeLines).toEqual([])
+  })
+
+  it('keeps SettingsModal scrollable at minimum Electron window height', () => {
+    const content = readFileSync(
+      resolve(ROOT, 'src/renderer/src/components/SettingsModal.vue'),
+      'utf8'
+    )
+    expect(content).toMatch(
+      /class="[^"]*modal-panel[^"]*max-h-\[calc\(100vh-2rem\)\][^"]*overflow-y-auto/
+    )
+  })
 })

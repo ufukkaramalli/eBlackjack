@@ -30,7 +30,7 @@ const BANKROLL_PRESETS = [500, 1000, 2500, 5000]
       class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
       @click.self="emit('close')"
     >
-      <div class="modal-panel w-full max-w-lg rounded-2xl p-6 text-white">
+      <div class="modal-panel max-h-[calc(100vh-2rem)] w-full max-w-lg overflow-y-auto rounded-2xl p-6 text-white">
         <div class="mb-5 flex items-center justify-between border-b border-white/10 pb-3.5">
           <div>
             <h2 class="font-casino text-xl font-bold text-[#f7f2e7]">Masa Ayarları</h2>
