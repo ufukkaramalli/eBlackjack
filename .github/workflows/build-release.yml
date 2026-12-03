@@ -1,0 +1,115 @@
+name: Build Release Installers
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: 'Git release tag (e.g. v1.1.0)'
+        required: true
+        type: string
+      version:
+        description: 'Semantic version without v prefix (optional; derived from tag if omitted)'
+        required: false
+        type: string
+        default: ''
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Git release tag to build installers for (e.g. v1.1.0)'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build (${{ matrix.platform }})
+    runs-on: ${{ matrix.os }}
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            platform: win
+            builder_args: '--win --publish never'
+          - os: macos-latest
+            platform: mac
+            builder_args: '--mac --arm64 --x64 --publish never'
+          - os: ubuntu-latest
+            platform: linux
+            builder_args: '--linux --publish never'
+
+    steps:
+      - name: Normalize tag and version
+        id: meta
+        shell: bash
+        run: |
+          RAW_TAG="${{ inputs.tag }}"
+          RAW_VERSION="${{ inputs.version }}"
+
+          CLEAN_VERSION="${RAW_VERSION:-${RAW_TAG#v}}"
+          CLEAN_VERSION="${CLEAN_VERSION#v}"
+          NORMALIZED_TAG="v${CLEAN_VERSION}"
+
+          if [[ ! "$CLEAN_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+([-.][0-9A-Za-z.]+)?$ ]]; then
+            echo "::error::Invalid semantic version/tag input: '${RAW_TAG}' (parsed '${CLEAN_VERSION}')"
+            exit 1
+          fi
+
+          echo "tag=${NORMALIZED_TAG}" >> "$GITHUB_OUTPUT"
+          echo "version=${CLEAN_VERSION}" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout release tag
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.meta.outputs.tag }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        shell: bash
+        run: npm ci
+
+      - name: Sync package version to release tag
+        shell: bash
+        run: npm version "${{ steps.meta.outputs.version }}" --no-git-tag-version --allow-same-version
+
+      - name: Build application bundle
+        shell: bash
+        run: npm run build
+
+      - name: Package unsigned installers
+        shell: bash
+        run: npx electron-builder ${{ matrix.builder_args }}
+
+      - name: Upload installers to GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          shopt -s nullglob
+          files=(
+            release/*.exe
+            release/*.dmg
+            release/*.zip
+            release/*.AppImage
+            release/*.deb
+          )
+
+          if [ "${#files[@]}" -eq 0 ]; then
+            echo "::error::No installer artifacts found in release/ directory."
+            ls -la release || true
+            exit 1
+          fi
+
+          echo "Uploading ${#files[@]} artifact(s) to ${{ steps.meta.outputs.tag }}:"
+          printf '  - %s\n' "${files[@]}"
+          gh release upload "${{ steps.meta.outputs.tag }}" "${files[@]}" --clobber

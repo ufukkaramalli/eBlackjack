@@ -20,6 +20,9 @@ jobs:
   release:
     name: Semantic Release
     runs-on: ubuntu-latest
+    outputs:
+      released: ${{ steps.sync.outputs.released }}
+      version: ${{ steps.sync.outputs.version }}
     env:
       ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
 
@@ -45,16 +48,25 @@ jobs:
         run: npx semantic-release
 
       - name: Sync package.json & CHANGELOG.md via Pull Request
+        id: sync
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           if [ -z "$(git status --porcelain package.json package-lock.json CHANGELOG.md)" ]; then
             echo "No version files updated."
+            echo "released=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
           NEW_VERSION=$(node -p "require('./package.json').version")
           BRANCH="chore/release-v${NEW_VERSION}"
+
+          if gh release view "v${NEW_VERSION}" >/dev/null 2>&1; then
+            echo "released=true" >> "$GITHUB_OUTPUT"
+            echo "version=${NEW_VERSION}" >> "$GITHUB_OUTPUT"
+          else
+            echo "released=false" >> "$GITHUB_OUTPUT"
+          fi
 
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -88,3 +100,14 @@ jobs:
 
 > \`chore(release):\` commit tipi yeni bir sürüm tetiklemez."
           fi
+
+  build-release:
+    name: Build & Upload Installers
+    needs: release
+    if: needs.release.outputs.released == 'true'
+    permissions:
+      contents: write
+    uses: ./.github/workflows/build-release.yml
+    with:
+      tag: v${{ needs.release.outputs.version }}
+      version: ${{ needs.release.outputs.version }}

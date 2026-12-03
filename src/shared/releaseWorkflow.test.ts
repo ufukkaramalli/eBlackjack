@@ -1,0 +1,42 @@
+import { existsSync, readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { describe, expect, it } from 'vitest'
+
+const ROOT = resolve(__dirname, '../..')
+
+describe('release CI workflows and electron-builder config', () => {
+  it('defines reusable unsigned 3-platform build-release.yml workflow', () => {
+    const workflowPath = resolve(ROOT, '.github/workflows/build-release.yml')
+    expect(existsSync(workflowPath)).toBe(true)
+
+    const content = readFileSync(workflowPath, 'utf8')
+    expect(content).toContain('workflow_call:')
+    expect(content).toContain('workflow_dispatch:')
+    expect(content).toContain('windows-latest')
+    expect(content).toContain('macos-latest')
+    expect(content).toContain('ubuntu-latest')
+    expect(content).toContain("CSC_IDENTITY_AUTO_DISCOVERY: 'false'")
+    expect(content).toContain('--publish never')
+    expect(content).toContain('npm version')
+    expect(content).toContain('--no-git-tag-version')
+    expect(content).toContain('gh release upload')
+    expect(content).toContain('--clobber')
+    // Must not blindly upload raw release/* (which includes unpacked dirs and debug yaml)
+    expect(content).not.toMatch(/gh release upload[^\n]*release\/\*/)
+  })
+
+  it('wires release.yml outputs into build-release.yml on new releases only', () => {
+    const content = readFileSync(resolve(ROOT, '.github/workflows/release.yml'), 'utf8')
+    expect(content).toContain('outputs:')
+    expect(content).toContain('released:')
+    expect(content).toContain('version:')
+    expect(content).toContain('uses: ./.github/workflows/build-release.yml')
+    expect(content).toContain("needs.release.outputs.released == 'true'")
+  })
+
+  it('prevents artifact name collisions across macOS arches and Windows portable in electron-builder.yml', () => {
+    const content = readFileSync(resolve(ROOT, 'electron-builder.yml'), 'utf8')
+    expect(content).toMatch(/dmg:\s*\n\s*artifactName:\s*\$\{name\}-\$\{version\}-\$\{arch\}\.\$\{ext\}/)
+    expect(content).toMatch(/portable:\s*\n\s*artifactName:\s*\$\{name\}-\$\{version\}-portable\.\$\{ext\}/)
+  })
+})
