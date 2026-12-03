@@ -7,7 +7,8 @@ import {
   type GameSettings,
   type GameStats,
   type PersistedState,
-  type RoundState
+  type RoundState,
+  type UpdateCheckResult
 } from '@shared/types'
 import {
   addBetChip,
@@ -49,6 +50,17 @@ export const useGameStore = defineStore('blackjack', () => {
   const isDealerAnimating = ref(false)
   const shuffleNotice = ref(false)
   let shuffleNoticeTimer: ReturnType<typeof setTimeout> | null = null
+
+  const appVersion = ref('')
+  const updateInfo = ref<UpdateCheckResult | null>(null)
+  const updateChecking = ref(false)
+  const updateDismissed = ref(false)
+
+  const hasAvailableUpdate = computed(
+    () =>
+      updateInfo.value?.status === 'update-available' &&
+      Boolean(updateInfo.value.latestVersion && updateInfo.value.releaseUrl)
+  )
 
   const dealerDelayMs = computed(() => (settings.value.animationSpeed === 'fast' ? 240 : 520))
   const dealStepMs = computed(() => (settings.value.animationSpeed === 'fast' ? 65 : 135))
@@ -151,6 +163,59 @@ export const useGameStore = defineStore('blackjack', () => {
 
     round.value = createInitialRoundState(loaded.bankroll, settings.value)
     initialized.value = true
+
+    void loadAppVersion()
+    void checkForUpdates()
+  }
+
+  async function loadAppVersion(): Promise<void> {
+    if (!window.blackjackAPI?.getAppVersion) return
+    try {
+      appVersion.value = await window.blackjackAPI.getAppVersion()
+    } catch {
+      // Non-fatal: version display simply stays blank if IPC unavailable
+    }
+  }
+
+  async function checkForUpdates(options?: { resetDismiss?: boolean }): Promise<void> {
+    if (updateChecking.value || !window.blackjackAPI?.checkForUpdates) return
+    updateChecking.value = true
+    if (options?.resetDismiss) {
+      updateDismissed.value = false
+    }
+
+    try {
+      const result = await window.blackjackAPI.checkForUpdates()
+      updateInfo.value = result
+      if (!appVersion.value && result.currentVersion) {
+        appVersion.value = result.currentVersion
+      }
+    } catch {
+      updateInfo.value = {
+        status: 'error',
+        currentVersion: appVersion.value,
+        latestVersion: null,
+        releaseUrl: null,
+        releaseName: null,
+        publishedAt: null
+      }
+    } finally {
+      updateChecking.value = false
+    }
+  }
+
+  function dismissUpdate(): void {
+    updateDismissed.value = true
+  }
+
+  async function openUpdateDownload(): Promise<void> {
+    const url = updateInfo.value?.releaseUrl
+    if (!url || !window.blackjackAPI?.openExternalUrl) return
+    try {
+      await window.blackjackAPI.openExternalUrl(url)
+    } catch (err) {
+      console.error('Failed to open release URL:', err)
+    }
   }
 
   function playRoundResultSound(settled: RoundState): void {
@@ -464,6 +529,11 @@ export const useGameStore = defineStore('blackjack', () => {
     initialized,
     isDealerAnimating,
     shuffleNotice,
+    appVersion,
+    updateInfo,
+    updateChecking,
+    updateDismissed,
+    hasAvailableUpdate,
     availableBalance,
     canDeal,
     allowHit,
@@ -489,6 +559,9 @@ export const useGameStore = defineStore('blackjack', () => {
     updateSettings,
     refillBankroll,
     resetStats,
-    resetAll
+    resetAll,
+    checkForUpdates,
+    dismissUpdate,
+    openUpdateDownload
   }
 })
