@@ -1,0 +1,18 @@
+## [1.1.0](https://github.com/ufukkaramalli/eBlackjack/compare/v1.0.1...v1.1.0) (2026-12-03)
+
+### Yeni Özellikler
+
+* add custom Monte Carlo app logo, felt watermark, and semantic-release package.json sync ([7ab5ab8](https://github.com/ufukkaramalli/eBlackjack/commit/7ab5ab8c1beb1815508bc63afdf6f6c2072226d1))
+* **brand:** replace app icons and logo mark with urban chrome e21 monogram ([0d372f1](https://github.com/ufukkaramalli/eBlackjack/commit/0d372f1120a7afe72be9280319fd71dbb42f465e))
+* rebrand app to eBlackjack with sculpted gold diamond-spade emblem ([83c6bf9](https://github.com/ufukkaramalli/eBlackjack/commit/83c6bf9d8d2b41a55ccb5c486a5cc34701ebe20f))
+* **ui:** align TopBar brand badge and table watermark with urban chrome e21 identity ([6ea61a2](https://github.com/ufukkaramalli/eBlackjack/commit/6ea61a21f49e47ad2b34cadadd1ac182ee1d237f))
+* **ui:** surface in-app update banner and manual check in Settings ([a77c546](https://github.com/ufukkaramalli/eBlackjack/commit/a77c5468cd3ceccd70aecc40d0938a1289a8a85b))
+* **updater:** add SemVer comparator and GitHub Releases update checker ([d470377](https://github.com/ufukkaramalli/eBlackjack/commit/d4703773d2003ae345d3b5cd1dbe2978da537246))
+* upgrade acoustic casino audio, lock footer height, and add 3D table chip stacks ([c61df17](https://github.com/ufukkaramalli/eBlackjack/commit/c61df176acc59c06dabc5888a84223ed58776e90))
+
+### Hata Düzeltmeleri
+
+* **audio:** make win, blackjack, push, and lose cues clearly audible on laptop speakers ([ed6976d](https://github.com/ufukkaramalli/eBlackjack/commit/ed6976d7a8120cccc5190907b45280e877a129ea))
+* **brand:** fix clipped 128px ICO layer and add pixel-crisp 16px/24px e21 icons with tests ([669b3d7](https://github.com/ufukkaramalli/eBlackjack/commit/669b3d72557eaa43bb808e118967ba1606522132))
+* **ci:** indent PR body in release.yml to fix YAML syntax error and enforce YAML parsing in tests ([54518ca](https://github.com/ufukkaramalli/eBlackjack/commit/54518caa6615f9f6c0346990094245dd37ef8256))
+* **release:** bind workflow expressions via env and make SettingsModal scrollable ([a438a5f](https://github.com/ufukkaramalli/eBlackjack/commit/a438a5fcc62005e8ec7b16d8e6ff6476db680a4d))
