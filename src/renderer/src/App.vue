@@ -81,13 +81,13 @@ onUnmounted(() => {
 
     <!-- Main Felt Arena -->
     <main class="relative z-10 flex flex-1 min-h-0 flex-col items-center justify-between px-4 py-3 sm:py-5">
-      <!-- Subtle embossed gold center-table logo watermark -->
+      <!-- Subtle urban chrome center-table logo watermark -->
       <img
         :src="logoMark"
         alt=""
         aria-hidden="true"
         draggable="false"
-        class="pointer-events-none absolute top-[47%] left-1/2 -translate-x-1/2 -translate-y-1/2 h-[250px] w-[250px] sm:h-[300px] sm:w-[300px] select-none object-contain opacity-[0.085] mix-blend-screen"
+        class="pointer-events-none absolute top-[47%] left-1/2 -translate-x-1/2 -translate-y-1/2 h-[250px] w-[250px] sm:h-[300px] sm:w-[300px] select-none object-contain opacity-[0.075] mix-blend-screen"
       />
 
       <!-- Authentic curved gold felt arc decoration -->
