@@ -4,6 +4,7 @@ import { join } from 'path'
 import { electronApp, is, optimizer } from '@electron-toolkit/utils'
 import type { PersistedState } from '@shared/types'
 import { loadPersistedState, resetPersistedState, savePersistedState } from './storage'
+import { checkForGitHubUpdate, isAllowedReleaseUrl } from './updater'
 
 function resolveAppIconPath(): string | undefined {
   const candidates = [
@@ -73,6 +74,13 @@ app.whenReady().then(() => {
     savePersistedState(state)
   )
   ipcMain.handle('blackjack:reset-state', () => resetPersistedState())
+  ipcMain.handle('blackjack:get-app-version', () => app.getVersion())
+  ipcMain.handle('blackjack:check-for-updates', () => checkForGitHubUpdate(app.getVersion()))
+  ipcMain.handle('blackjack:open-external-url', async (_event, url: unknown) => {
+    if (typeof url !== 'string' || !isAllowedReleaseUrl(url)) return false
+    await shell.openExternal(url)
+    return true
+  })
 
   createWindow()
 

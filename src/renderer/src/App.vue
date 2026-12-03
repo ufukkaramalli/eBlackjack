@@ -69,6 +69,43 @@ onUnmounted(() => {
     <!-- Top Header Rail -->
     <TopBar class="shrink-0" @open-stats="statsOpen = true" @open-settings="settingsOpen = true" />
 
+    <!-- Non-intrusive Update Banner -->
+    <Transition name="fade">
+      <div
+        v-if="store.hasAvailableUpdate && !store.updateDismissed"
+        id="update-available-banner"
+        role="status"
+        class="relative z-20 flex shrink-0 items-center justify-center gap-3 border-b border-slate-300/20 bg-[#0b0e12]/90 px-4 py-1.5 text-xs text-slate-200 backdrop-blur-md"
+      >
+        <span class="inline-block h-1.5 w-1.5 rounded-full bg-emerald-400" />
+        <span>
+          Yeni sürüm mevcut:
+          <strong class="font-semibold text-white">v{{ store.updateInfo?.latestVersion }}</strong>
+          <span v-if="store.appVersion" class="ml-1 text-white/50">
+            (mevcut: v{{ store.appVersion }})
+          </span>
+        </span>
+        <button
+          id="btn-download-update"
+          type="button"
+          class="rounded-md border border-slate-200/35 bg-white/10 px-2.5 py-0.5 text-[11px] font-semibold text-white transition hover:border-slate-200/60 hover:bg-white/20 cursor-pointer"
+          @click="store.openUpdateDownload()"
+        >
+          İndir
+        </button>
+        <button
+          id="btn-dismiss-update"
+          type="button"
+          class="ml-1 flex h-5 w-5 items-center justify-center rounded text-white/55 transition hover:bg-white/10 hover:text-white cursor-pointer"
+          title="Kapat"
+          aria-label="Güncelleme uyarısını kapat"
+          @click="store.dismissUpdate()"
+        >
+          ✕
+        </button>
+      </div>
+    </Transition>
+
     <!-- Shuffle toast -->
     <Transition name="fade">
       <div
