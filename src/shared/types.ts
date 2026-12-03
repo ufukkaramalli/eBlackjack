@@ -142,9 +142,21 @@ export function createDefaultPersistedState(): PersistedState {
   }
 }
 
+export interface UpdateCheckResult {
+  status: 'update-available' | 'up-to-date' | 'error'
+  currentVersion: string
+  latestVersion: string | null
+  releaseUrl: string | null
+  releaseName: string | null
+  publishedAt: string | null
+}
+
 export interface BlackjackAPI {
   loadState: () => Promise<PersistedState>
   saveState: (state: PersistedState) => Promise<void>
   resetState: () => Promise<PersistedState>
   getPlatform: () => string
+  getAppVersion: () => Promise<string>
+  checkForUpdates: () => Promise<UpdateCheckResult>
+  openExternalUrl: (url: string) => Promise<boolean>
 }
