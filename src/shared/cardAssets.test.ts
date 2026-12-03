@@ -137,4 +137,16 @@ describe('Architectural Chrome urban playing card assets', () => {
     const handArea = readFileSync(resolve(ROOT, 'src/renderer/src/components/HandArea.vue'), 'utf8')
     expect(handArea, 'HandArea empty card slot no longer renders legacy spade glyph').not.toContain('>♠<')
   })
+
+  it('preserves full uncropped court character illustrations (hands, crowns, props) inside CardFront court frame', () => {
+    const cardFront = readFileSync(resolve(ROOT, 'src/renderer/src/components/CardFront.vue'), 'utf8')
+    const courtImgBlock = cardFront.match(/<img[\s\S]*?:src="courtArtSrc"[\s\S]*?\/>/)
+    expect(courtImgBlock, 'CardFront renders courtArtSrc img').not.toBeNull()
+    expect(courtImgBlock?.[0], 'court illustration uses object-contain to prevent slicing King hands/scepters').toContain(
+      'object-contain'
+    )
+    expect(courtImgBlock?.[0], 'court illustration must not horizontally crop with object-cover').not.toContain(
+      'object-cover'
+    )
+  })
 })

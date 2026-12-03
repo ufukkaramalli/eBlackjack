@@ -111,14 +111,25 @@ const pipSizeClass = computed(() => {
       <!-- J / Q / K Illustrated Architectural Chrome Court Card -->
       <div
         v-if="courtArtSrc"
-        class="relative h-full w-full overflow-hidden rounded-[4px] border bg-[#f5f7fa]"
+        class="relative flex h-full w-full items-center justify-center overflow-hidden rounded-[4px] border bg-[#f2f5fa]"
         :class="isRed ? 'border-[#d11d3b]/40' : 'border-[#5c6674]/45'"
       >
         <img
           :src="courtArtSrc"
           :alt="`${card.rank} ${card.suit}`"
           draggable="false"
-          class="h-full w-full object-cover object-center"
+          class="h-full w-full object-contain object-center px-[1px] py-[8px] sm:py-[10px]"
+        />
+        <!-- Subtle top/bottom architectural suit crests framing the uncropped court portrait -->
+        <SuitIcon
+          :suit="card.suit"
+          class="pointer-events-none absolute top-[3px] left-1/2 -translate-x-1/2 opacity-75"
+          :class="compact ? 'h-[6px] w-[6px]' : 'h-[7px] w-[7px] sm:h-[8px] sm:w-[8px]'"
+        />
+        <SuitIcon
+          :suit="card.suit"
+          class="pointer-events-none absolute bottom-[3px] left-1/2 -translate-x-1/2 rotate-180 opacity-75"
+          :class="compact ? 'h-[6px] w-[6px]' : 'h-[7px] w-[7px] sm:h-[8px] sm:w-[8px]'"
         />
         <!-- Crisp architectural chrome corner registration ticks -->
         <svg
@@ -133,6 +144,10 @@ const pipSizeClass = computed(() => {
             stroke-width="1.4"
             stroke-opacity="0.55"
           />
+          <line x1="18" y1="8" x2="38" y2="8" :stroke="isRed ? '#d11d3b' : '#6d7682'" stroke-width="0.9" stroke-opacity="0.35" />
+          <line x1="62" y1="8" x2="82" y2="8" :stroke="isRed ? '#d11d3b' : '#6d7682'" stroke-width="0.9" stroke-opacity="0.35" />
+          <line x1="18" y1="132" x2="38" y2="132" :stroke="isRed ? '#d11d3b' : '#6d7682'" stroke-width="0.9" stroke-opacity="0.35" />
+          <line x1="62" y1="132" x2="82" y2="132" :stroke="isRed ? '#d11d3b' : '#6d7682'" stroke-width="0.9" stroke-opacity="0.35" />
         </svg>
       </div>
 
