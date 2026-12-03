@@ -30,18 +30,18 @@ function toggleSound(): void {
     <div class="flex items-center gap-5">
       <div class="flex items-center gap-2.5">
         <div
-          class="flex h-9 w-9 items-center justify-center rounded-lg border border-[#d9b466]/35 bg-[#0a1f16]/90 p-1 shadow-inner"
+          class="brand-chrome-badge flex h-9 w-9 items-center justify-center rounded-lg p-1"
         >
           <img
             :src="logoMark"
-            alt="eBlackjack Logo"
+            alt="eBlackjack e21 Logo"
             draggable="false"
             class="h-full w-full object-contain"
           />
         </div>
         <div>
-          <h1 class="font-casino text-base font-bold tracking-wide text-[#f7f2e7] leading-tight">
-            eBlackjack
+          <h1 class="brand-wordmark text-[17px] font-bold leading-tight">
+            <span class="font-medium">e</span>Blackjack
           </h1>
           <p class="text-[11px] text-white/50 leading-tight">
             {{ store.settings.deckCount }} Deste · {{ store.settings.dealerHitsSoft17 ? 'H17' : 'S17' }}
