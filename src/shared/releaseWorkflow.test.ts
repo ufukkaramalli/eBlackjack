@@ -1,10 +1,34 @@
 import { existsSync, readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
+
+const require = createRequire(import.meta.url)
+const yaml = require('js-yaml') as { load: (input: string) => Record<string, unknown> }
 
 const ROOT = resolve(__dirname, '../..')
 
 describe('release CI workflows and electron-builder config', () => {
+  it('parses all GitHub workflow files and electron-builder.yml as valid YAML', () => {
+    const files = [
+      '.github/workflows/ci.yml',
+      '.github/workflows/release.yml',
+      '.github/workflows/build-release.yml',
+      'electron-builder.yml'
+    ]
+
+    for (const relPath of files) {
+      const content = readFileSync(resolve(ROOT, relPath), 'utf8')
+      expect(() => yaml.load(content), `${relPath} must be valid YAML`).not.toThrow()
+    }
+
+    const releaseDoc = yaml.load(
+      readFileSync(resolve(ROOT, '.github/workflows/release.yml'), 'utf8')
+    ) as { jobs?: Record<string, unknown> }
+    expect(releaseDoc.jobs).toHaveProperty('release')
+    expect(releaseDoc.jobs).toHaveProperty('build-release')
+  })
+
   it('defines reusable unsigned 3-platform build-release.yml workflow', () => {
     const workflowPath = resolve(ROOT, '.github/workflows/build-release.yml')
     expect(existsSync(workflowPath)).toBe(true)

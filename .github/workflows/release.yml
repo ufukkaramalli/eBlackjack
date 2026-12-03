@@ -89,16 +89,19 @@ jobs:
             -f description="Verified tests and build in Release workflow"
 
           if gh pr list --head "$BRANCH" --state open --json number --jq 'length' | grep -q '^0$'; then
+            PR_BODY=$(printf '%s\n' \
+              "Otomatik \`semantic-release\` sürüm senkronizasyonu (\`v${NEW_VERSION}\`)." \
+              "" \
+              "- \`package.json\` ve \`package-lock.json\` sürümü \`${NEW_VERSION}\` olarak güncellendi." \
+              "- \`CHANGELOG.md\` güncellendi." \
+              "" \
+              "> \`chore(release):\` commit tipi yeni bir sürüm tetiklemez.")
+
             gh pr create \
               --base main \
               --head "$BRANCH" \
               --title "chore(release): v${NEW_VERSION}" \
-              --body "Otomatik \`semantic-release\` sürüm senkronizasyonu (\`v${NEW_VERSION}\`).
-
-- \`package.json\` ve \`package-lock.json\` sürümü \`${NEW_VERSION}\` olarak güncellendi.
-- \`CHANGELOG.md\` güncellendi.
-
-> \`chore(release):\` commit tipi yeni bir sürüm tetiklemez."
+              --body "$PR_BODY"
           fi
 
   build-release:
