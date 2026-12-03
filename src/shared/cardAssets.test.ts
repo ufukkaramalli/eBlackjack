@@ -115,4 +115,26 @@ describe('Architectural Chrome urban playing card assets', () => {
       expect(redRedness, `court-${rank}-red red dominance`).toBeGreaterThan(darkRedness + 8)
     }
   })
+
+  it('removes legacy navy-gold card artifacts and keeps all card surfaces CSP-safe (no external URLs)', () => {
+    const filesToCheck = [
+      'src/renderer/src/components/PlayingCard.vue',
+      'src/renderer/src/components/CardFront.vue',
+      'src/renderer/src/components/CardBack.vue',
+      'src/renderer/src/components/SuitIcon.vue',
+      'src/renderer/src/components/DealerShoe.vue',
+      'src/renderer/src/components/HandArea.vue',
+      'src/renderer/src/assets/main.css'
+    ]
+
+    for (const relPath of filesToCheck) {
+      const src = readFileSync(resolve(ROOT, relPath), 'utf8')
+      expect(src, `${relPath} has no legacy navy #17243b`).not.toContain('#17243b')
+      expect(src, `${relPath} has no legacy navy #16233a`).not.toContain('#16233a')
+      expect(src, `${relPath} has no external URLs violating CSP`).not.toMatch(/https?:\/\//i)
+    }
+
+    const handArea = readFileSync(resolve(ROOT, 'src/renderer/src/components/HandArea.vue'), 'utf8')
+    expect(handArea, 'HandArea empty card slot no longer renders legacy spade glyph').not.toContain('>♠<')
+  })
 })
