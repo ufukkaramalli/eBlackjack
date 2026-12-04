@@ -105,6 +105,9 @@ jobs:
             release/*.zip
             release/*.AppImage
             release/*.deb
+            release/*.blockmap
+            release/latest.yml
+            release/latest-linux.yml
           )
 
           if [ "${#files[@]}" -eq 0 ]; then
