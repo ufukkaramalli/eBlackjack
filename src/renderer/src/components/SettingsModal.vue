@@ -204,8 +204,8 @@ const BANKROLL_PRESETS = [500, 1000, 2500, 5000]
             </div>
           </div>
           <!-- App Version & Update Check -->
-          <div class="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3">
-            <div class="min-w-0">
+          <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3">
+            <div class="min-w-0 flex-1">
               <div class="text-sm font-medium text-white">
                 Uygulama Sürümü
                 <span v-if="store.appVersion" class="ml-1.5 tabular-nums text-xs font-semibold text-slate-300">
@@ -216,15 +216,44 @@ const BANKROLL_PRESETS = [500, 1000, 2500, 5000]
                 <template v-if="store.updateChecking">
                   Güncellemeler kontrol ediliyor...
                 </template>
-                <template v-else-if="store.hasAvailableUpdate">
+                <template v-else-if="store.isUpdateDownloading">
+                  <div class="mt-1 flex items-center gap-2.5">
+                    <span class="tabular-nums text-emerald-300 font-medium">
+                      v{{ store.updateState?.latestVersion }} indiriliyor... %{{ store.updateState?.downloadPercent ?? 0 }}
+                    </span>
+                    <div
+                      class="h-1.5 w-24 overflow-hidden rounded-full bg-white/15"
+                      role="progressbar"
+                      aria-valuemin="0"
+                      aria-valuemax="100"
+                      :aria-valuenow="store.updateState?.downloadPercent ?? 0"
+                    >
+                      <div
+                        class="h-full rounded-full bg-emerald-400 transition-all duration-200"
+                        :style="{ width: `${store.updateState?.downloadPercent ?? 0}%` }"
+                      />
+                    </div>
+                  </div>
+                </template>
+                <template v-else-if="store.isUpdateDownloaded">
                   <span class="text-emerald-300 font-medium">
-                    Yeni sürüm mevcut: v{{ store.updateInfo?.latestVersion }}
+                    v{{ store.updateState?.latestVersion }} kurulum için hazır
                   </span>
                 </template>
-                <template v-else-if="store.updateInfo?.status === 'up-to-date'">
+                <template v-else-if="store.hasUpdateDownloadError">
+                  <span class="text-amber-300 font-medium">
+                    İndirme başarısız oldu
+                  </span>
+                </template>
+                <template v-else-if="store.hasAvailableUpdate">
+                  <span class="text-emerald-300 font-medium">
+                    Yeni sürüm mevcut: v{{ store.updateState?.latestVersion }}
+                  </span>
+                </template>
+                <template v-else-if="store.updateState?.status === 'up-to-date'">
                   En güncel sürümü kullanıyorsun
                 </template>
-                <template v-else-if="store.updateInfo?.status === 'error'">
+                <template v-else-if="store.updateState?.status === 'error'">
                   Güncelleme sunucusuna ulaşılamadı
                 </template>
                 <template v-else>
@@ -233,20 +262,58 @@ const BANKROLL_PRESETS = [500, 1000, 2500, 5000]
               </div>
             </div>
 
-            <div class="flex shrink-0 items-center gap-2">
+            <div class="flex shrink-0 flex-wrap items-center gap-2">
               <button
-                v-if="store.hasAvailableUpdate"
-                id="btn-settings-download-update"
+                v-if="store.isUpdateDownloaded"
+                id="btn-settings-install-update"
                 type="button"
                 class="rounded-lg border border-emerald-400/45 bg-emerald-500/20 px-3 py-1.5 text-xs font-semibold text-emerald-200 transition hover:bg-emerald-500/30 cursor-pointer"
-                @click="store.openUpdateDownload()"
+                @click="store.installUpdateNow()"
               >
-                İndir
+                Yeniden Başlat ve Güncelle
               </button>
+              <template v-else-if="store.hasUpdateDownloadError">
+                <button
+                  id="btn-settings-retry-update"
+                  type="button"
+                  class="rounded-lg border border-emerald-400/45 bg-emerald-500/20 px-3 py-1.5 text-xs font-semibold text-emerald-200 transition hover:bg-emerald-500/30 cursor-pointer"
+                  @click="store.startUpdateDownload()"
+                >
+                  Tekrar Dene
+                </button>
+                <button
+                  id="btn-settings-fallback-download"
+                  type="button"
+                  class="rounded-lg border border-white/15 bg-white/[0.06] px-3 py-1.5 text-xs font-medium text-white/80 transition hover:bg-white/15 hover:text-white cursor-pointer"
+                  @click="store.openUpdateDownload()"
+                >
+                  Tarayıcıda İndir
+                </button>
+              </template>
+              <template v-else-if="store.hasAvailableUpdate">
+                <button
+                  v-if="store.canAutoUpdate"
+                  id="btn-settings-download-update"
+                  type="button"
+                  class="rounded-lg border border-emerald-400/45 bg-emerald-500/20 px-3 py-1.5 text-xs font-semibold text-emerald-200 transition hover:bg-emerald-500/30 cursor-pointer"
+                  @click="store.startUpdateDownload()"
+                >
+                  Güncelle
+                </button>
+                <button
+                  v-else
+                  id="btn-settings-download-update"
+                  type="button"
+                  class="rounded-lg border border-emerald-400/45 bg-emerald-500/20 px-3 py-1.5 text-xs font-semibold text-emerald-200 transition hover:bg-emerald-500/30 cursor-pointer"
+                  @click="store.openUpdateDownload()"
+                >
+                  İndir
+                </button>
+              </template>
               <button
                 id="btn-check-updates"
                 type="button"
-                :disabled="store.updateChecking"
+                :disabled="store.updateChecking || store.isUpdateDownloading"
                 class="rounded-lg border border-white/15 bg-white/[0.06] px-3 py-1.5 text-xs font-semibold text-white/85 transition hover:bg-white/15 hover:text-white disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
                 @click="store.checkForUpdates({ resetDismiss: true })"
               >
