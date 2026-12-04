@@ -151,12 +151,39 @@ export interface UpdateCheckResult {
   publishedAt: string | null
 }
 
+export type UpdateMode = 'auto' | 'manual'
+
+export type UpdateStatus =
+  | 'idle'
+  | 'checking'
+  | 'update-available'
+  | 'downloading'
+  | 'downloaded'
+  | 'up-to-date'
+  | 'error'
+
+export interface UpdateState {
+  mode: UpdateMode
+  status: UpdateStatus
+  currentVersion: string
+  latestVersion: string | null
+  releaseUrl: string | null
+  releaseName: string | null
+  publishedAt: string | null
+  downloadPercent: number | null
+  errorMessage: string | null
+}
+
 export interface BlackjackAPI {
   loadState: () => Promise<PersistedState>
   saveState: (state: PersistedState) => Promise<void>
   resetState: () => Promise<PersistedState>
   getPlatform: () => string
   getAppVersion: () => Promise<string>
-  checkForUpdates: () => Promise<UpdateCheckResult>
+  checkForUpdates: () => Promise<UpdateState>
+  getUpdateState: () => Promise<UpdateState>
+  downloadUpdate: () => Promise<UpdateState>
+  installUpdate: () => Promise<boolean>
+  onUpdateStateChange: (listener: (state: UpdateState) => void) => () => void
   openExternalUrl: (url: string) => Promise<boolean>
 }
