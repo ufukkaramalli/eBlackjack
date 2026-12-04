@@ -61,6 +61,7 @@ onMounted(() => {
 
 onUnmounted(() => {
   window.removeEventListener('keydown', handleKeyDown)
+  store.cleanupUpdateListener()
 })
 </script>
 
@@ -72,37 +73,131 @@ onUnmounted(() => {
     <!-- Non-intrusive Update Banner -->
     <Transition name="fade">
       <div
-        v-if="store.hasAvailableUpdate && !store.updateDismissed"
+        v-if="store.showUpdateBanner"
         id="update-available-banner"
         role="status"
         class="relative z-20 flex shrink-0 items-center justify-center gap-3 border-b border-slate-300/20 bg-[#0b0e12]/90 px-4 py-1.5 text-xs text-slate-200 backdrop-blur-md"
       >
-        <span class="inline-block h-1.5 w-1.5 rounded-full bg-emerald-400" />
-        <span>
-          Yeni sürüm mevcut:
-          <strong class="font-semibold text-white">v{{ store.updateInfo?.latestVersion }}</strong>
-          <span v-if="store.appVersion" class="ml-1 text-white/50">
-            (mevcut: v{{ store.appVersion }})
+        <span
+          class="inline-block h-1.5 w-1.5 rounded-full"
+          :class="store.hasUpdateDownloadError ? 'bg-amber-400' : 'bg-emerald-400'"
+        />
+
+        <!-- Downloading -->
+        <template v-if="store.isUpdateDownloading">
+          <span class="tabular-nums">
+            <strong class="font-semibold text-white">v{{ store.updateState?.latestVersion }}</strong>
+            indiriliyor... %{{ store.updateState?.downloadPercent ?? 0 }}
           </span>
-        </span>
-        <button
-          id="btn-download-update"
-          type="button"
-          class="rounded-md border border-slate-200/35 bg-white/10 px-2.5 py-0.5 text-[11px] font-semibold text-white transition hover:border-slate-200/60 hover:bg-white/20 cursor-pointer"
-          @click="store.openUpdateDownload()"
-        >
-          İndir
-        </button>
-        <button
-          id="btn-dismiss-update"
-          type="button"
-          class="ml-1 flex h-5 w-5 items-center justify-center rounded text-white/55 transition hover:bg-white/10 hover:text-white cursor-pointer"
-          title="Kapat"
-          aria-label="Güncelleme uyarısını kapat"
-          @click="store.dismissUpdate()"
-        >
-          ✕
-        </button>
+          <div
+            class="h-1.5 w-24 overflow-hidden rounded-full bg-white/15 sm:w-32"
+            role="progressbar"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            :aria-valuenow="store.updateState?.downloadPercent ?? 0"
+          >
+            <div
+              class="h-full rounded-full bg-emerald-400 transition-all duration-200"
+              :style="{ width: `${store.updateState?.downloadPercent ?? 0}%` }"
+            />
+          </div>
+        </template>
+
+        <!-- Downloaded / Ready to install -->
+        <template v-else-if="store.isUpdateDownloaded">
+          <span>
+            <strong class="font-semibold text-white">v{{ store.updateState?.latestVersion }}</strong>
+            kurulum için hazır
+          </span>
+          <button
+            id="btn-install-update"
+            type="button"
+            class="rounded-md border border-emerald-400/50 bg-emerald-500/20 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-100 transition hover:bg-emerald-500/30 cursor-pointer"
+            @click="store.installUpdateNow()"
+          >
+            Yeniden Başlat ve Güncelle
+          </button>
+          <button
+            id="btn-dismiss-update"
+            type="button"
+            class="ml-1 flex h-5 w-5 items-center justify-center rounded text-white/55 transition hover:bg-white/10 hover:text-white cursor-pointer"
+            title="Kapat"
+            aria-label="Güncelleme uyarısını kapat"
+            @click="store.dismissUpdate()"
+          >
+            ✕
+          </button>
+        </template>
+
+        <!-- Download error -->
+        <template v-else-if="store.hasUpdateDownloadError">
+          <span>İndirme başarısız oldu</span>
+          <button
+            id="btn-retry-update"
+            type="button"
+            class="rounded-md border border-slate-200/35 bg-white/10 px-2.5 py-0.5 text-[11px] font-semibold text-white transition hover:border-slate-200/60 hover:bg-white/20 cursor-pointer"
+            @click="store.startUpdateDownload()"
+          >
+            Tekrar Dene
+          </button>
+          <button
+            id="btn-fallback-download"
+            type="button"
+            class="rounded-md border border-white/15 bg-white/5 px-2.5 py-0.5 text-[11px] font-medium text-white/80 transition hover:bg-white/15 hover:text-white cursor-pointer"
+            @click="store.openUpdateDownload()"
+          >
+            Tarayıcıda İndir
+          </button>
+          <button
+            id="btn-dismiss-update"
+            type="button"
+            class="ml-1 flex h-5 w-5 items-center justify-center rounded text-white/55 transition hover:bg-white/10 hover:text-white cursor-pointer"
+            title="Kapat"
+            aria-label="Güncelleme uyarısını kapat"
+            @click="store.dismissUpdate()"
+          >
+            ✕
+          </button>
+        </template>
+
+        <!-- Update available (auto or manual fallback) -->
+        <template v-else-if="store.hasAvailableUpdate">
+          <span>
+            Yeni sürüm mevcut:
+            <strong class="font-semibold text-white">v{{ store.updateState?.latestVersion }}</strong>
+            <span v-if="store.appVersion" class="ml-1 text-white/50">
+              (mevcut: v{{ store.appVersion }})
+            </span>
+          </span>
+          <button
+            v-if="store.canAutoUpdate"
+            id="btn-download-update"
+            type="button"
+            class="rounded-md border border-emerald-400/50 bg-emerald-500/20 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-100 transition hover:bg-emerald-500/30 cursor-pointer"
+            @click="store.startUpdateDownload()"
+          >
+            Güncelle
+          </button>
+          <button
+            v-else
+            id="btn-download-update"
+            type="button"
+            class="rounded-md border border-slate-200/35 bg-white/10 px-2.5 py-0.5 text-[11px] font-semibold text-white transition hover:border-slate-200/60 hover:bg-white/20 cursor-pointer"
+            @click="store.openUpdateDownload()"
+          >
+            İndir
+          </button>
+          <button
+            id="btn-dismiss-update"
+            type="button"
+            class="ml-1 flex h-5 w-5 items-center justify-center rounded text-white/55 transition hover:bg-white/10 hover:text-white cursor-pointer"
+            title="Kapat"
+            aria-label="Güncelleme uyarısını kapat"
+            @click="store.dismissUpdate()"
+          >
+            ✕
+          </button>
+        </template>
       </div>
     </Transition>
 

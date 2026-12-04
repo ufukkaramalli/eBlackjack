@@ -8,7 +8,7 @@ import {
   type GameStats,
   type PersistedState,
   type RoundState,
-  type UpdateCheckResult
+  type UpdateState
 } from '@shared/types'
 import {
   addBetChip,
@@ -52,14 +52,35 @@ export const useGameStore = defineStore('blackjack', () => {
   let shuffleNoticeTimer: ReturnType<typeof setTimeout> | null = null
 
   const appVersion = ref('')
-  const updateInfo = ref<UpdateCheckResult | null>(null)
-  const updateChecking = ref(false)
+  const updateState = ref<UpdateState | null>(null)
+  const isCheckingRequest = ref(false)
   const updateDismissed = ref(false)
+  let unsubscribeUpdateState: (() => void) | null = null
 
+  const updateChecking = computed(
+    () => isCheckingRequest.value || updateState.value?.status === 'checking'
+  )
+  const canAutoUpdate = computed(() => updateState.value?.mode === 'auto')
   const hasAvailableUpdate = computed(
     () =>
-      updateInfo.value?.status === 'update-available' &&
-      Boolean(updateInfo.value.latestVersion && updateInfo.value.releaseUrl)
+      updateState.value?.status === 'update-available' &&
+      Boolean(updateState.value.latestVersion)
+  )
+  const isUpdateDownloading = computed(() => updateState.value?.status === 'downloading')
+  const isUpdateDownloaded = computed(() => updateState.value?.status === 'downloaded')
+  const hasUpdateDownloadError = computed(
+    () =>
+      updateState.value?.status === 'error' &&
+      updateState.value.mode === 'auto' &&
+      Boolean(updateState.value.latestVersion)
+  )
+  const showUpdateBanner = computed(
+    () =>
+      !updateDismissed.value &&
+      (hasAvailableUpdate.value ||
+        isUpdateDownloading.value ||
+        isUpdateDownloaded.value ||
+        hasUpdateDownloadError.value)
   )
 
   const dealerDelayMs = computed(() => (settings.value.animationSpeed === 'fast' ? 240 : 520))
@@ -164,8 +185,35 @@ export const useGameStore = defineStore('blackjack', () => {
     round.value = createInitialRoundState(loaded.bankroll, settings.value)
     initialized.value = true
 
-    void loadAppVersion()
-    void checkForUpdates()
+    if (!unsubscribeUpdateState && window.blackjackAPI?.onUpdateStateChange) {
+      unsubscribeUpdateState = window.blackjackAPI.onUpdateStateChange(applyIncomingUpdateState)
+    }
+
+    await Promise.allSettled([loadAppVersion(), checkForUpdates()])
+  }
+
+  function applyIncomingUpdateState(next: UpdateState): void {
+    const prevStatus = updateState.value?.status
+    updateState.value = next
+    if (!appVersion.value && next.currentVersion) {
+      appVersion.value = next.currentVersion
+    }
+    if (
+      (next.status === 'downloaded' && prevStatus !== 'downloaded') ||
+      (next.status === 'error' &&
+        next.mode === 'auto' &&
+        Boolean(next.latestVersion) &&
+        prevStatus !== 'error')
+    ) {
+      updateDismissed.value = false
+    }
+  }
+
+  function cleanupUpdateListener(): void {
+    if (unsubscribeUpdateState) {
+      unsubscribeUpdateState()
+      unsubscribeUpdateState = null
+    }
   }
 
   async function loadAppVersion(): Promise<void> {
@@ -179,28 +227,58 @@ export const useGameStore = defineStore('blackjack', () => {
 
   async function checkForUpdates(options?: { resetDismiss?: boolean }): Promise<void> {
     if (updateChecking.value || !window.blackjackAPI?.checkForUpdates) return
-    updateChecking.value = true
+    isCheckingRequest.value = true
     if (options?.resetDismiss) {
       updateDismissed.value = false
     }
 
     try {
       const result = await window.blackjackAPI.checkForUpdates()
-      updateInfo.value = result
-      if (!appVersion.value && result.currentVersion) {
-        appVersion.value = result.currentVersion
-      }
+      applyIncomingUpdateState(result)
     } catch {
-      updateInfo.value = {
+      updateState.value = {
+        mode: updateState.value?.mode ?? 'manual',
         status: 'error',
         currentVersion: appVersion.value,
-        latestVersion: null,
-        releaseUrl: null,
-        releaseName: null,
-        publishedAt: null
+        latestVersion: updateState.value?.latestVersion ?? null,
+        releaseUrl: updateState.value?.releaseUrl ?? null,
+        releaseName: updateState.value?.releaseName ?? null,
+        publishedAt: updateState.value?.publishedAt ?? null,
+        downloadPercent: null,
+        errorMessage: 'Güncelleme sunucusuna ulaşılamadı'
       }
     } finally {
-      updateChecking.value = false
+      isCheckingRequest.value = false
+    }
+  }
+
+  async function startUpdateDownload(): Promise<void> {
+    if (!window.blackjackAPI?.downloadUpdate) return
+    updateDismissed.value = false
+    try {
+      const next = await window.blackjackAPI.downloadUpdate()
+      applyIncomingUpdateState(next)
+    } catch {
+      updateState.value = {
+        mode: updateState.value?.mode ?? 'auto',
+        status: 'error',
+        currentVersion: appVersion.value,
+        latestVersion: updateState.value?.latestVersion ?? null,
+        releaseUrl: updateState.value?.releaseUrl ?? null,
+        releaseName: updateState.value?.releaseName ?? null,
+        publishedAt: updateState.value?.publishedAt ?? null,
+        downloadPercent: null,
+        errorMessage: 'İndirme başarısız oldu'
+      }
+    }
+  }
+
+  async function installUpdateNow(): Promise<void> {
+    if (!isUpdateDownloaded.value || !window.blackjackAPI?.installUpdate) return
+    try {
+      await window.blackjackAPI.installUpdate()
+    } catch (err) {
+      console.error('Failed to install update:', err)
     }
   }
 
@@ -209,7 +287,7 @@ export const useGameStore = defineStore('blackjack', () => {
   }
 
   async function openUpdateDownload(): Promise<void> {
-    const url = updateInfo.value?.releaseUrl
+    const url = updateState.value?.releaseUrl
     if (!url || !window.blackjackAPI?.openExternalUrl) return
     try {
       await window.blackjackAPI.openExternalUrl(url)
@@ -530,10 +608,15 @@ export const useGameStore = defineStore('blackjack', () => {
     isDealerAnimating,
     shuffleNotice,
     appVersion,
-    updateInfo,
+    updateState,
     updateChecking,
     updateDismissed,
+    canAutoUpdate,
     hasAvailableUpdate,
+    isUpdateDownloading,
+    isUpdateDownloaded,
+    hasUpdateDownloadError,
+    showUpdateBanner,
     availableBalance,
     canDeal,
     allowHit,
@@ -561,6 +644,9 @@ export const useGameStore = defineStore('blackjack', () => {
     resetStats,
     resetAll,
     checkForUpdates,
+    startUpdateDownload,
+    installUpdateNow,
+    cleanupUpdateListener,
     dismissUpdate,
     openUpdateDownload
   }
