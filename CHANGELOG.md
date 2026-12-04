@@ -1,3 +1,15 @@
+## [1.3.0](https://github.com/ufukkaramalli/eBlackjack/compare/v1.2.0...v1.3.0) (2026-12-04)
+
+### Yeni Özellikler
+
+* **ui:** add in-app auto-update progress, restart, and retry controls ([c944b3c](https://github.com/ufukkaramalli/eBlackjack/commit/c944b3c4a04d34679c30788b5630970be3fd1411))
+* **updater:** add UpdateState contract and injectable auto-updater controller ([8992bd0](https://github.com/ufukkaramalli/eBlackjack/commit/8992bd05efed889c245f18de7af599f509d4bb36))
+* **updater:** wire auto-updater IPC channels in main and preload ([567203e](https://github.com/ufukkaramalli/eBlackjack/commit/567203ed470a940f5d2d50618a6e71c11e3765d1))
+
+### Hata Düzeltmeleri
+
+* **updater:** resolve CJS autoUpdater getter and isolate check errors from download errors ([df18acb](https://github.com/ufukkaramalli/eBlackjack/commit/df18acb649d489e6251acbd8e30b5560fadad6a9))
+
 ## [1.2.0](https://github.com/ufukkaramalli/eBlackjack/compare/v1.1.0...v1.2.0) (2026-12-04)
 
 ### Yeni Özellikler
