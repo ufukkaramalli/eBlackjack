@@ -107,4 +107,37 @@ describe('release CI workflows and electron-builder config', () => {
       /class="[^"]*modal-panel[^"]*max-h-\[calc\(100vh-2rem\)\][^"]*overflow-y-auto/
     )
   })
+
+  it('configures GitHub publish metadata and electron-updater dependency for in-app updates', () => {
+    const pkg = JSON.parse(readFileSync(resolve(ROOT, 'package.json'), 'utf8')) as {
+      dependencies?: Record<string, string>
+    }
+    expect(pkg.dependencies).toHaveProperty('electron-updater')
+
+    const builderDoc = yaml.load(
+      readFileSync(resolve(ROOT, 'electron-builder.yml'), 'utf8')
+    ) as { publish?: Array<Record<string, unknown>> | Record<string, unknown> }
+    const publishEntries = Array.isArray(builderDoc.publish)
+      ? builderDoc.publish
+      : builderDoc.publish
+        ? [builderDoc.publish]
+        : []
+    expect(publishEntries).toContainEqual(
+      expect.objectContaining({
+        provider: 'github',
+        owner: 'ufukkaramalli',
+        repo: 'eBlackjack'
+      })
+    )
+  })
+
+  it('uploads electron-updater metadata files (latest.yml, latest-linux.yml, blockmap) in build-release.yml', () => {
+    const content = readFileSync(
+      resolve(ROOT, '.github/workflows/build-release.yml'),
+      'utf8'
+    )
+    expect(content).toContain('release/latest.yml')
+    expect(content).toContain('release/latest-linux.yml')
+    expect(content).toContain('release/*.blockmap')
+  })
 })

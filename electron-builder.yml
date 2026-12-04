@@ -42,4 +42,8 @@ linux:
   category: Game
 appImage:
   artifactName: ${name}-${version}.${ext}
+publish:
+  provider: github
+  owner: ufukkaramalli
+  repo: eBlackjack
 npmRebuild: false
