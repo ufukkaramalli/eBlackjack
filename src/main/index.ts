@@ -4,7 +4,21 @@ import { join } from 'path'
 import { electronApp, is, optimizer } from '@electron-toolkit/utils'
 import type { PersistedState } from '@shared/types'
 import { loadPersistedState, resetPersistedState, savePersistedState } from './storage'
-import { checkForGitHubUpdate, isAllowedReleaseUrl } from './updater'
+import { isAllowedReleaseUrl } from './updater'
+import {
+  createUpdateController,
+  isAutoUpdateSupported,
+  type AutoUpdaterAdapter
+} from './autoUpdater'
+
+async function loadAutoUpdaterAdapter(): Promise<AutoUpdaterAdapter | null> {
+  try {
+    const mod = await import('electron-updater')
+    return (mod.autoUpdater as unknown as AutoUpdaterAdapter) ?? null
+  } catch {
+    return null
+  }
+}
 
 function resolveAppIconPath(): string | undefined {
   const candidates = [
@@ -55,7 +69,7 @@ function createWindow(): void {
 
 app.setName('eBlackjack')
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
   electronApp.setAppUserModelId('com.ufukkaramalli.eblackjack')
 
   if (process.platform === 'darwin' && app.dock) {
@@ -69,13 +83,36 @@ app.whenReady().then(() => {
     optimizer.watchWindowShortcuts(window)
   })
 
+  const canAutoUpdate = isAutoUpdateSupported({
+    isPackaged: app.isPackaged,
+    platform: process.platform,
+    env: process.env
+  })
+  const adapter = canAutoUpdate ? await loadAutoUpdaterAdapter() : null
+  const updateController = createUpdateController({
+    currentVersion: app.getVersion(),
+    canAutoUpdate,
+    adapter
+  })
+
+  updateController.subscribe((state) => {
+    for (const win of BrowserWindow.getAllWindows()) {
+      if (!win.isDestroyed()) {
+        win.webContents.send('blackjack:update-state', state)
+      }
+    }
+  })
+
   ipcMain.handle('blackjack:load-state', () => loadPersistedState())
   ipcMain.handle('blackjack:save-state', (_event, state: PersistedState) =>
     savePersistedState(state)
   )
   ipcMain.handle('blackjack:reset-state', () => resetPersistedState())
   ipcMain.handle('blackjack:get-app-version', () => app.getVersion())
-  ipcMain.handle('blackjack:check-for-updates', () => checkForGitHubUpdate(app.getVersion()))
+  ipcMain.handle('blackjack:get-update-state', () => updateController.getState())
+  ipcMain.handle('blackjack:check-for-updates', () => updateController.checkForUpdates())
+  ipcMain.handle('blackjack:download-update', () => updateController.downloadUpdate())
+  ipcMain.handle('blackjack:install-update', () => updateController.installUpdate())
   ipcMain.handle('blackjack:open-external-url', async (_event, url: unknown) => {
     if (typeof url !== 'string' || !isAllowedReleaseUrl(url)) return false
     await shell.openExternal(url)
