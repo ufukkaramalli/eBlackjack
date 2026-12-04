@@ -5,6 +5,7 @@ import { DEFAULT_RELEASES_URL } from './updater'
 import {
   createUpdateController,
   isAutoUpdateSupported,
+  resolveAutoUpdaterAdapter,
   type AutoUpdaterAdapter,
   type AutoUpdaterProgressInfo,
   type AutoUpdaterUpdateInfo
@@ -321,5 +322,58 @@ describe('createUpdateController', () => {
     const errState = await controller2.checkForUpdates()
     expect(errState.status).toBe('error')
     expect(errState.releaseUrl).toBe(DEFAULT_RELEASES_URL)
+  })
+
+  it('clears prior latestVersion when a subsequent checkForUpdates fails so it is not treated as a download error', async () => {
+    const adapter = new FakeAutoUpdaterAdapter()
+    adapter.checkForUpdates
+      .mockImplementationOnce(async () => {
+        adapter.emitUpdateAvailable({ version: '1.3.0', releaseName: 'v1.3.0' })
+      })
+      .mockImplementationOnce(async () => {
+        adapter.emitError(new Error('offline'))
+        throw new Error('offline')
+      })
+
+    const controller = createUpdateController({
+      currentVersion: '1.2.0',
+      canAutoUpdate: true,
+      adapter
+    })
+
+    const first = await controller.checkForUpdates()
+    expect(first.status).toBe('update-available')
+    expect(first.latestVersion).toBe('1.3.0')
+
+    const second = await controller.checkForUpdates()
+    expect(second.status).toBe('error')
+    expect(second.latestVersion).toBeNull()
+    expect(second.releaseName).toBeNull()
+    expect(second.publishedAt).toBeNull()
+    expect(second.releaseUrl).toBe(DEFAULT_RELEASES_URL)
+  })
+})
+
+describe('resolveAutoUpdaterAdapter', () => {
+  it('resolves autoUpdater from both named ESM exports and CJS default namespace with getter', async () => {
+    const fakeAdapter = new FakeAutoUpdaterAdapter()
+    expect(resolveAutoUpdaterAdapter({ autoUpdater: fakeAdapter })).toBe(fakeAdapter)
+
+    const cjsExports = {}
+    Object.defineProperty(cjsExports, 'autoUpdater', {
+      enumerable: true,
+      get: () => fakeAdapter
+    })
+    expect(resolveAutoUpdaterAdapter({ default: cjsExports })).toBe(fakeAdapter)
+    expect(resolveAutoUpdaterAdapter(null)).toBeNull()
+
+    // Confirm real electron-updater exposes autoUpdater on default via Object.defineProperty
+    const realMod = (await import('electron-updater')) as {
+      autoUpdater?: unknown
+      default?: Record<string, unknown>
+    }
+    const target = realMod.default ?? realMod
+    const descriptor = Object.getOwnPropertyDescriptor(target, 'autoUpdater')
+    expect(typeof descriptor?.get).toBe('function')
   })
 })

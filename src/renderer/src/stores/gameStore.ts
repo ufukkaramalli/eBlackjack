@@ -240,10 +240,10 @@ export const useGameStore = defineStore('blackjack', () => {
         mode: updateState.value?.mode ?? 'manual',
         status: 'error',
         currentVersion: appVersion.value,
-        latestVersion: updateState.value?.latestVersion ?? null,
-        releaseUrl: updateState.value?.releaseUrl ?? null,
-        releaseName: updateState.value?.releaseName ?? null,
-        publishedAt: updateState.value?.publishedAt ?? null,
+        latestVersion: null,
+        releaseUrl: null,
+        releaseName: null,
+        publishedAt: null,
         downloadPercent: null,
         errorMessage: 'Güncelleme sunucusuna ulaşılamadı'
       }
