@@ -1,3 +1,16 @@
+## [1.2.0](https://github.com/ufukkaramalli/eBlackjack/compare/v1.1.0...v1.2.0) (2026-12-04)
+
+### Yeni Özellikler
+
+* **cards:** add Architectural Chrome urban J/Q/K court artwork assets ([3d2c69f](https://github.com/ufukkaramalli/eBlackjack/commit/3d2c69fd7ba29e14b8be9df0359ea59b9f6c537e))
+* **cards:** add geometric suit icons and authentic 2-10 pip layout module ([81fd9d1](https://github.com/ufukkaramalli/eBlackjack/commit/81fd9d1247a98f1c60dfa04ccbf0d93fcbc8cc7d))
+* **cards:** redesign PlayingCard front and back in Architectural Chrome style ([c90a163](https://github.com/ufukkaramalli/eBlackjack/commit/c90a163dd5ec99d23ff9607929efda045e48894e))
+* **ui:** align DealerShoe and empty card slot with Architectural Chrome cards ([c49e7dd](https://github.com/ufukkaramalli/eBlackjack/commit/c49e7dd6d6fcf91c1416d654f320ad0d0b073cb3))
+
+### Hata Düzeltmeleri
+
+* **cards:** use uncropped object-contain framing with suit crests on J/Q/K court cards ([9c4d096](https://github.com/ufukkaramalli/eBlackjack/commit/9c4d096ae926f725a937e144de8a3f4aa620909b))
+
 ## [1.1.0](https://github.com/ufukkaramalli/eBlackjack/compare/v1.0.1...v1.1.0) (2026-12-03)
 
 ### Yeni Özellikler
