@@ -8,13 +8,14 @@ import { isAllowedReleaseUrl } from './updater'
 import {
   createUpdateController,
   isAutoUpdateSupported,
+  resolveAutoUpdaterAdapter,
   type AutoUpdaterAdapter
 } from './autoUpdater'
 
 async function loadAutoUpdaterAdapter(): Promise<AutoUpdaterAdapter | null> {
   try {
     const mod = await import('electron-updater')
-    return (mod.autoUpdater as unknown as AutoUpdaterAdapter) ?? null
+    return resolveAutoUpdaterAdapter(mod)
   } catch {
     return null
   }

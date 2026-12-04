@@ -161,4 +161,20 @@ describe('gameStore update flow', () => {
     store.cleanupUpdateListener()
     expect(unsubscribeMock).toHaveBeenCalledTimes(1)
   })
+
+  it('does not misclassify a failed re-check as a download error after a prior update-available', async () => {
+    const store = useGameStore()
+    await store.init()
+
+    store.dismissUpdate()
+    expect(store.showUpdateBanner).toBe(false)
+
+    vi.mocked(apiMock.checkForUpdates).mockRejectedValueOnce(new Error('offline'))
+    await store.checkForUpdates()
+
+    expect(store.updateState?.status).toBe('error')
+    expect(store.updateState?.latestVersion).toBeNull()
+    expect(store.hasUpdateDownloadError).toBe(false)
+    expect(store.showUpdateBanner).toBe(false)
+  })
 })

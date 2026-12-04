@@ -47,6 +47,17 @@ export interface UpdateController {
   installUpdate(): boolean
 }
 
+export function resolveAutoUpdaterAdapter(mod: unknown): AutoUpdaterAdapter | null {
+  if (!mod || typeof mod !== 'object') return null
+  const record = mod as {
+    autoUpdater?: unknown
+    default?: { autoUpdater?: unknown }
+  }
+  const candidate = record.autoUpdater ?? record.default?.autoUpdater
+  if (!candidate || typeof candidate !== 'object') return null
+  return candidate as AutoUpdaterAdapter
+}
+
 export function isAutoUpdateSupported(runtime: RuntimeUpdateEnvironment): boolean {
   if (!runtime.isPackaged) return false
 
@@ -259,6 +270,10 @@ export function createUpdateController(options: {
     setState({
       ...state,
       status: 'checking',
+      latestVersion: null,
+      releaseUrl: null,
+      releaseName: null,
+      publishedAt: null,
       downloadPercent: null,
       errorMessage: null
     })
