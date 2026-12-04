@@ -43,3 +43,4 @@ npm run dev
   - `docs:`, `chore:`, `ci:`, `test:` → Yeni sürüm tetiklemez
 - **Otomatik Çoklu Platform Kurulum Paketleri (`build-release.yml`):** `semantic-release` yeni bir sürüm yayınladığında `.github/workflows/build-release.yml` otomatik tetiklenerek Windows (`.exe` NSIS & portable), macOS (`arm64` & `x64` `.dmg`/`.zip`) ve Linux (`.AppImage` & `.deb`) paketlerini imzasız (unsigned) olarak üretip ilgili GitHub Release'in **Assets** bölümüne yükler. Aynı workflow GitHub Actions üzerinden herhangi bir tag için manuel de çalıştırılabilir.
 - **Uygulama İçi Güncelleme Kontrolü:** eBlackjack açılışta ve **Ayarlar** ekranından GitHub Releases'i kontrol ederek daha yeni bir sürüm varsa indirme bağlantısıyla bildirim gösterir.
+elcin 
