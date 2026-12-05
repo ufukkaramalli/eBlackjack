@@ -106,9 +106,12 @@ jobs:
             release/*.AppImage
             release/*.deb
             release/*.blockmap
-            release/latest.yml
-            release/latest-linux.yml
           )
+          for meta in release/latest.yml release/latest-linux.yml; do
+            if [ -f "$meta" ]; then
+              files+=("$meta")
+            fi
+          done
 
           if [ "${#files[@]}" -eq 0 ]; then
             echo "::error::No installer artifacts found in release/ directory."
