@@ -1,5 +1,7 @@
-import { existsSync, readFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
+import { tmpdir } from 'node:os'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
@@ -139,5 +141,86 @@ describe('release CI workflows and electron-builder config', () => {
     expect(content).toContain('release/latest.yml')
     expect(content).toContain('release/latest-linux.yml')
     expect(content).toContain('release/*.blockmap')
+  })
+
+  it('only passes existing metadata files to gh release upload for Windows, Linux, and macOS', () => {
+    const doc = yaml.load(
+      readFileSync(resolve(ROOT, '.github/workflows/build-release.yml'), 'utf8')
+    ) as {
+      jobs?: { build?: { steps?: Array<{ name?: string; run?: string }> } }
+    }
+    const uploadStep = doc.jobs?.build?.steps?.find(
+      (s) => s.name === 'Upload installers to GitHub Release'
+    )
+    expect(uploadStep?.run).toBeTruthy()
+
+    const script = `gh() {\n  for arg in "$@"; do\n    printf 'GH_ARG:%s\\n' "$arg"\n  done\n}\n${uploadStep!.run}`
+
+    const scenarios: Array<{
+      name: string
+      present: string[]
+      absent: string[]
+    }> = [
+      {
+        name: 'windows',
+        present: [
+          'release/eblackjack-1.3.0-setup.exe',
+          'release/eblackjack-1.3.0-setup.exe.blockmap',
+          'release/eblackjack-1.3.0-portable.exe',
+          'release/latest.yml'
+        ],
+        absent: ['release/latest-linux.yml']
+      },
+      {
+        name: 'linux',
+        present: [
+          'release/eblackjack-1.3.0.AppImage',
+          'release/eblackjack_1.3.0_amd64.deb',
+          'release/latest-linux.yml'
+        ],
+        absent: ['release/latest.yml']
+      },
+      {
+        name: 'macos',
+        present: [
+          'release/eblackjack-1.3.0-arm64.dmg',
+          'release/eBlackjack-1.3.0-arm64-mac.zip'
+        ],
+        absent: ['release/latest.yml', 'release/latest-linux.yml']
+      }
+    ]
+
+    for (const scenario of scenarios) {
+      const workDir = mkdtempSync(resolve(tmpdir(), `ebj-upload-${scenario.name}-`))
+      try {
+        mkdirSync(resolve(workDir, 'release'), { recursive: true })
+        for (const relFile of scenario.present) {
+          writeFileSync(resolve(workDir, relFile), 'stub')
+        }
+
+        const stdout = execFileSync('bash', ['-euo', 'pipefail', '-c', script], {
+          cwd: workDir,
+          env: { ...process.env, RELEASE_TAG: 'v1.3.0' },
+          encoding: 'utf8'
+        })
+        const uploadedArgs = stdout
+          .split(/\r?\n/)
+          .filter((line) => line.startsWith('GH_ARG:release/'))
+          .map((line) => line.slice('GH_ARG:'.length))
+
+        for (const expectedFile of scenario.present) {
+          expect(uploadedArgs, `${scenario.name} should upload ${expectedFile}`).toContain(
+            expectedFile
+          )
+        }
+        for (const missingFile of scenario.absent) {
+          expect(uploadedArgs, `${scenario.name} must not pass missing ${missingFile}`).not.toContain(
+            missingFile
+          )
+        }
+      } finally {
+        rmSync(workDir, { recursive: true, force: true })
+      }
+    }
   })
 })
