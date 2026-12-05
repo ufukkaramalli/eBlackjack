@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useGameStore } from '@renderer/stores/gameStore'
 
 const store = useGameStore()
+const helpOpen = ref(false)
 
 const showCountingCard = computed(
   () => store.settings.coachEnabled && store.settings.cardCountingEnabled
@@ -69,57 +70,75 @@ const advantageBadge = computed(() => {
           </span>
         </div>
 
-        <button
-          id="btn-toggle-count-mask"
-          type="button"
-          class="flex h-6 w-6 items-center justify-center rounded-md border border-white/10 bg-white/[0.04] text-white/75 transition hover:border-slate-300/40 hover:bg-white/10 hover:text-white cursor-pointer"
-          :title="store.settings.hideCountValues ? 'Sayımı Göster' : 'Sayımı Gizle (Kendini Sına)'"
-          :aria-label="store.settings.hideCountValues ? 'Sayımı Göster' : 'Sayımı Gizle'"
-          @click="store.toggleHideCountValues()"
-        >
-          <!-- Eye Open -->
-          <svg
-            v-if="!store.settings.hideCountValues"
-            class="h-3.5 w-3.5"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
+        <div class="flex items-center gap-1">
+          <button
+            id="btn-toggle-hilo-help"
+            type="button"
+            class="flex h-6 w-6 items-center justify-center rounded-md border text-[11px] font-bold transition cursor-pointer"
+            :class="
+              helpOpen
+                ? 'border-emerald-400/45 bg-emerald-500/20 text-emerald-200'
+                : 'border-white/10 bg-white/[0.04] text-white/70 hover:border-slate-300/40 hover:bg-white/10 hover:text-white'
+            "
+            title="RC ve TC nedir?"
+            aria-label="Hi-Lo terimleri hakkında bilgi"
+            :aria-expanded="helpOpen"
+            @click="helpOpen = !helpOpen"
           >
-            <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
-            <circle cx="12" cy="12" r="3" />
-          </svg>
-          <!-- Eye Off -->
-          <svg
-            v-else
-            class="h-3.5 w-3.5 text-amber-200"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
+            ?
+          </button>
+          <button
+            id="btn-toggle-count-mask"
+            type="button"
+            class="flex h-6 w-6 items-center justify-center rounded-md border border-white/10 bg-white/[0.04] text-white/75 transition hover:border-slate-300/40 hover:bg-white/10 hover:text-white cursor-pointer"
+            :title="store.settings.hideCountValues ? 'Sayımı Göster' : 'Sayımı Gizle (Kendini Sına)'"
+            :aria-label="store.settings.hideCountValues ? 'Sayımı Göster' : 'Sayımı Gizle'"
+            @click="store.toggleHideCountValues()"
           >
-            <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24" />
-            <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" />
-            <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61" />
-            <line x1="2" y1="2" x2="22" y2="22" />
-          </svg>
-        </button>
+            <!-- Eye Open -->
+            <svg
+              v-if="!store.settings.hideCountValues"
+              class="h-3.5 w-3.5"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
+            <!-- Eye Off -->
+            <svg
+              v-else
+              class="h-3.5 w-3.5 text-amber-200"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24" />
+              <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" />
+              <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61" />
+              <line x1="2" y1="2" x2="22" y2="22" />
+            </svg>
+          </button>
+        </div>
       </div>
 
       <div class="mt-2 flex items-center justify-between gap-2 tabular-nums text-[11px]">
         <div class="flex items-center gap-2.5">
-          <div>
-            <span class="text-white/45">RC</span>
+          <div title="Running Count: Açılan kartların anlık Hi-Lo puan toplamı">
+            <span class="text-white/45 cursor-help">RC</span>
             <strong class="ml-1 font-bold text-white">
               {{ store.settings.hideCountValues ? '••' : formatSignedInt(store.hiLo.runningCount) }}
             </strong>
           </div>
-          <div>
-            <span class="text-white/45">TC</span>
+          <div title="True Count: RC / Kalan Deste Sayısı — gerçek masa avantajını gösterir">
+            <span class="text-white/45 cursor-help">TC</span>
             <strong
               class="ml-1 font-bold"
               :class="
@@ -149,6 +168,45 @@ const advantageBadge = computed(() => {
         <span class="font-medium text-slate-200">{{ store.hiLo.betMultiplierHint }}</span>
       </div>
     </div>
+
+    <!-- Hi-Lo RC/TC Quick Guide Popover -->
+    <Transition name="fade">
+      <div
+        v-if="showCountingCard && helpOpen"
+        id="hilo-help-popover"
+        class="pointer-events-auto w-full rounded-xl border border-slate-300/25 bg-[#0a0c0f]/95 p-3 text-[11px] leading-relaxed text-slate-200 shadow-2xl backdrop-blur-md"
+      >
+        <div class="mb-1.5 flex items-center justify-between">
+          <span class="font-semibold text-white">Hi-Lo Sayım Rehberi</span>
+          <button
+            type="button"
+            class="flex h-5 w-5 items-center justify-center rounded text-white/55 transition hover:bg-white/10 hover:text-white cursor-pointer"
+            aria-label="Rehberi kapat"
+            @click="helpOpen = false"
+          >
+            ✕
+          </button>
+        </div>
+
+        <div class="space-y-1.5 text-white/75">
+          <div class="flex flex-wrap gap-1 text-[10px]">
+            <span class="rounded bg-emerald-500/15 px-1.5 py-0.5 text-emerald-200">2–6: +1</span>
+            <span class="rounded bg-white/10 px-1.5 py-0.5 text-white/75">7–9: 0</span>
+            <span class="rounded bg-red-500/15 px-1.5 py-0.5 text-red-200">10–A: -1</span>
+          </div>
+          <p>
+            <strong class="text-white">RC (Running Count):</strong> Deste karıştığından beri açılan kartların anlık toplamıdır.
+          </p>
+          <p>
+            <strong class="text-white">TC (True Count):</strong> RC / Kalan Deste. Gerçek masa avantajını gösterir.
+          </p>
+          <div class="border-t border-white/10 pt-1.5 text-[10px] text-white/60">
+            <span class="text-emerald-300">TC ≥ +2</span> Oyuncu avantajı ·
+            <span class="text-red-300">TC ≤ -1</span> Kasa avantajı
+          </div>
+        </div>
+      </div>
+    </Transition>
 
     <!-- Post-Decision Coach Feedback Toast -->
     <Transition name="fade">
