@@ -138,15 +138,28 @@ describe('Architectural Chrome urban playing card assets', () => {
     expect(handArea, 'HandArea empty card slot no longer renders legacy spade glyph').not.toContain('>♠<')
   })
 
-  it('preserves full uncropped court character illustrations (hands, crowns, props) inside CardFront court frame', () => {
+  it('renders full-bleed court illustrations without inner rectangular borders on any card front', () => {
     const cardFront = readFileSync(resolve(ROOT, 'src/renderer/src/components/CardFront.vue'), 'utf8')
     const courtImgBlock = cardFront.match(/<img[\s\S]*?:src="courtArtSrc"[\s\S]*?\/>/)
     expect(courtImgBlock, 'CardFront renders courtArtSrc img').not.toBeNull()
-    expect(courtImgBlock?.[0], 'court illustration uses object-contain to prevent slicing King hands/scepters').toContain(
-      'object-contain'
-    )
-    expect(courtImgBlock?.[0], 'court illustration must not horizontally crop with object-cover').not.toContain(
+    expect(courtImgBlock?.[0], 'court illustration fills the full card front via object-cover').toContain(
       'object-cover'
     )
+    expect(courtImgBlock?.[0], 'court illustration must not shrink inside object-contain').not.toContain(
+      'object-contain'
+    )
+    expect(cardFront, 'court illustration wrapper fills full card (inset-0)').toMatch(
+      /v-if="courtArtSrc"[\s\S]*?inset-0/
+    )
+    expect(cardFront, 'no vertical letterbox padding on court art').not.toContain('py-[8px]')
+
+    for (const forbiddenBorder of [
+      'border-[#d11d3b]/40',
+      'border-[#5c6674]/45',
+      'border-[#b9c2ce]/45',
+      'border-[#c4ccd6]/32'
+    ]) {
+      expect(cardFront, `no inner border class ${forbiddenBorder}`).not.toContain(forbiddenBorder)
+    }
   })
 })

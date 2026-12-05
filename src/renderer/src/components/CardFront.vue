@@ -71,10 +71,26 @@ const pipSizeClass = computed(() => {
     class="card-face card-face-front overflow-hidden select-none"
     :class="colorClass"
   >
+    <!-- Full-Bleed J / Q / K Illustrated Architectural Chrome Court Portrait -->
+    <div
+      v-if="courtArtSrc"
+      class="pointer-events-none absolute inset-0 overflow-hidden"
+    >
+      <img
+        :src="courtArtSrc"
+        :alt="`${card.rank} ${card.suit}`"
+        draggable="false"
+        class="h-full w-full object-cover object-center"
+      />
+    </div>
+
     <!-- Top-left corner index (always visible in -28px/-32px overlapped hands) -->
     <div
       class="absolute z-20 flex flex-col items-center leading-none"
-      :class="compact ? 'top-[4px] left-[3px] w-[13px]' : 'top-[5px] left-[3.5px] w-[16px] sm:w-[18px]'"
+      :class="[
+        compact ? 'top-[4px] left-[3px] w-[13px]' : 'top-[5px] left-[3.5px] w-[16px] sm:w-[18px]',
+        courtArtSrc ? 'rounded-[5px] bg-[#f4f7fb]/82 py-[1.5px] backdrop-blur-[1.5px]' : ''
+      ]"
     >
       <span class="card-rank-font font-bold" :class="rankTextClass">
         {{ card.rank }}
@@ -88,7 +104,10 @@ const pipSizeClass = computed(() => {
     <!-- Bottom-right inverted corner index -->
     <div
       class="absolute z-20 flex flex-col items-center leading-none rotate-180"
-      :class="compact ? 'bottom-[4px] right-[3px] w-[13px]' : 'bottom-[5px] right-[3.5px] w-[16px] sm:w-[18px]'"
+      :class="[
+        compact ? 'bottom-[4px] right-[3px] w-[13px]' : 'bottom-[5px] right-[3.5px] w-[16px] sm:w-[18px]',
+        courtArtSrc ? 'rounded-[5px] bg-[#f4f7fb]/82 py-[1.5px] backdrop-blur-[1.5px]' : ''
+      ]"
     >
       <span class="card-rank-font font-bold" :class="rankTextClass">
         {{ card.rank }}
@@ -99,8 +118,9 @@ const pipSizeClass = computed(() => {
       />
     </div>
 
-    <!-- Center Architectural Window -->
+    <!-- Center Safe Area for Ace & Number Pips (No Inner Borders) -->
     <div
+      v-if="!courtArtSrc"
       class="absolute"
       :class="
         compact
@@ -108,53 +128,10 @@ const pipSizeClass = computed(() => {
           : 'inset-x-[18px] inset-y-[8px] sm:inset-x-[21px] sm:inset-y-[10px]'
       "
     >
-      <!-- J / Q / K Illustrated Architectural Chrome Court Card -->
-      <div
-        v-if="courtArtSrc"
-        class="relative flex h-full w-full items-center justify-center overflow-hidden rounded-[4px] border bg-[#f2f5fa]"
-        :class="isRed ? 'border-[#d11d3b]/40' : 'border-[#5c6674]/45'"
-      >
-        <img
-          :src="courtArtSrc"
-          :alt="`${card.rank} ${card.suit}`"
-          draggable="false"
-          class="h-full w-full object-contain object-center px-[1px] py-[8px] sm:py-[10px]"
-        />
-        <!-- Subtle top/bottom architectural suit crests framing the uncropped court portrait -->
-        <SuitIcon
-          :suit="card.suit"
-          class="pointer-events-none absolute top-[3px] left-1/2 -translate-x-1/2 opacity-75"
-          :class="compact ? 'h-[6px] w-[6px]' : 'h-[7px] w-[7px] sm:h-[8px] sm:w-[8px]'"
-        />
-        <SuitIcon
-          :suit="card.suit"
-          class="pointer-events-none absolute bottom-[3px] left-1/2 -translate-x-1/2 rotate-180 opacity-75"
-          :class="compact ? 'h-[6px] w-[6px]' : 'h-[7px] w-[7px] sm:h-[8px] sm:w-[8px]'"
-        />
-        <!-- Crisp architectural chrome corner registration ticks -->
-        <svg
-          viewBox="0 0 100 140"
-          fill="none"
-          aria-hidden="true"
-          class="pointer-events-none absolute inset-0 h-full w-full"
-        >
-          <path
-            d="M4 11 L11 4 M89 4 L96 11 M4 129 L11 136 M89 136 L96 129"
-            :stroke="isRed ? '#d11d3b' : '#4a5462'"
-            stroke-width="1.4"
-            stroke-opacity="0.55"
-          />
-          <line x1="18" y1="8" x2="38" y2="8" :stroke="isRed ? '#d11d3b' : '#6d7682'" stroke-width="0.9" stroke-opacity="0.35" />
-          <line x1="62" y1="8" x2="82" y2="8" :stroke="isRed ? '#d11d3b' : '#6d7682'" stroke-width="0.9" stroke-opacity="0.35" />
-          <line x1="18" y1="132" x2="38" y2="132" :stroke="isRed ? '#d11d3b' : '#6d7682'" stroke-width="0.9" stroke-opacity="0.35" />
-          <line x1="62" y1="132" x2="82" y2="132" :stroke="isRed ? '#d11d3b' : '#6d7682'" stroke-width="0.9" stroke-opacity="0.35" />
-        </svg>
-      </div>
-
       <!-- Ace Centerpiece (Architectural Chrome Crest) -->
       <div
-        v-else-if="isAce"
-        class="relative flex h-full w-full items-center justify-center rounded-[4px] border border-[#b9c2ce]/45 bg-[#f7f9fc]/60"
+        v-if="isAce"
+        class="relative flex h-full w-full items-center justify-center"
       >
         <!-- Concentric architectural hairline diamond -->
         <svg
@@ -201,7 +178,7 @@ const pipSizeClass = computed(() => {
       <!-- 2..10 Authentic Symmetrical Pip Grid -->
       <div
         v-else
-        class="relative h-full w-full rounded-[4px] border border-[#c4ccd6]/32"
+        class="relative h-full w-full"
       >
         <div
           v-for="(pip, idx) in pips"
