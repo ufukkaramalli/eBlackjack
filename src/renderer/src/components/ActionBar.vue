@@ -21,8 +21,10 @@ const store = useGameStore()
       id="btn-insurance-yes"
       type="button"
       class="whitespace-nowrap rounded-xl bg-gradient-to-b from-[#e7c578] to-[#b88c38] px-5 py-2.5 text-sm font-bold text-[#1a1306] shadow-lg transition hover:brightness-110 active:scale-[0.98] cursor-pointer"
+      :class="store.activeHintAction === 'take-insurance' ? 'ring-2 ring-emerald-300/90 shadow-[0_0_18px_rgba(52,211,153,0.4)]' : ''"
       @click="store.chooseInsurance(true)"
     >
+      <span v-if="store.activeHintAction === 'take-insurance'" class="mr-1 text-emerald-950">★</span>
       Sigorta Al
     </button>
 
@@ -30,8 +32,10 @@ const store = useGameStore()
       id="btn-insurance-no"
       type="button"
       class="whitespace-nowrap rounded-xl border border-white/20 bg-white/[0.08] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-white/[0.15] active:scale-[0.98] cursor-pointer"
+      :class="store.activeHintAction === 'decline-insurance' ? 'ring-2 ring-emerald-300/85 shadow-[0_0_18px_rgba(52,211,153,0.35)]' : ''"
       @click="store.chooseInsurance(false)"
     >
+      <span v-if="store.activeHintAction === 'decline-insurance'" class="mr-1 text-emerald-300">★</span>
       Hayır, Devam Et
     </button>
   </div>
@@ -45,9 +49,11 @@ const store = useGameStore()
       id="btn-hit"
       type="button"
       class="flex items-center gap-2.5 whitespace-nowrap rounded-xl bg-gradient-to-b from-emerald-500 to-emerald-700 px-6 py-2.5 text-sm font-bold text-white shadow-[0_8px_20px_rgba(16,185,129,0.28)] transition hover:brightness-110 active:scale-[0.98] disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
+      :class="store.activeHintAction === 'hit' ? 'ring-2 ring-emerald-300/90 shadow-[0_0_20px_rgba(52,211,153,0.45)]' : ''"
       :disabled="!store.allowHit"
       @click="store.hit()"
     >
+      <span v-if="store.activeHintAction === 'hit'" class="text-emerald-200">★</span>
       <span>Kart Çek</span>
       <kbd class="rounded bg-black/25 px-1.5 py-0.5 text-[10px] font-semibold text-white/90">H</kbd>
     </button>
@@ -56,9 +62,11 @@ const store = useGameStore()
       id="btn-stand"
       type="button"
       class="flex items-center gap-2.5 whitespace-nowrap rounded-xl bg-gradient-to-b from-stone-200 to-stone-300 px-6 py-2.5 text-sm font-bold text-stone-900 shadow-lg transition hover:brightness-105 active:scale-[0.98] disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
+      :class="store.activeHintAction === 'stand' ? 'ring-2 ring-emerald-400 shadow-[0_0_20px_rgba(52,211,153,0.45)]' : ''"
       :disabled="!store.allowStand"
       @click="store.stand()"
     >
+      <span v-if="store.activeHintAction === 'stand'" class="text-emerald-700">★</span>
       <span>Kal</span>
       <kbd class="rounded bg-black/15 px-1.5 py-0.5 text-[10px] font-semibold text-stone-800">S</kbd>
     </button>
@@ -67,9 +75,11 @@ const store = useGameStore()
       id="btn-double"
       type="button"
       class="flex items-center gap-2.5 whitespace-nowrap rounded-xl border border-[#d9b466]/55 bg-[#d9b466]/15 px-5 py-2.5 text-sm font-bold text-[#f4da9c] transition hover:bg-[#d9b466]/25 active:scale-[0.98] disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+      :class="store.activeHintAction === 'double' ? 'ring-2 ring-emerald-300/90 shadow-[0_0_18px_rgba(52,211,153,0.4)]' : ''"
       :disabled="!store.allowDouble"
       @click="store.doubleDown()"
     >
+      <span v-if="store.activeHintAction === 'double'" class="text-emerald-300">★</span>
       <span>İkiye Katla</span>
       <kbd class="rounded bg-black/30 px-1.5 py-0.5 text-[10px] font-semibold text-[#f4da9c]/90">D</kbd>
     </button>
@@ -78,9 +88,11 @@ const store = useGameStore()
       id="btn-split"
       type="button"
       class="flex items-center gap-2.5 whitespace-nowrap rounded-xl border border-white/20 bg-white/[0.07] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-white/[0.14] active:scale-[0.98] disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+      :class="store.activeHintAction === 'split' ? 'ring-2 ring-emerald-300/90 shadow-[0_0_18px_rgba(52,211,153,0.4)]' : ''"
       :disabled="!store.allowSplit"
       @click="store.split()"
     >
+      <span v-if="store.activeHintAction === 'split'" class="text-emerald-300">★</span>
       <span>Böl</span>
       <kbd class="rounded bg-black/30 px-1.5 py-0.5 text-[10px] font-semibold text-white/80">P</kbd>
     </button>

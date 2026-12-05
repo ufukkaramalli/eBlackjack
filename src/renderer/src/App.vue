@@ -7,6 +7,7 @@ import ChipTray from '@renderer/components/ChipTray.vue'
 import ActionBar from '@renderer/components/ActionBar.vue'
 import DealerShoe from '@renderer/components/DealerShoe.vue'
 import ChipStack from '@renderer/components/ChipStack.vue'
+import CoachHud from '@renderer/components/CoachHud.vue'
 import StatsModal from '@renderer/components/StatsModal.vue'
 import SettingsModal from '@renderer/components/SettingsModal.vue'
 import logoMark from '@renderer/assets/logo-mark.png'
@@ -264,6 +265,9 @@ onUnmounted(() => {
         :total="store.round.shoeSize"
         :shuffling="store.shuffleNotice"
       />
+
+      <!-- Non-intrusive Coach & Hi-Lo HUD in upper-left corner -->
+      <CoachHud />
 
       <!-- Dealer Zone -->
       <section class="relative z-10 flex w-full justify-center">

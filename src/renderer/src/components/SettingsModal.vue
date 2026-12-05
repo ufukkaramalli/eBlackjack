@@ -171,6 +171,75 @@ const BANKROLL_PRESETS = [500, 1000, 2500, 5000]
             </div>
           </div>
 
+          <!-- Strategy & Card Counting Coach -->
+          <div>
+            <label class="mb-2 block text-xs font-semibold uppercase tracking-wider text-white/65">
+              Strateji &amp; Kart Sayma Koçu
+            </label>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <div class="rounded-xl border border-white/10 bg-white/[0.03] p-3">
+                <div class="mb-2 text-xs font-medium text-white/75">Strateji Koçu</div>
+                <button
+                  id="btn-setting-coach"
+                  type="button"
+                  class="w-full rounded-lg py-1.5 text-xs font-semibold transition cursor-pointer"
+                  :class="
+                    store.settings.coachEnabled
+                      ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/40'
+                      : 'bg-white/5 text-white/60 border border-white/10'
+                  "
+                  @click="store.updateSettings({ coachEnabled: !store.settings.coachEnabled })"
+                >
+                  {{ store.settings.coachEnabled ? 'Açık' : 'Kapalı' }}
+                </button>
+              </div>
+
+              <div
+                class="rounded-xl border border-white/10 bg-white/[0.03] p-3 transition"
+                :class="{ 'opacity-45': !store.settings.coachEnabled }"
+              >
+                <div class="mb-2 text-xs font-medium text-white/75">Hamle Öncesi İpucu</div>
+                <button
+                  id="btn-setting-hints"
+                  type="button"
+                  :disabled="!store.settings.coachEnabled"
+                  class="w-full rounded-lg py-1.5 text-xs font-semibold transition cursor-pointer disabled:cursor-not-allowed"
+                  :class="
+                    store.settings.showMoveHints && store.settings.coachEnabled
+                      ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/40'
+                      : 'bg-white/5 text-white/60 border border-white/10'
+                  "
+                  @click="store.updateSettings({ showMoveHints: !store.settings.showMoveHints })"
+                >
+                  {{ store.settings.showMoveHints ? 'Açık' : 'Kapalı' }}
+                </button>
+              </div>
+
+              <div
+                class="rounded-xl border border-white/10 bg-white/[0.03] p-3 transition"
+                :class="{ 'opacity-45': !store.settings.coachEnabled }"
+              >
+                <div class="mb-2 text-xs font-medium text-white/75">Hi-Lo Kart Sayacı</div>
+                <button
+                  id="btn-setting-counting"
+                  type="button"
+                  :disabled="!store.settings.coachEnabled"
+                  class="w-full rounded-lg py-1.5 text-xs font-semibold transition cursor-pointer disabled:cursor-not-allowed"
+                  :class="
+                    store.settings.cardCountingEnabled && store.settings.coachEnabled
+                      ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/40'
+                      : 'bg-white/5 text-white/60 border border-white/10'
+                  "
+                  @click="
+                    store.updateSettings({ cardCountingEnabled: !store.settings.cardCountingEnabled })
+                  "
+                >
+                  {{ store.settings.cardCountingEnabled ? 'Açık' : 'Kapalı' }}
+                </button>
+              </div>
+            </div>
+          </div>
+
           <!-- Starting Bankroll & Refill -->
           <div>
             <div class="mb-2 flex items-center justify-between">
