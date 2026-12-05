@@ -4,6 +4,7 @@ import {
   createDefaultPersistedState,
   DEFAULT_SETTINGS,
   DEFAULT_STATS,
+  DEFAULT_STRATEGY_STATS,
   type GameSettings,
   type GameStats,
   type PersistedState,
@@ -33,7 +34,27 @@ import {
   startDeal
 } from '@shared/engine/blackjack'
 import { createShoe } from '@shared/engine/deck'
+import { evaluateHand } from '@shared/engine/hand'
+import { computeHiLoSnapshot, updateRunningCountFromVisibleCards } from '@shared/engine/counting'
+import {
+  getBasicStrategyAdvice,
+  getInsuranceAdvice,
+  getStrategyActionLabel,
+  type StrategyAction,
+  type StrategyAdvice
+} from '@shared/engine/strategy'
 import { soundManager } from '@renderer/audio/sound'
+
+export interface CoachFeedback {
+  id: number
+  isCorrect: boolean
+  chosenLabel: string
+  recommendedLabel: string
+  handSummary: string
+  dealerLabel: string
+  reason: string
+  streak: number
+}
 
 function delay(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms))
@@ -41,7 +62,14 @@ function delay(ms: number): Promise<void> {
 
 export const useGameStore = defineStore('blackjack', () => {
   const settings = ref<GameSettings>({ ...DEFAULT_SETTINGS })
-  const stats = ref<GameStats>({ ...DEFAULT_STATS, history: [] })
+  const stats = ref<GameStats>({
+    ...DEFAULT_STATS,
+    history: [],
+    strategy: {
+      ...DEFAULT_STRATEGY_STATS,
+      mistakesByCategory: { ...DEFAULT_STRATEGY_STATS.mistakesByCategory }
+    }
+  })
   const round = ref<RoundState>(
     createInitialRoundState(DEFAULT_SETTINGS.startingBankroll, DEFAULT_SETTINGS)
   )
@@ -50,6 +78,12 @@ export const useGameStore = defineStore('blackjack', () => {
   const isDealerAnimating = ref(false)
   const shuffleNotice = ref(false)
   let shuffleNoticeTimer: ReturnType<typeof setTimeout> | null = null
+
+  const runningCount = ref(0)
+  const countedCardIds = new Set<string>()
+  const coachFeedback = ref<CoachFeedback | null>(null)
+  let coachFeedbackTimer: ReturnType<typeof setTimeout> | null = null
+  let coachFeedbackUid = 0
 
   const appVersion = ref('')
   const updateState = ref<UpdateState | null>(null)
@@ -124,6 +158,149 @@ export const useGameStore = defineStore('blackjack', () => {
     return Math.round((stats.value.wins / decided) * 100)
   })
 
+  const hiLo = computed(() => computeHiLoSnapshot(runningCount.value, round.value.shoe.length))
+
+  const currentAdvice = computed<StrategyAdvice | null>(() => {
+    if (isDealerAnimating.value) return null
+    if (round.value.phase === 'insurance') {
+      return getInsuranceAdvice({
+        cardCountingEnabled: settings.value.cardCountingEnabled,
+        trueCount: hiLo.value.trueCount
+      })
+    }
+    if (round.value.phase !== 'player-turn') return null
+
+    const hand = round.value.playerHands[round.value.activeHandIndex]
+    const dealerUpcard = round.value.dealerCards.find((c) => c.faceUp)
+    if (!hand || !dealerUpcard || hand.isStood || hand.isSplitAces) return null
+
+    return getBasicStrategyAdvice({
+      playerCards: hand.cards,
+      dealerUpcard,
+      canDouble: allowDouble.value,
+      canSplit: allowSplit.value,
+      dealerHitsSoft17: settings.value.dealerHitsSoft17,
+      deckCount: settings.value.deckCount
+    })
+  })
+
+  const activeHintAction = computed<StrategyAction | null>(() => {
+    if (!settings.value.coachEnabled || !settings.value.showMoveHints) return null
+    return currentAdvice.value?.action ?? null
+  })
+
+  const strategyAccuracy = computed<number | null>(() => {
+    const { decisions, correct } = stats.value.strategy
+    if (decisions === 0) return null
+    return Math.round((correct / decisions) * 100)
+  })
+
+  const bankrollSeries = computed<number[]>(() => {
+    const chronological = [...stats.value.history].reverse()
+    if (chronological.length === 0) return []
+
+    const afterValues: number[] = new Array(chronological.length)
+    let rollingEnd = availableBalance.value
+    for (let i = chronological.length - 1; i >= 0; i--) {
+      const item = chronological[i]
+      const after = typeof item.bankrollAfter === 'number' ? item.bankrollAfter : rollingEnd
+      afterValues[i] = after
+      rollingEnd = after - item.net
+    }
+
+    const initialBefore = afterValues[0] - chronological[0].net
+    return [initialBefore, ...afterValues]
+  })
+
+  function resetCardCount(): void {
+    countedCardIds.clear()
+    runningCount.value = 0
+  }
+
+  function syncCountFromState(state: RoundState): void {
+    const res = updateRunningCountFromVisibleCards(runningCount.value, countedCardIds, [
+      ...state.dealerCards,
+      ...state.playerHands.flatMap((h) => h.cards)
+    ])
+    runningCount.value = res.runningCount
+  }
+
+  function clearCoachFeedback(): void {
+    if (coachFeedbackTimer) {
+      clearTimeout(coachFeedbackTimer)
+      coachFeedbackTimer = null
+    }
+    coachFeedback.value = null
+  }
+
+  function describeActiveHand(state: RoundState): { handSummary: string; dealerLabel: string } {
+    if (state.phase === 'insurance') {
+      return { handSummary: 'Sigorta', dealerLabel: 'As' }
+    }
+    const hand = state.playerHands[state.activeHandIndex]
+    const dealerUp = state.dealerCards.find((c) => c.faceUp)
+    const dealerLabel = dealerUp?.rank === 'A' ? 'As' : (dealerUp?.rank ?? '')
+    if (!hand) return { handSummary: '', dealerLabel }
+
+    if (allowSplit.value && hand.cards.length === 2) {
+      return {
+        handSummary: `${hand.cards[0].rank},${hand.cards[1].rank}`,
+        dealerLabel
+      }
+    }
+
+    const ev = evaluateHand(hand.cards, { countHidden: true })
+    return {
+      handSummary: ev.isSoft ? `Soft ${ev.total}` : String(ev.total),
+      dealerLabel
+    }
+  }
+
+  function evaluatePlayerDecision(chosen: StrategyAction): void {
+    const advice = currentAdvice.value
+    if (!advice) return
+
+    const isCorrect = chosen === advice.action
+    const prevStrategy = stats.value.strategy
+    const nextStreak = isCorrect ? prevStrategy.currentStreak + 1 : 0
+    const nextMistakes = { ...prevStrategy.mistakesByCategory }
+    if (!isCorrect) {
+      nextMistakes[advice.category] += 1
+    }
+
+    stats.value = {
+      ...stats.value,
+      strategy: {
+        decisions: prevStrategy.decisions + 1,
+        correct: prevStrategy.correct + (isCorrect ? 1 : 0),
+        currentStreak: nextStreak,
+        bestStreak: Math.max(prevStrategy.bestStreak, nextStreak),
+        mistakesByCategory: nextMistakes
+      }
+    }
+
+    if (!settings.value.coachEnabled) return
+
+    const { handSummary, dealerLabel } = describeActiveHand(round.value)
+    coachFeedbackUid += 1
+    coachFeedback.value = {
+      id: coachFeedbackUid,
+      isCorrect,
+      chosenLabel: getStrategyActionLabel(chosen),
+      recommendedLabel: advice.label,
+      handSummary,
+      dealerLabel,
+      reason: advice.reason,
+      streak: nextStreak
+    }
+
+    if (coachFeedbackTimer) clearTimeout(coachFeedbackTimer)
+    coachFeedbackTimer = setTimeout(() => {
+      coachFeedback.value = null
+      coachFeedbackTimer = null
+    }, 3600)
+  }
+
   function triggerShuffleNotice(): void {
     shuffleNotice.value = true
     soundManager.playShuffle()
@@ -155,7 +332,11 @@ export const useGameStore = defineStore('blackjack', () => {
         history: stats.value.history.map((item) => ({
           ...item,
           outcomes: [...item.outcomes]
-        }))
+        })),
+        strategy: {
+          ...stats.value.strategy,
+          mistakesByCategory: { ...stats.value.strategy.mistakesByCategory }
+        }
       }
     }
 
@@ -178,11 +359,23 @@ export const useGameStore = defineStore('blackjack', () => {
     }
 
     settings.value = { ...loaded.settings }
-    stats.value = { ...loaded.stats, history: [...loaded.stats.history] }
+    stats.value = {
+      ...loaded.stats,
+      history: [...loaded.stats.history],
+      strategy: {
+        ...DEFAULT_STRATEGY_STATS,
+        ...(loaded.stats.strategy ?? {}),
+        mistakesByCategory: {
+          ...DEFAULT_STRATEGY_STATS.mistakesByCategory,
+          ...(loaded.stats.strategy?.mistakesByCategory ?? {})
+        }
+      }
+    }
     soundManager.enabled = settings.value.soundEnabled
     applyTheme(settings.value.theme)
 
     round.value = createInitialRoundState(loaded.bankroll, settings.value)
+    resetCardCount()
     initialized.value = true
 
     if (!unsubscribeUpdateState && window.blackjackAPI?.onUpdateStateChange) {
@@ -333,13 +526,18 @@ export const useGameStore = defineStore('blackjack', () => {
     try {
       await delay(Math.floor(dealerDelayMs.value * 0.65))
       round.value = revealDealerHoleCard(round.value)
+      syncCountFromState(round.value)
       soundManager.playFlip()
 
       while (dealerShouldDraw(round.value, settings.value)) {
         await delay(dealerDelayMs.value)
         const prevReshuffled = round.value.reshuffledThisRound
         round.value = dealerDrawOne(round.value, settings.value)
-        if (round.value.reshuffledThisRound && !prevReshuffled) triggerShuffleNotice()
+        if (round.value.reshuffledThisRound && !prevReshuffled) {
+          resetCardCount()
+          triggerShuffleNotice()
+        }
+        syncCountFromState(round.value)
         soundManager.playCard()
       }
 
@@ -406,6 +604,7 @@ export const useGameStore = defineStore('blackjack', () => {
 
   async function deal(): Promise<void> {
     if (!canDeal.value) return
+    clearCoachFeedback()
     const preDealBankroll = round.value.bankroll
     const next = startDeal(round.value, settings.value)
     if (next === round.value) return
@@ -413,6 +612,7 @@ export const useGameStore = defineStore('blackjack', () => {
     isDealerAnimating.value = true
     try {
       if (next.reshuffledThisRound) {
+        resetCardCount()
         triggerShuffleNotice()
         await delay(dealStepMs.value * 2)
       }
@@ -446,6 +646,7 @@ export const useGameStore = defineStore('blackjack', () => {
 
       // 1. Player's first card
       round.value = baseFrame
+      syncCountFromState(round.value)
       soundManager.playCard()
       await delay(dealStepMs.value)
 
@@ -454,6 +655,7 @@ export const useGameStore = defineStore('blackjack', () => {
         ...baseFrame,
         dealerCards: [d1]
       }
+      syncCountFromState(round.value)
       soundManager.playCard()
       await delay(dealStepMs.value)
 
@@ -463,6 +665,7 @@ export const useGameStore = defineStore('blackjack', () => {
         dealerCards: [d1],
         playerHands: [stagedHand([p1, p2])]
       }
+      syncCountFromState(round.value)
       soundManager.playCard()
       await delay(dealStepMs.value)
 
@@ -472,15 +675,18 @@ export const useGameStore = defineStore('blackjack', () => {
         dealerCards: [d1, d2Hidden],
         playerHands: [stagedHand([p1, p2])]
       }
+      syncCountFromState(round.value)
       soundManager.playCard()
 
       if (next.phase === 'round-over') {
         // Natural Blackjack reveal with brief suspense
         await delay(dealStepMs.value * 2)
         soundManager.playFlip()
+        syncCountFromState(next)
         finalizeSettledRound(next)
       } else {
         round.value = next
+        syncCountFromState(next)
       }
     } finally {
       isDealerAnimating.value = false
@@ -489,24 +695,30 @@ export const useGameStore = defineStore('blackjack', () => {
 
   function chooseInsurance(take: boolean): void {
     if (round.value.phase !== 'insurance' || isDealerAnimating.value) return
+    evaluatePlayerDecision(take ? 'take-insurance' : 'decline-insurance')
     if (take) soundManager.playChip()
 
     const next = resolveInsurance(round.value, take)
     if (next.phase === 'round-over') {
       soundManager.playFlip()
+      syncCountFromState(next)
       finalizeSettledRound(next)
     } else {
       round.value = next
+      syncCountFromState(next)
     }
   }
 
   function hit(): void {
     if (!allowHit.value) return
+    evaluatePlayerDecision('hit')
     soundManager.playCard()
     const next = playerHit(round.value, settings.value)
     if (next.reshuffledThisRound && !round.value.reshuffledThisRound) {
+      resetCardCount()
       triggerShuffleNotice()
     }
+    syncCountFromState(next)
     if (next.phase === 'round-over') {
       finalizeSettledRound(next)
     } else {
@@ -519,6 +731,7 @@ export const useGameStore = defineStore('blackjack', () => {
 
   function stand(): void {
     if (!allowStand.value) return
+    evaluatePlayerDecision('stand')
     const next = playerStand(round.value)
     round.value = next
     if (next.phase === 'dealer-turn') {
@@ -528,9 +741,15 @@ export const useGameStore = defineStore('blackjack', () => {
 
   function doubleDown(): void {
     if (!allowDouble.value) return
+    evaluatePlayerDecision('double')
     soundManager.playChipCascade(2)
     soundManager.playCard(0.08)
     const next = playerDouble(round.value, settings.value)
+    if (next.reshuffledThisRound && !round.value.reshuffledThisRound) {
+      resetCardCount()
+      triggerShuffleNotice()
+    }
+    syncCountFromState(next)
     if (next.phase === 'round-over') {
       finalizeSettledRound(next)
     } else {
@@ -543,10 +762,16 @@ export const useGameStore = defineStore('blackjack', () => {
 
   function split(): void {
     if (!allowSplit.value) return
+    evaluatePlayerDecision('split')
     soundManager.playChipCascade(2)
     soundManager.playCard(0.06)
     soundManager.playCard(0.16)
     const next = playerSplit(round.value, settings.value)
+    if (next.reshuffledThisRound && !round.value.reshuffledThisRound) {
+      resetCardCount()
+      triggerShuffleNotice()
+    }
+    syncCountFromState(next)
     round.value = next
     if (next.phase === 'dealer-turn') {
       void runDealerTurn()
@@ -565,10 +790,23 @@ export const useGameStore = defineStore('blackjack', () => {
         shoe: createShoe(settings.value.deckCount),
         shoeSize: settings.value.deckCount * 52
       }
+      resetCardCount()
       triggerShuffleNotice()
     }
 
+    if (partial.coachEnabled === false) {
+      clearCoachFeedback()
+    }
+
     void persist()
+  }
+
+  function toggleCoach(): void {
+    updateSettings({ coachEnabled: !settings.value.coachEnabled })
+  }
+
+  function toggleHideCountValues(): void {
+    updateSettings({ hideCountValues: !settings.value.hideCountValues })
   }
 
   function refillBankroll(): void {
@@ -584,7 +822,14 @@ export const useGameStore = defineStore('blackjack', () => {
   }
 
   function resetStats(): void {
-    stats.value = { ...DEFAULT_STATS, history: [] }
+    stats.value = {
+      ...DEFAULT_STATS,
+      history: [],
+      strategy: {
+        ...DEFAULT_STRATEGY_STATS,
+        mistakesByCategory: { ...DEFAULT_STRATEGY_STATS.mistakesByCategory }
+      }
+    }
     void persist()
   }
 
@@ -594,10 +839,23 @@ export const useGameStore = defineStore('blackjack', () => {
       ? await window.blackjackAPI.resetState()
       : createDefaultPersistedState()
     settings.value = { ...fresh.settings }
-    stats.value = { ...fresh.stats, history: [] }
+    stats.value = {
+      ...fresh.stats,
+      history: [],
+      strategy: {
+        ...DEFAULT_STRATEGY_STATS,
+        ...(fresh.stats.strategy ?? {}),
+        mistakesByCategory: {
+          ...DEFAULT_STRATEGY_STATS.mistakesByCategory,
+          ...(fresh.stats.strategy?.mistakesByCategory ?? {})
+        }
+      }
+    }
     soundManager.enabled = settings.value.soundEnabled
     applyTheme(settings.value.theme)
     round.value = createInitialRoundState(fresh.bankroll, settings.value)
+    resetCardCount()
+    clearCoachFeedback()
   }
 
   return {
@@ -626,7 +884,16 @@ export const useGameStore = defineStore('blackjack', () => {
     insuranceCost,
     shoePercent,
     winRate,
+    runningCount,
+    coachFeedback,
+    hiLo,
+    currentAdvice,
+    activeHintAction,
+    strategyAccuracy,
+    bankrollSeries,
     init,
+    toggleCoach,
+    toggleHideCountValues,
     addChip,
     clearStagedBet,
     setBet,

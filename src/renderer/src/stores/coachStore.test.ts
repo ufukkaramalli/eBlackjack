@@ -1,0 +1,200 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createPinia, setActivePinia } from 'pinia'
+import { createDefaultPersistedState, type Card, type Rank } from '@shared/types'
+import { useGameStore } from './gameStore'
+
+function makeCard(id: string, rank: Rank, faceUp = true): Card {
+  return { id, suit: 'spades', rank, faceUp }
+}
+
+describe('gameStore strategy coach and Hi-Lo card counting', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    vi.stubGlobal('window', {})
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+  })
+
+  it('counts only face-up cards during play, counts dealer hole card only on reveal, and resets on deckCount change', async () => {
+    vi.useFakeTimers()
+    const store = useGameStore()
+    await store.init()
+    store.updateSettings({ animationSpeed: 'fast' })
+
+    // Shoe is drawn from index 0: P1=5(+1), D1=9(0), P2=2(+1), D2=K(-1), remaining filler cards
+    const filler = Array.from({ length: 120 }, (_, i) => makeCard(`f-${i}`, '8'))
+    store.round.shoe = [
+      makeCard('p1', '5'),
+      makeCard('d1', '9'),
+      makeCard('p2', '2'),
+      makeCard('d2', 'K'),
+      ...filler
+    ]
+
+    store.setBet(100)
+    const dealPromise = store.deal()
+    await vi.runAllTimersAsync()
+    await dealPromise
+
+    expect(store.round.phase).toBe('player-turn')
+    // Visible: P1=5 (+1), D1=9 (0), P2=2 (+1) => RC = +2; hidden D2=K must NOT be counted yet
+    expect(store.runningCount).toBe(2)
+
+    // Stand -> dealer reveals D2=K (-1), stands on 19 => RC becomes +1
+    store.stand()
+    await vi.runAllTimersAsync()
+
+    expect(store.round.phase).toBe('round-over')
+    expect(store.runningCount).toBe(1)
+
+    // Changing deck count creates a fresh shoe and resets count to 0
+    store.updateSettings({ deckCount: 4 })
+    expect(store.runningCount).toBe(0)
+  })
+
+  it('records strategy decisions, mistakes by category, accuracy %, and coachFeedback', async () => {
+    vi.useFakeTimers()
+    const store = useGameStore()
+    await store.init()
+    store.updateSettings({ animationSpeed: 'fast', coachEnabled: true })
+
+    // Rig a player-turn state directly: 16 vs dealer 10 (Basic Strategy: hit)
+    const filler = Array.from({ length: 100 }, (_, i) => makeCard(`f-${i}`, '7'))
+    store.round.shoe = [
+      makeCard('p1', '10'),
+      makeCard('d1', '10'),
+      makeCard('p2', '6'),
+      makeCard('d2', '7'),
+      ...filler
+    ]
+    store.setBet(100)
+    const p = store.deal()
+    await vi.runAllTimersAsync()
+    await p
+
+    // Mistake: Stand on Hard 16 vs 10
+    store.stand()
+    expect(store.stats.strategy.decisions).toBe(1)
+    expect(store.stats.strategy.correct).toBe(0)
+    expect(store.stats.strategy.currentStreak).toBe(0)
+    expect(store.stats.strategy.mistakesByCategory.hard).toBe(1)
+    expect(store.strategyAccuracy).toBe(0)
+    expect(store.coachFeedback).toMatchObject({
+      isCorrect: false,
+      chosenLabel: 'Kal',
+      recommendedLabel: 'Kart Çek'
+    })
+
+    // Feedback auto-clears after 3600ms once timers run
+    await vi.runAllTimersAsync()
+    expect(store.coachFeedback).toBeNull()
+
+    // Second hand: Hard 18 vs dealer 6 -> Stand (correct)
+    store.round.shoe = [
+      makeCard('p3', '10'),
+      makeCard('d3', '6'),
+      makeCard('p4', '8'),
+      makeCard('d4', '10'),
+      ...filler
+    ]
+    store.setBet(100)
+    const p2 = store.deal()
+    await vi.runAllTimersAsync()
+    await p2
+
+    store.stand()
+    expect(store.stats.strategy.decisions).toBe(2)
+    expect(store.stats.strategy.correct).toBe(1)
+    expect(store.stats.strategy.currentStreak).toBe(1)
+    expect(store.strategyAccuracy).toBe(50)
+    expect(store.coachFeedback?.isCorrect).toBe(true)
+    expect(store.coachFeedback?.streak).toBe(1)
+    await vi.runAllTimersAsync()
+
+    // When coachEnabled is false, feedback toast is not emitted
+    store.coachFeedback = null
+    store.updateSettings({ coachEnabled: false })
+    store.round.shoe = [
+      makeCard('p5', '10'),
+      makeCard('d5', '10'),
+      makeCard('p6', '6'),
+      makeCard('d6', '7'),
+      ...filler
+    ]
+    store.setBet(100)
+    const p3 = store.deal()
+    await vi.runAllTimersAsync()
+    await p3
+
+    store.stand()
+    await vi.runAllTimersAsync()
+    expect(store.coachFeedback).toBeNull()
+  })
+
+  it('exposes activeHintAction only when both coachEnabled and showMoveHints are enabled', async () => {
+    vi.useFakeTimers()
+    const store = useGameStore()
+    await store.init()
+    store.updateSettings({ animationSpeed: 'fast', coachEnabled: true, showMoveHints: false })
+
+    const filler = Array.from({ length: 100 }, (_, i) => makeCard(`f-${i}`, '7'))
+    store.round.shoe = [
+      makeCard('p1', '10'),
+      makeCard('d1', '10'),
+      makeCard('p2', '6'),
+      makeCard('d2', '7'),
+      ...filler
+    ]
+    store.setBet(100)
+    const p = store.deal()
+    await vi.runAllTimersAsync()
+    await p
+
+    expect(store.currentAdvice?.action).toBe('hit')
+    expect(store.activeHintAction).toBeNull()
+
+    store.updateSettings({ showMoveHints: true })
+    expect(store.activeHintAction).toBe('hit')
+
+    store.updateSettings({ coachEnabled: false })
+    expect(store.activeHintAction).toBeNull()
+  })
+
+  it('builds chronological bankrollSeries from newest-first round history', async () => {
+    const store = useGameStore()
+    await store.init()
+
+    const defaults = createDefaultPersistedState()
+    store.stats = {
+      ...defaults.stats,
+      history: [
+        {
+          id: 'r2',
+          timestamp: 200,
+          totalBet: 100,
+          totalPayout: 150,
+          net: 50,
+          outcomes: ['win'],
+          dealerTotal: 18,
+          bankrollAfter: 1050
+        },
+        {
+          id: 'r1',
+          timestamp: 100,
+          totalBet: 100,
+          totalPayout: 0,
+          net: -100,
+          outcomes: ['lose'],
+          dealerTotal: 20,
+          bankrollAfter: 1000
+        }
+      ]
+    }
+
+    // Before r1: 1000 - (-100) = 1100; after r1: 1000; after r2: 1050
+    expect(store.bankrollSeries).toEqual([1100, 1000, 1050])
+  })
+})
