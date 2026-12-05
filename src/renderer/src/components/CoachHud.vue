@@ -1,0 +1,186 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import { useGameStore } from '@renderer/stores/gameStore'
+
+const store = useGameStore()
+
+const showCountingCard = computed(
+  () => store.settings.coachEnabled && store.settings.cardCountingEnabled
+)
+
+function formatSignedInt(val: number): string {
+  if (val > 0) return `+${val}`
+  return String(val)
+}
+
+function formatSignedDecimal(val: number): string {
+  const fixed = val.toFixed(1)
+  return val > 0 ? `+${fixed}` : fixed
+}
+
+const advantageBadge = computed(() => {
+  switch (store.hiLo.advantage) {
+    case 'player':
+      return {
+        label: 'Oyuncu Avantajı',
+        classes: 'border-emerald-400/40 bg-emerald-500/15 text-emerald-200'
+      }
+    case 'house':
+      return {
+        label: 'Kasa Avantajı',
+        classes: 'border-red-400/35 bg-red-500/15 text-red-200'
+      }
+    default:
+      return {
+        label: 'Nötr',
+        classes: 'border-slate-300/20 bg-white/[0.06] text-slate-200/85'
+      }
+  }
+})
+</script>
+
+<template>
+  <div
+    v-if="store.settings.coachEnabled"
+    class="pointer-events-none absolute top-4 left-5 z-20 flex max-w-[265px] flex-col items-start gap-2"
+  >
+    <!-- Eye-Toggleable Hi-Lo Counting HUD -->
+    <div
+      v-if="showCountingCard"
+      id="hilo-hud"
+      class="pointer-events-auto w-full rounded-xl border border-slate-300/20 bg-[#0a0c0f]/80 px-3 py-2 text-xs text-slate-100 shadow-lg backdrop-blur-md"
+    >
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-1.5">
+          <span
+            class="rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-bold tracking-wider text-slate-200"
+          >
+            HI-LO
+          </span>
+          <span
+            class="rounded-full border px-2 py-0.5 text-[10px] font-semibold"
+            :class="
+              store.settings.hideCountValues
+                ? 'border-white/15 bg-white/[0.06] text-white/70'
+                : advantageBadge.classes
+            "
+          >
+            {{ store.settings.hideCountValues ? 'Kendini Sına' : advantageBadge.label }}
+          </span>
+        </div>
+
+        <button
+          id="btn-toggle-count-mask"
+          type="button"
+          class="flex h-6 w-6 items-center justify-center rounded-md border border-white/10 bg-white/[0.04] text-white/75 transition hover:border-slate-300/40 hover:bg-white/10 hover:text-white cursor-pointer"
+          :title="store.settings.hideCountValues ? 'Sayımı Göster' : 'Sayımı Gizle (Kendini Sına)'"
+          :aria-label="store.settings.hideCountValues ? 'Sayımı Göster' : 'Sayımı Gizle'"
+          @click="store.toggleHideCountValues()"
+        >
+          <!-- Eye Open -->
+          <svg
+            v-if="!store.settings.hideCountValues"
+            class="h-3.5 w-3.5"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
+            <circle cx="12" cy="12" r="3" />
+          </svg>
+          <!-- Eye Off -->
+          <svg
+            v-else
+            class="h-3.5 w-3.5 text-amber-200"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24" />
+            <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" />
+            <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61" />
+            <line x1="2" y1="2" x2="22" y2="22" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="mt-2 flex items-center justify-between gap-2 tabular-nums text-[11px]">
+        <div class="flex items-center gap-2.5">
+          <div>
+            <span class="text-white/45">RC</span>
+            <strong class="ml-1 font-bold text-white">
+              {{ store.settings.hideCountValues ? '••' : formatSignedInt(store.hiLo.runningCount) }}
+            </strong>
+          </div>
+          <div>
+            <span class="text-white/45">TC</span>
+            <strong
+              class="ml-1 font-bold"
+              :class="
+                store.settings.hideCountValues
+                  ? 'text-white'
+                  : store.hiLo.trueCount >= 2
+                    ? 'text-emerald-300'
+                    : store.hiLo.trueCount <= -1
+                      ? 'text-red-300'
+                      : 'text-white'
+              "
+            >
+              {{ store.settings.hideCountValues ? '•••' : formatSignedDecimal(store.hiLo.trueCount) }}
+            </strong>
+          </div>
+        </div>
+        <div class="text-white/60">
+          {{ store.hiLo.remainingDecks.toFixed(1) }} Deste
+        </div>
+      </div>
+
+      <div
+        v-if="!store.settings.hideCountValues"
+        class="mt-1 flex items-center justify-between border-t border-white/10 pt-1 text-[10px] text-white/50"
+      >
+        <span>Önerilen bahis:</span>
+        <span class="font-medium text-slate-200">{{ store.hiLo.betMultiplierHint }}</span>
+      </div>
+    </div>
+
+    <!-- Post-Decision Coach Feedback Toast -->
+    <Transition name="fade">
+      <div
+        v-if="store.coachFeedback"
+        id="coach-feedback-toast"
+        role="status"
+        class="w-full rounded-xl border px-3 py-2 text-xs shadow-xl backdrop-blur-md"
+        :class="
+          store.coachFeedback.isCorrect
+            ? 'border-emerald-400/40 bg-[#081611]/90 text-emerald-100'
+            : 'border-amber-400/45 bg-[#171209]/92 text-amber-100'
+        "
+      >
+        <div v-if="store.coachFeedback.isCorrect" class="flex items-center justify-between gap-2 font-semibold">
+          <span>✓ Doğru karar</span>
+          <span class="tabular-nums text-[11px] text-emerald-300">
+            Seri: {{ store.coachFeedback.streak }}
+          </span>
+        </div>
+        <template v-else>
+          <div class="font-semibold text-amber-200">
+            ! {{ store.coachFeedback.handSummary }} vs {{ store.coachFeedback.dealerLabel }} →
+            <span class="text-white underline decoration-amber-300/60 underline-offset-2">
+              {{ store.coachFeedback.recommendedLabel }}
+            </span>
+          </div>
+          <div class="mt-0.5 text-[11px] leading-snug text-white/75">
+            Sen: {{ store.coachFeedback.chosenLabel }} · {{ store.coachFeedback.reason }}
+          </div>
+        </template>
+      </div>
+    </Transition>
+  </div>
+</template>

@@ -85,6 +85,26 @@ function toggleSound(): void {
         </button>
       </div>
 
+      <!-- Coach Mode Quick Toggle -->
+      <button
+        id="btn-toggle-coach"
+        type="button"
+        class="flex h-9 items-center gap-1.5 rounded-xl border px-3 text-xs font-medium transition cursor-pointer"
+        :class="
+          store.settings.coachEnabled
+            ? 'border-emerald-400/40 bg-emerald-500/15 text-emerald-100 hover:bg-emerald-500/25'
+            : 'border-white/10 bg-white/[0.04] text-white/65 hover:border-white/25 hover:text-white'
+        "
+        :title="store.settings.coachEnabled ? 'Strateji Koçunu Kapat' : 'Strateji Koçunu Aç'"
+        @click="store.toggleCoach()"
+      >
+        <span
+          class="inline-block h-1.5 w-1.5 rounded-full"
+          :class="store.settings.coachEnabled ? 'bg-emerald-400' : 'bg-white/35'"
+        />
+        <span>Koç</span>
+      </button>
+
       <!-- Sound Toggle -->
       <button
         id="btn-toggle-sound"

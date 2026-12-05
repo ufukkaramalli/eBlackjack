@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useGameStore } from '@renderer/stores/gameStore'
 import type { HandOutcome } from '@shared/types'
 
@@ -11,6 +12,50 @@ const emit = defineEmits<{
 }>()
 
 const store = useGameStore()
+
+const chartGeometry = computed(() => {
+  const series = store.bankrollSeries
+  if (series.length < 2) return null
+
+  const width = 320
+  const height = 72
+  const padX = 6
+  const padY = 8
+  const minVal = Math.min(...series)
+  const maxVal = Math.max(...series)
+  const span = Math.max(1, maxVal - minVal)
+
+  const coords = series.map((val, idx) => {
+    const x = padX + (idx / (series.length - 1)) * (width - padX * 2)
+    const y = padY + (1 - (val - minVal) / span) * (height - padY * 2)
+    return { x: Number(x.toFixed(1)), y: Number(y.toFixed(1)) }
+  })
+
+  const linePoints = coords.map((p) => `${p.x},${p.y}`).join(' ')
+  const areaPoints = `${coords[0].x},${height} ${linePoints} ${coords[coords.length - 1].x},${height}`
+  const isUp = series[series.length - 1] >= series[0]
+
+  return {
+    linePoints,
+    areaPoints,
+    startVal: series[0],
+    endVal: series[series.length - 1],
+    minVal,
+    maxVal,
+    lastPoint: coords[coords.length - 1],
+    isUp
+  }
+})
+
+const mistakeCategories = computed(() => {
+  const m = store.stats.strategy.mistakesByCategory
+  return [
+    { key: 'hard', label: 'Hard', count: m.hard },
+    { key: 'soft', label: 'Soft', count: m.soft },
+    { key: 'pair', label: 'Çift', count: m.pair },
+    { key: 'insurance', label: 'Sigorta', count: m.insurance }
+  ]
+})
 
 function formatSignedCurrency(val: number): string {
   if (val > 0) return `+$${val.toLocaleString('en-US')}`
@@ -50,7 +95,7 @@ function outcomeClass(o: HandOutcome): string {
       class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
       @click.self="emit('close')"
     >
-      <div class="modal-panel w-full max-w-xl rounded-2xl p-6 text-white">
+      <div class="modal-panel w-full max-w-xl max-h-[calc(100vh-2rem)] overflow-y-auto rounded-2xl p-6 text-white">
         <div class="mb-5 flex items-center justify-between border-b border-white/10 pb-3.5">
           <div>
             <h2 class="font-casino text-xl font-bold text-[#f7f2e7]">İstatistikler</h2>
@@ -120,6 +165,111 @@ function outcomeClass(o: HandOutcome): string {
               ${{ store.stats.biggestWin.toLocaleString('en-US') }}
             </strong>
           </span>
+        </div>
+
+        <!-- Strategy Coach Performance -->
+        <div class="mb-5 rounded-xl border border-white/10 bg-white/[0.03] p-3.5">
+          <div class="mb-2.5 flex items-center justify-between gap-2">
+            <div>
+              <h3 class="text-xs font-semibold uppercase tracking-wider text-white/70">
+                Strateji Performansı
+              </h3>
+              <p class="text-[11px] text-white/45">Basic Strategy karar doğruluğu</p>
+            </div>
+            <div class="flex items-center gap-3 tabular-nums">
+              <div class="text-right">
+                <div class="text-[10px] uppercase tracking-wider text-white/45">En İyi Seri</div>
+                <div class="text-xs font-bold text-white">{{ store.stats.strategy.bestStreak }}</div>
+              </div>
+              <div class="text-right">
+                <div class="text-[10px] uppercase tracking-wider text-white/45">Doğruluk</div>
+                <div
+                  class="text-base font-bold"
+                  :class="
+                    store.strategyAccuracy === null
+                      ? 'text-white/55'
+                      : store.strategyAccuracy >= 85
+                        ? 'text-emerald-300'
+                        : store.strategyAccuracy >= 65
+                          ? 'text-amber-200'
+                          : 'text-red-300'
+                  "
+                >
+                  {{ store.strategyAccuracy === null ? '—' : `%${store.strategyAccuracy}` }}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-2.5 text-[11px]">
+            <span class="tabular-nums text-white/60">
+              Karar:
+              <strong class="text-white">
+                {{ store.stats.strategy.correct }}/{{ store.stats.strategy.decisions }}
+              </strong>
+            </span>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span
+                v-for="cat in mistakeCategories"
+                :key="cat.key"
+                class="tabular-nums rounded-md border px-2 py-0.5 text-[10px] font-medium"
+                :class="
+                  cat.count > 0
+                    ? 'border-amber-400/35 bg-amber-500/12 text-amber-200'
+                    : 'border-white/10 bg-white/[0.02] text-white/45'
+                "
+              >
+                {{ cat.label }} hata: {{ cat.count }}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bankroll Sparkline Chart -->
+        <div
+          v-if="chartGeometry"
+          class="mb-5 rounded-xl border border-white/10 bg-white/[0.03] p-3.5"
+        >
+          <div class="mb-2 flex items-center justify-between text-xs">
+            <span class="font-semibold uppercase tracking-wider text-white/65">Kasa Grafiği</span>
+            <span class="tabular-nums text-[11px] text-white/60">
+              ${{ chartGeometry.startVal.toLocaleString('en-US') }} →
+              <strong :class="chartGeometry.isUp ? 'text-emerald-300' : 'text-red-300'">
+                ${{ chartGeometry.endVal.toLocaleString('en-US') }}
+              </strong>
+            </span>
+          </div>
+          <svg viewBox="0 0 320 72" class="h-16 w-full overflow-visible" aria-label="Kasa grafiği">
+            <defs>
+              <linearGradient id="bankroll-area-grad" x1="0" y1="0" x2="0" y2="1">
+                <stop
+                  offset="0%"
+                  :stop-color="chartGeometry.isUp ? '#34d399' : '#f87171'"
+                  stop-opacity="0.32"
+                />
+                <stop
+                  offset="100%"
+                  :stop-color="chartGeometry.isUp ? '#34d399' : '#f87171'"
+                  stop-opacity="0"
+                />
+              </linearGradient>
+            </defs>
+            <polygon :points="chartGeometry.areaPoints" fill="url(#bankroll-area-grad)" />
+            <polyline
+              :points="chartGeometry.linePoints"
+              fill="none"
+              :stroke="chartGeometry.isUp ? '#34d399' : '#f87171'"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+            <circle
+              :cx="chartGeometry.lastPoint.x"
+              :cy="chartGeometry.lastPoint.y"
+              r="3"
+              :fill="chartGeometry.isUp ? '#6ee7b7' : '#fca5a5'"
+            />
+          </svg>
         </div>
 
         <!-- Recent History -->
