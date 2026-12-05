@@ -1,3 +1,9 @@
+## [1.4.0](https://github.com/ufukkaramalli/eBlackjack/compare/v1.3.1...v1.4.0) (2026-12-05)
+
+### Yeni Özellikler
+
+* **cards:** make card fronts frameless with full-bleed single-portrait court art ([c093c29](https://github.com/ufukkaramalli/eBlackjack/commit/c093c299a9782bd0c640a73135c382f89aa2483f))
+
 ## [1.3.1](https://github.com/ufukkaramalli/eBlackjack/compare/v1.3.0...v1.3.1) (2026-12-05)
 
 ### Hata Düzeltmeleri
