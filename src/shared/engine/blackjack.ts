@@ -633,7 +633,8 @@ export function applyRoundToStats(stats: GameStats, settledState: RoundState): G
     totalPayout,
     net,
     outcomes: settledState.playerHands.map((h) => h.outcome),
-    dealerTotal
+    dealerTotal,
+    bankrollAfter: settledState.bankroll
   }
 
   return {
@@ -648,6 +649,10 @@ export function applyRoundToStats(stats: GameStats, settledState: RoundState): G
     netProfit: stats.netProfit + net,
     currentStreak,
     bestStreak,
-    history: [historyItem, ...stats.history].slice(0, MAX_HISTORY_ITEMS)
+    history: [historyItem, ...stats.history].slice(0, MAX_HISTORY_ITEMS),
+    strategy: {
+      ...stats.strategy,
+      mistakesByCategory: { ...stats.strategy.mistakesByCategory }
+    }
   }
 }

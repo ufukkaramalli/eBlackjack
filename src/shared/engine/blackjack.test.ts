@@ -256,7 +256,17 @@ describe('Blackjack State Machine', () => {
     state = setBetAmount(state, 100)
     state = startDeal(state, DEFAULT_SETTINGS)
 
-    const stats = applyRoundToStats(DEFAULT_STATS, state)
+    const initialWithStrategy = {
+      ...DEFAULT_STATS,
+      strategy: {
+        decisions: 4,
+        correct: 3,
+        currentStreak: 2,
+        bestStreak: 2,
+        mistakesByCategory: { hard: 1, soft: 0, pair: 0, insurance: 0 }
+      }
+    }
+    const stats = applyRoundToStats(initialWithStrategy, state)
     expect(stats.roundsPlayed).toBe(1)
     expect(stats.handsPlayed).toBe(1)
     expect(stats.wins).toBe(1)
@@ -266,5 +276,7 @@ describe('Blackjack State Machine', () => {
     expect(stats.currentStreak).toBe(1)
     expect(stats.bestStreak).toBe(1)
     expect(stats.history).toHaveLength(1)
+    expect(stats.history[0].bankrollAfter).toBe(1150)
+    expect(stats.strategy).toEqual(initialWithStrategy.strategy)
   })
 })

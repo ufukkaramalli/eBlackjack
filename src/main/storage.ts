@@ -5,7 +5,11 @@ import {
   createDefaultPersistedState,
   DEFAULT_SETTINGS,
   DEFAULT_STATS,
-  type PersistedState
+  DEFAULT_STRATEGY_STATS,
+  type GameStats,
+  type PersistedState,
+  type StrategyMistakeCounts,
+  type StrategyStats
 } from '@shared/types'
 
 const STATE_FILE = 'blackjack-state.json'
@@ -34,10 +38,50 @@ function sanitizeState(raw: unknown): PersistedState {
     settings.theme = DEFAULT_SETTINGS.theme
   }
 
+  if (typeof settings.coachEnabled !== 'boolean') {
+    settings.coachEnabled = DEFAULT_SETTINGS.coachEnabled
+  }
+  if (typeof settings.cardCountingEnabled !== 'boolean') {
+    settings.cardCountingEnabled = DEFAULT_SETTINGS.cardCountingEnabled
+  }
+  if (typeof settings.showMoveHints !== 'boolean') {
+    settings.showMoveHints = DEFAULT_SETTINGS.showMoveHints
+  }
+  if (typeof settings.hideCountValues !== 'boolean') {
+    settings.hideCountValues = DEFAULT_SETTINGS.hideCountValues
+  }
+
+  const rawStats: Partial<GameStats> =
+    data.stats && typeof data.stats === 'object' ? data.stats : {}
+  const rawStrategy: Partial<StrategyStats> =
+    rawStats.strategy && typeof rawStats.strategy === 'object' ? rawStats.strategy : {}
+  const rawMistakes: Partial<StrategyMistakeCounts> =
+    rawStrategy.mistakesByCategory && typeof rawStrategy.mistakesByCategory === 'object'
+      ? rawStrategy.mistakesByCategory
+      : {}
+
+  const nonNegInt = (val: unknown, fallback: number): number =>
+    typeof val === 'number' && Number.isFinite(val) && val >= 0 ? Math.floor(val) : fallback
+
   const stats = {
     ...DEFAULT_STATS,
-    ...(data.stats && typeof data.stats === 'object' ? data.stats : {}),
-    history: Array.isArray(data.stats?.history) ? data.stats.history.slice(0, 30) : []
+    ...rawStats,
+    history: Array.isArray(rawStats.history) ? rawStats.history.slice(0, 30) : [],
+    strategy: {
+      decisions: nonNegInt(rawStrategy.decisions, DEFAULT_STRATEGY_STATS.decisions),
+      correct: nonNegInt(rawStrategy.correct, DEFAULT_STRATEGY_STATS.correct),
+      currentStreak: nonNegInt(rawStrategy.currentStreak, DEFAULT_STRATEGY_STATS.currentStreak),
+      bestStreak: nonNegInt(rawStrategy.bestStreak, DEFAULT_STRATEGY_STATS.bestStreak),
+      mistakesByCategory: {
+        hard: nonNegInt(rawMistakes.hard, DEFAULT_STRATEGY_STATS.mistakesByCategory.hard),
+        soft: nonNegInt(rawMistakes.soft, DEFAULT_STRATEGY_STATS.mistakesByCategory.soft),
+        pair: nonNegInt(rawMistakes.pair, DEFAULT_STRATEGY_STATS.mistakesByCategory.pair),
+        insurance: nonNegInt(
+          rawMistakes.insurance,
+          DEFAULT_STRATEGY_STATS.mistakesByCategory.insurance
+        )
+      }
+    }
   }
 
   const bankroll =

@@ -61,6 +61,10 @@ export interface GameSettings {
   theme: TableTheme
   soundEnabled: boolean
   animationSpeed: 'normal' | 'fast'
+  coachEnabled: boolean
+  cardCountingEnabled: boolean
+  showMoveHints: boolean
+  hideCountValues: boolean
 }
 
 export interface RoundHistoryItem {
@@ -71,6 +75,22 @@ export interface RoundHistoryItem {
   net: number
   outcomes: HandOutcome[]
   dealerTotal: number
+  bankrollAfter?: number
+}
+
+export interface StrategyMistakeCounts {
+  hard: number
+  soft: number
+  pair: number
+  insurance: number
+}
+
+export interface StrategyStats {
+  decisions: number
+  correct: number
+  currentStreak: number
+  bestStreak: number
+  mistakesByCategory: StrategyMistakeCounts
 }
 
 export interface GameStats {
@@ -86,6 +106,7 @@ export interface GameStats {
   currentStreak: number
   bestStreak: number
   history: RoundHistoryItem[]
+  strategy: StrategyStats
 }
 
 export interface PersistedState {
@@ -116,7 +137,24 @@ export const DEFAULT_SETTINGS: GameSettings = {
   startingBankroll: 1000,
   theme: 'emerald',
   soundEnabled: true,
-  animationSpeed: 'normal'
+  animationSpeed: 'normal',
+  coachEnabled: true,
+  cardCountingEnabled: true,
+  showMoveHints: false,
+  hideCountValues: false
+}
+
+export const DEFAULT_STRATEGY_STATS: StrategyStats = {
+  decisions: 0,
+  correct: 0,
+  currentStreak: 0,
+  bestStreak: 0,
+  mistakesByCategory: {
+    hard: 0,
+    soft: 0,
+    pair: 0,
+    insurance: 0
+  }
 }
 
 export const DEFAULT_STATS: GameStats = {
@@ -131,14 +169,25 @@ export const DEFAULT_STATS: GameStats = {
   netProfit: 0,
   currentStreak: 0,
   bestStreak: 0,
-  history: []
+  history: [],
+  strategy: {
+    ...DEFAULT_STRATEGY_STATS,
+    mistakesByCategory: { ...DEFAULT_STRATEGY_STATS.mistakesByCategory }
+  }
 }
 
 export function createDefaultPersistedState(): PersistedState {
   return {
     bankroll: DEFAULT_SETTINGS.startingBankroll,
     settings: { ...DEFAULT_SETTINGS },
-    stats: { ...DEFAULT_STATS, history: [] }
+    stats: {
+      ...DEFAULT_STATS,
+      history: [],
+      strategy: {
+        ...DEFAULT_STRATEGY_STATS,
+        mistakesByCategory: { ...DEFAULT_STRATEGY_STATS.mistakesByCategory }
+      }
+    }
   }
 }
 
