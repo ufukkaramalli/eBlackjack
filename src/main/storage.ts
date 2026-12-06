@@ -11,6 +11,8 @@ import {
   DEFAULT_STRATEGY_STATS,
   type BadgeId,
   type GameStats,
+  type LoungeId,
+  type LoungeStatsSummary,
   type PersistedState,
   type StrategyMistakeCounts,
   type StrategyStats
@@ -84,6 +86,28 @@ function sanitizeState(raw: unknown): PersistedState {
 
   const validBadgeIds = new Set<string>(BADGE_DEFINITIONS.map((b) => b.id))
 
+  const byLounge: Partial<Record<LoungeId, LoungeStatsSummary>> = {}
+  if (rawStats.byLounge && typeof rawStats.byLounge === 'object') {
+    for (const [key, val] of Object.entries(rawStats.byLounge)) {
+      if (!isLoungeId(key) || !val || typeof val !== 'object') continue
+      const entry = val as Partial<LoungeStatsSummary>
+      const hands = nonNegInt(entry.hands, 0)
+      const wins = Math.min(hands, nonNegInt(entry.wins, 0))
+      const net = typeof entry.net === 'number' && Number.isFinite(entry.net) ? Math.trunc(entry.net) : 0
+      byLounge[key] = { hands, wins, net }
+    }
+  }
+
+  const sanitizedHistory = Array.isArray(rawStats.history)
+    ? rawStats.history
+        .slice(0, 30)
+        .filter((item) => item && typeof item === 'object')
+        .map((item) => ({
+          ...item,
+          ...(isLoungeId(item.loungeId) ? { loungeId: item.loungeId } : { loungeId: undefined })
+        }))
+    : []
+
   const baseStats: GameStats = {
     ...DEFAULT_STATS,
     ...rawStats,
@@ -97,7 +121,8 @@ function sanitizeState(raw: unknown): PersistedState {
     sideBetWins: nonNegInt(rawStats.sideBetWins, 0),
     biggestSideBetWin: nonNegInt(rawStats.biggestSideBetWin, 0),
     biggestSideBetMultiplier: nonNegInt(rawStats.biggestSideBetMultiplier, 0),
-    history: Array.isArray(rawStats.history) ? rawStats.history.slice(0, 30) : [],
+    byLounge,
+    history: sanitizedHistory,
     strategy: {
       decisions: nonNegInt(rawStrategy.decisions, DEFAULT_STRATEGY_STATS.decisions),
       correct: nonNegInt(rawStrategy.correct, DEFAULT_STRATEGY_STATS.correct),
