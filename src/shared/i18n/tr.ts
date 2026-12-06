@@ -265,6 +265,8 @@ export const tr = {
   'settings.tablemates': 'Yapay Zekâ Masadaşları',
   'settings.tablematesDesc': 'Yan koltuklarda 2 AI oyuncu (açılan kartlar Hi-Lo sayımına dahildir)',
   'settings.coachSection': 'Strateji & Kart Sayma Koçu',
+  'settings.coachBasicOnlyNote':
+    'Yalnızca Classic Lounge masasında aktiftir; üst salonlarda yardımcısız oynanır.',
   'settings.coachEnabled': 'Strateji Koçu',
   'settings.countingEnabled': 'Hi-Lo Kart Sayacı',
   'settings.showMoveHints': 'Hamle Öncesi İpucu',
@@ -357,6 +359,8 @@ export const tr = {
   'lounge.sideBetLimit': 'Yan bahis maks: ${max}',
   'lounge.unlockCondition': 'Kilit açma: ${bankroll} kasa veya {hands} el',
   'lounge.unlockedToast': 'Yeni Salon Açıldı: {name}!',
+  'lounge.coachBadgeOn': 'Koç & Hi-Lo Aktif',
+  'lounge.coachBadgeOff': 'Yardımcısız',
   'lounge.lounge.name': 'Classic Lounge',
   'lounge.lounge.tagline': 'Rahat başlangıç masası ve dengeli limitler',
   'lounge.monte-carlo.name': 'Monte Carlo',

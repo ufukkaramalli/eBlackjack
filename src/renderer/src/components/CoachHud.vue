@@ -7,9 +7,7 @@ const store = useGameStore()
 const { t } = useI18n()
 const helpOpen = ref(false)
 
-const showCountingCard = computed(
-  () => store.settings.coachEnabled && store.settings.cardCountingEnabled
-)
+const showCountingCard = computed(() => store.isCardCountingActive)
 
 function formatSignedInt(val: number): string {
   if (val > 0) return `+${val}`
@@ -44,7 +42,7 @@ const advantageBadge = computed(() => {
 
 <template>
   <div
-    v-if="store.settings.coachEnabled"
+    v-if="store.isCoachActive"
     class="pointer-events-none absolute top-4 left-5 z-20 flex max-w-[285px] flex-col items-start gap-2"
   >
     <!-- Eye-Toggleable Hi-Lo Counting HUD -->
