@@ -12,7 +12,7 @@ import ChipStack from '@renderer/components/ChipStack.vue'
 import CoachHud from '@renderer/components/CoachHud.vue'
 import StatsModal from '@renderer/components/StatsModal.vue'
 import SettingsModal from '@renderer/components/SettingsModal.vue'
-import LoungeModal from '@renderer/components/LoungeModal.vue'
+import LoungeLobby from '@renderer/components/LoungeLobby.vue'
 import AiSeatCard from '@renderer/components/AiSeatCard.vue'
 import logoMark from '@renderer/assets/logo-mark.png'
 
@@ -21,7 +21,6 @@ const { t } = useI18n()
 
 const statsOpen = ref(false)
 const settingsOpen = ref(false)
-const loungesOpen = ref(false)
 
 const isSplitMode = computed(() => store.round.playerHands.length > 1)
 const showChipTray = computed(
@@ -63,11 +62,10 @@ function handleKeyDown(e: KeyboardEvent): void {
   if (e.key === 'Escape') {
     statsOpen.value = false
     settingsOpen.value = false
-    loungesOpen.value = false
     return
   }
 
-  if (statsOpen.value || settingsOpen.value || loungesOpen.value) return
+  if (store.currentView !== 'table' || statsOpen.value || settingsOpen.value) return
 
   const key = e.key.toLowerCase()
 
@@ -101,12 +99,12 @@ onUnmounted(() => {
     class="casino-table-bg flex h-full w-full flex-col overflow-hidden"
     :class="{ 'table-hot-streak': isHotStreak }"
   >
-    <!-- Top Header Rail -->
+    <!-- Top Header Rail (Table View Only) -->
     <TopBar
+      v-if="store.currentView === 'table'"
       class="shrink-0"
       @open-stats="statsOpen = true"
       @open-settings="settingsOpen = true"
-      @open-lounges="loungesOpen = true"
     />
 
     <!-- Non-intrusive Update Banner -->
@@ -252,7 +250,15 @@ onUnmounted(() => {
       </div>
     </Transition>
 
-    <!-- Main Felt Arena -->
+    <!-- Entry Lounge Lobby -->
+    <LoungeLobby
+      v-if="store.currentView === 'lobby'"
+      @open-stats="statsOpen = true"
+      @open-settings="settingsOpen = true"
+    />
+
+    <template v-else>
+      <!-- Main Felt Arena -->
     <main class="relative z-10 flex flex-1 min-h-0 flex-col items-center justify-between px-4 py-3 sm:py-5">
       <!-- Subtle urban chrome center-table logo watermark -->
       <img
@@ -503,39 +509,40 @@ onUnmounted(() => {
         />
       </template>
 
-      <!-- Lounge / Badge Unlock Toast -->
-      <Transition name="fade">
-        <div
-          v-if="store.unlockNotice"
-          id="unlock-toast"
-          role="status"
-          class="pointer-events-auto fixed right-5 bottom-26 z-40 flex items-center gap-2.5 rounded-xl border border-[#d9b466]/60 bg-[#0d1015]/95 px-4 py-2.5 text-xs font-semibold text-[#f7e7ba] shadow-2xl backdrop-blur-md"
-        >
-          <span>★</span>
-          <span>{{ unlockToastText }}</span>
-          <button
-            type="button"
-            class="ml-1 text-white/50 hover:text-white cursor-pointer"
-            @click="store.clearUnlockNotice()"
-          >
-            ✕
-          </button>
-        </div>
-      </Transition>
     </main>
 
-    <!-- Fixed-Height Bottom Controls Rail (never shifts vertically between phases) -->
-    <footer
-      id="table-footer"
-      class="table-panel relative z-20 flex h-[90px] shrink-0 items-center border-x-0 border-b-0 px-5"
-    >
-      <ChipTray v-if="showChipTray" />
-      <ActionBar v-else />
-    </footer>
+      <!-- Fixed-Height Bottom Controls Rail (never shifts vertically between phases) -->
+      <footer
+        id="table-footer"
+        class="table-panel relative z-20 flex h-[90px] shrink-0 items-center border-x-0 border-b-0 px-5"
+      >
+        <ChipTray v-if="showChipTray" />
+        <ActionBar v-else />
+      </footer>
+    </template>
+
+    <!-- Lounge / Badge Unlock Toast -->
+    <Transition name="fade">
+      <div
+        v-if="store.unlockNotice"
+        id="unlock-toast"
+        role="status"
+        class="pointer-events-auto fixed right-5 bottom-26 z-40 flex items-center gap-2.5 rounded-xl border border-[#d9b466]/60 bg-[#0d1015]/95 px-4 py-2.5 text-xs font-semibold text-[#f7e7ba] shadow-2xl backdrop-blur-md"
+      >
+        <span>★</span>
+        <span>{{ unlockToastText }}</span>
+        <button
+          type="button"
+          class="ml-1 text-white/50 hover:text-white cursor-pointer"
+          @click="store.clearUnlockNotice()"
+        >
+          ✕
+        </button>
+      </div>
+    </Transition>
 
     <!-- Modals -->
     <StatsModal :open="statsOpen" @close="statsOpen = false" />
     <SettingsModal :open="settingsOpen" @close="settingsOpen = false" />
-    <LoungeModal :open="loungesOpen" @close="loungesOpen = false" />
   </div>
 </template>

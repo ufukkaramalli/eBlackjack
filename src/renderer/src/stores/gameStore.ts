@@ -87,6 +87,7 @@ export const useGameStore = defineStore('blackjack', () => {
   )
 
   const initialized = ref(false)
+  const currentView = ref<'lobby' | 'table'>('lobby')
   const isDealerAnimating = ref(false)
   const shuffleNotice = ref(false)
   let shuffleNoticeTimer: ReturnType<typeof setTimeout> | null = null
@@ -138,6 +139,11 @@ export const useGameStore = defineStore('blackjack', () => {
   const dealStepMs = computed(() => (settings.value.animationSpeed === 'fast' ? 65 : 135))
 
   const activeLounge = computed(() => getLoungeDefinition(settings.value.loungeId))
+  const canLeaveTable = computed(
+    () =>
+      !isDealerAnimating.value &&
+      (round.value.phase === 'betting' || round.value.phase === 'round-over')
+  )
   const unlockedLounges = computed(() => computeUnlockedLounges(round.value.bankroll, stats.value))
   const loungeChips = computed(() => activeLounge.value.chips)
 
@@ -1016,6 +1022,7 @@ export const useGameStore = defineStore('blackjack', () => {
   function stand(): void {
     if (!allowStand.value) return
     evaluatePlayerDecision('stand')
+    soundManager.playTableKnock()
     const next = playerStand(round.value)
     round.value = next
     if (next.phase === 'dealer-turn') {
@@ -1133,6 +1140,24 @@ export const useGameStore = defineStore('blackjack', () => {
     updateSettings({ aiTablematesEnabled: !settings.value.aiTablematesEnabled })
   }
 
+  function enterLounge(id: LoungeId): void {
+    if (isDealerAnimating.value) return
+    if (!unlockedLounges.value.includes(id)) return
+    selectLounge(id)
+    soundManager.playChip()
+    soundManager.syncLoungeAmbience(id)
+    currentView.value = 'table'
+  }
+
+  function leaveTable(): void {
+    if (!canLeaveTable.value) return
+    round.value = prepareNextBettingPhase(round.value, false)
+    resetAiSeats()
+    clearCoachFeedback()
+    soundManager.stopAmbience()
+    currentView.value = 'lobby'
+  }
+
   function toggleCoach(): void {
     updateSettings({ coachEnabled: !settings.value.coachEnabled })
   }
@@ -1208,6 +1233,8 @@ export const useGameStore = defineStore('blackjack', () => {
     stats,
     round,
     initialized,
+    currentView,
+    canLeaveTable,
     isDealerAnimating,
     shuffleNotice,
     unlockNotice,
@@ -1251,6 +1278,8 @@ export const useGameStore = defineStore('blackjack', () => {
     toggleHintPeek,
     toggleAmbience,
     toggleAiTablemates,
+    enterLounge,
+    leaveTable,
     selectLounge,
     clearUnlockNotice,
     addChip,

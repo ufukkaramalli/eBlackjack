@@ -8,7 +8,6 @@ import logoMark from '@renderer/assets/logo-mark.png'
 const emit = defineEmits<{
   openStats: []
   openSettings: []
-  openLounges: []
 }>()
 
 const store = useGameStore()
@@ -90,18 +89,28 @@ function toggleSound(): void {
         </span>
       </div>
 
-      <!-- VIP Lounge & Badges Pill -->
-      <button
-        id="btn-open-lounges"
-        type="button"
-        class="hidden md:flex items-center gap-2 rounded-lg border border-[#d9b466]/30 bg-black/25 px-3 py-1.5 text-xs font-medium text-[#f0d28c] transition hover:border-[#d9b466]/65 hover:bg-black/40 cursor-pointer"
-        @click="emit('openLounges')"
-      >
-        <span class="font-semibold">{{ t(store.activeLounge.nameKey) }}</span>
-        <span class="tabular-nums text-[10px] text-white/55">
-          ${{ store.activeLounge.minBet }}–${{ store.activeLounge.maxBet.toLocaleString('en-US') }}
-        </span>
-      </button>
+      <!-- Active VIP Lounge & Leave Table Button -->
+      <div class="hidden md:flex items-center gap-2">
+        <div
+          class="flex items-center gap-2 rounded-lg border border-white/10 bg-black/25 px-3 py-1.5 text-xs text-[#f0d28c]"
+        >
+          <span class="font-semibold">{{ t(store.activeLounge.nameKey) }}</span>
+          <span class="tabular-nums text-[10px] text-white/55">
+            ${{ store.activeLounge.minBet }}–${{ store.activeLounge.maxBet.toLocaleString('en-US') }}
+          </span>
+        </div>
+
+        <button
+          id="btn-leave-table"
+          type="button"
+          :disabled="!store.canLeaveTable"
+          class="rounded-lg border border-white/15 bg-white/[0.05] px-2.5 py-1.5 text-xs font-medium text-white/85 transition hover:border-[#d9b466]/55 hover:bg-white/[0.1] hover:text-white disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+          :title="!store.canLeaveTable ? t('topbar.leaveTableMidHandTitle') : t('topbar.leaveTable')"
+          @click="store.leaveTable()"
+        >
+          ← {{ t('topbar.leaveTable') }}
+        </button>
+      </div>
     </div>
 
     <!-- Center/Right: Bankroll & Controls -->

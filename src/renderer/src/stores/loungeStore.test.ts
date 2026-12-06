@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import type { Card, Rank, Suit } from '@shared/types'
+import { soundManager } from '@renderer/audio/sound'
 import { useGameStore } from './gameStore'
 
 function card(id: string, rank: Rank, suit: Suit = 'spades', faceUp = true): Card {
@@ -123,5 +124,51 @@ describe('gameStore VIP lounges, side bets, and badges progression', () => {
     expect(store.canDeal).toBe(false)
     store.setBet(25)
     expect(store.canDeal).toBe(true)
+  })
+
+  it('starts in lounge lobby, blocks leaving mid-hand, allows leaving after hand, and knocks table on stand', async () => {
+    vi.useFakeTimers()
+    const knockSpy = vi.spyOn(soundManager, 'playTableKnock')
+    const store = useGameStore()
+    await store.init()
+
+    expect(store.currentView).toBe('lobby')
+
+    store.enterLounge('lounge')
+    expect(store.currentView).toBe('table')
+
+    const filler = Array.from({ length: 100 }, (_, i) => card(`f-${i}`, '7', 'clubs'))
+    store.round.shoe = [
+      card('p1', '10'),
+      card('d1', '9'),
+      card('p2', '9'),
+      card('d2', '8'),
+      ...filler
+    ]
+    store.updateSettings({ animationSpeed: 'fast', aiTablematesEnabled: false })
+    store.setBet(100)
+    const p = store.deal()
+    await vi.runAllTimersAsync()
+    await p
+
+    // Blocked mid-hand during player-turn
+    expect(store.round.phase).toBe('player-turn')
+    expect(store.canLeaveTable).toBe(false)
+    store.leaveTable()
+    expect(store.currentView).toBe('table')
+
+    // Stand emits knock-knock sound and settles round
+    store.stand()
+    expect(knockSpy).toHaveBeenCalledTimes(1)
+    await vi.runAllTimersAsync()
+
+    // Can now leave back to lobby
+    expect(store.round.phase).toBe('round-over')
+    expect(store.canLeaveTable).toBe(true)
+    store.leaveTable()
+    expect(store.currentView).toBe('lobby')
+    expect(store.round.phase).toBe('betting')
+
+    knockSpy.mockRestore()
   })
 })
