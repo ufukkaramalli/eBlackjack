@@ -1,14 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-
-interface ChipToken {
-  id: string
-  value: number
-  faceBg: string
-  edgeColor: string
-  ringColor: string
-  textColor: string
-}
+import type { TableTheme } from '@shared/types'
+import { decomposeChipStack, splitChipColumns } from '@shared/engine/chips'
+import { useGameStore } from '@renderer/stores/gameStore'
+import CasinoChip from './CasinoChip.vue'
 
 const props = withDefaults(
   defineProps<{
@@ -16,6 +11,8 @@ const props = withDefaults(
     variant?: 'bet' | 'payout' | 'insurance'
     size?: 'sm' | 'md'
     showLabel?: boolean
+    loungeChips?: readonly number[]
+    theme?: TableTheme
   }>(),
   {
     variant: 'bet',
@@ -24,73 +21,19 @@ const props = withDefaults(
   }
 )
 
-const DENOMS = [
-  {
-    value: 500,
-    faceBg: 'linear-gradient(155deg, #ecc976 0%, #a57d2d 100%)',
-    edgeColor: '#6f5118',
-    ringColor: 'rgba(255, 248, 224, 0.85)',
-    textColor: '#1f1505'
-  },
-  {
-    value: 100,
-    faceBg: 'linear-gradient(155deg, #323845 0%, #11141a 100%)',
-    edgeColor: '#090b0f',
-    ringColor: 'rgba(217, 180, 102, 0.9)',
-    textColor: '#f3d796'
-  },
-  {
-    value: 25,
-    faceBg: 'linear-gradient(155deg, #249664 0%, #115638 100%)',
-    edgeColor: '#093421',
-    ringColor: 'rgba(246, 232, 198, 0.82)',
-    textColor: '#ffffff'
-  },
-  {
-    value: 5,
-    faceBg: 'linear-gradient(155deg, #cf3636 0%, #861b1b 100%)',
-    edgeColor: '#520e0e',
-    ringColor: 'rgba(255, 255, 255, 0.82)',
-    textColor: '#ffffff'
-  },
-  {
-    value: 1,
-    faceBg: 'linear-gradient(155deg, #f3ede0 0%, #cfc5b0 100%)',
-    edgeColor: '#8d8371',
-    ringColor: 'rgba(42, 54, 74, 0.65)',
-    textColor: '#1c2430'
-  }
-] as const
+const store = useGameStore()
 
-const stacks = computed<ChipToken[][]>(() => {
-  if (props.amount <= 0) return []
+const activeLoungeChips = computed(() => props.loungeChips ?? store.loungeChips)
+const activeTheme = computed<TableTheme>(() => props.theme ?? store.settings.theme)
 
-  let remaining = Math.floor(props.amount)
-  const flat: ChipToken[] = []
-  const MAX_CHIPS = 12
-
-  for (const d of DENOMS) {
-    while (remaining >= d.value && flat.length < MAX_CHIPS) {
-      flat.push({
-        id: `${d.value}-${flat.length}`,
-        value: d.value,
-        faceBg: d.faceBg,
-        edgeColor: d.edgeColor,
-        ringColor: d.ringColor,
-        textColor: d.textColor
-      })
-      remaining -= d.value
-    }
-  }
-
-  // Split into up to two crisp adjacent columns if tall
-  if (flat.length <= 6) return [flat]
-  const mid = Math.ceil(flat.length / 2)
-  return [flat.slice(0, mid), flat.slice(mid)]
+const stacks = computed<number[][]>(() => {
+  const flat = decomposeChipStack(props.amount, activeLoungeChips.value, 12)
+  return splitChipColumns(flat, 6)
 })
 
-const chipSize = computed(() => (props.size === 'sm' ? 30 : 38))
+const chipSize = computed(() => (props.size === 'sm' ? 32 : 42))
 const stackStep = computed(() => (props.size === 'sm' ? 4 : 5))
+const chipThickness = computed(() => (props.size === 'sm' ? 2.5 : 3.5))
 
 const labelText = computed(() => {
   const formatted = `$${props.amount.toLocaleString('en-US')}`
@@ -121,29 +64,21 @@ const labelText = computed(() => {
 
         <TransitionGroup name="chip-drop">
           <div
-            v-for="(chip, idx) in col"
-            :key="chip.id"
-            class="table-chip-disc absolute left-0 flex items-center justify-center rounded-full"
+            v-for="(val, idx) in col"
+            :key="`${colIdx}-${idx}-${val}`"
+            class="absolute left-0"
             :style="{
-              width: `${chipSize}px`,
-              height: `${chipSize}px`,
               bottom: `${idx * stackStep}px`,
-              zIndex: idx + 1,
-              background: chip.faceBg,
-              border: `2.5px dashed ${chip.ringColor}`,
-              boxShadow: `0 3px 0 ${chip.edgeColor}, 0 5px 10px rgba(0,0,0,0.42), inset 0 1px 1px rgba(255,255,255,0.32)`
+              zIndex: idx + 1
             }"
           >
-            <span
-              v-if="idx === col.length - 1"
-              class="tabular-nums font-bold leading-none"
-              :style="{
-                color: chip.textColor,
-                fontSize: size === 'sm' ? '9px' : '10px'
-              }"
-            >
-              {{ chip.value }}
-            </span>
+            <CasinoChip
+              :value="val"
+              :theme="activeTheme"
+              :size="chipSize"
+              :thickness="chipThickness"
+              :show-face-text="idx === col.length - 1"
+            />
           </div>
         </TransitionGroup>
       </div>
