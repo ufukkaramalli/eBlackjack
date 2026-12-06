@@ -1,3 +1,17 @@
+## [1.7.0](https://github.com/ufukkaramalli/eBlackjack/compare/v1.6.0...v1.7.0) (2026-12-06)
+
+### Yeni Özellikler
+
+* **coach:** default Classic Lounge hints on with quick CoachHud toggle ([02fccbd](https://github.com/ufukkaramalli/eBlackjack/commit/02fccbd86c0906ecc60d18ebd82219c6d97ff39c))
+* **coach:** restrict Strategy Coach and Hi-Lo counter to Classic Lounge ([b85b547](https://github.com/ufukkaramalli/eBlackjack/commit/b85b5472e9aaadf505ff40add97f7375c785db68))
+* **lounges:** set Classic Lounge to H17 and remove Soft 17 toggle from settings ([c73a31e](https://github.com/ufukkaramalli/eBlackjack/commit/c73a31ea4fc27728dffe642d012a4056ba90e1ac))
+* **stats:** redesign StatsModal with tabs, interactive chart, strategy ring, and lounge breakdown ([2096024](https://github.com/ufukkaramalli/eBlackjack/commit/20960246cd2bb86273c12df61a015e89606306a5))
+
+### Kod İyileştirmeleri
+
+* **coach:** remove coach toggles from settings and make Classic Lounge fixed training mode ([230de22](https://github.com/ufukkaramalli/eBlackjack/commit/230de2286a4341bb5ec9598be4b037cb557ad298))
+* **settings:** remove lounge-owned table theme and deck count controls ([e6579ff](https://github.com/ufukkaramalli/eBlackjack/commit/e6579ff072c500fd011d47ff8a283856e9cc1c24))
+
 ## [1.6.0](https://github.com/ufukkaramalli/eBlackjack/compare/v1.5.0...v1.6.0) (2026-12-06)
 
 ### Yeni Özellikler
