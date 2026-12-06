@@ -1,39 +1,11 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed } from 'vue'
 import { useGameStore } from '@renderer/stores/gameStore'
 import { useI18n } from '@renderer/composables/useI18n'
-import type { Locale } from '@shared/i18n'
 import logoMark from '@renderer/assets/logo-mark.png'
 
-const emit = defineEmits<{
-  openStats: []
-  openSettings: []
-}>()
-
 const store = useGameStore()
-const { locale, locales, localeMeta, t, setLocale } = useI18n()
-const localeMenuOpen = ref(false)
-const localeMenuRef = ref<HTMLElement | null>(null)
-
-function handleOutsideClick(event: MouseEvent): void {
-  if (!localeMenuOpen.value) return
-  if (localeMenuRef.value && !localeMenuRef.value.contains(event.target as Node)) {
-    localeMenuOpen.value = false
-  }
-}
-
-onMounted(() => {
-  document.addEventListener('click', handleOutsideClick)
-})
-
-onBeforeUnmount(() => {
-  document.removeEventListener('click', handleOutsideClick)
-})
-
-function selectLocale(next: Locale): void {
-  setLocale(next)
-  localeMenuOpen.value = false
-}
+const { t } = useI18n()
 
 const isBankrupt = computed(
   () =>
@@ -51,8 +23,8 @@ function toggleSound(): void {
   <header
     class="table-panel relative z-20 flex items-center justify-between gap-4 border-x-0 border-t-0 px-5 py-3"
   >
-    <!-- Left: Brand & Shoe indicator -->
-    <div class="flex items-center gap-5">
+    <!-- Left: Brand, Active Lounge & Leave Table -->
+    <div class="flex items-center gap-4">
       <div class="flex items-center gap-2.5">
         <div
           class="brand-chrome-badge flex h-9 w-9 items-center justify-center rounded-lg p-1"
@@ -75,24 +47,10 @@ function toggleSound(): void {
         </div>
       </div>
 
-      <!-- Shoe remaining meter -->
-      <div class="hidden sm:flex items-center gap-2.5 rounded-lg bg-black/25 px-3 py-1.5 border border-white/10">
-        <span class="text-[11px] uppercase tracking-wider text-white/55">{{ t('topbar.shoe') }}</span>
-        <div class="h-1.5 w-20 overflow-hidden rounded-full bg-white/10">
-          <div
-            class="h-full rounded-full bg-[#d9b466] transition-all duration-300"
-            :style="{ width: `${store.shoePercent}%` }"
-          />
-        </div>
-        <span class="tabular-nums text-xs text-white/75">
-          {{ store.round.shoe.length }}
-        </span>
-      </div>
-
-      <!-- Active VIP Lounge & Leave Table Button -->
-      <div class="hidden md:flex items-center gap-2">
+      <!-- Active VIP Lounge Plaque & Leave Table Button -->
+      <div class="flex items-center gap-2">
         <div
-          class="flex items-center gap-2 rounded-lg border border-white/10 bg-black/25 px-3 py-1.5 text-xs text-[#f0d28c]"
+          class="hidden md:flex items-center gap-2 rounded-lg border border-white/10 bg-black/25 px-3 py-1.5 text-xs text-[#f0d28c]"
         >
           <span class="font-semibold">{{ t(store.activeLounge.nameKey) }}</span>
           <span class="tabular-nums text-[10px] text-white/55">
@@ -113,7 +71,7 @@ function toggleSound(): void {
       </div>
     </div>
 
-    <!-- Center/Right: Bankroll & Controls -->
+    <!-- Right: Bankroll & Play Controls -->
     <div class="flex items-center gap-2.5 sm:gap-3">
       <!-- Bankroll pill -->
       <div
@@ -159,7 +117,7 @@ function toggleSound(): void {
       <button
         id="btn-toggle-ai-seats"
         type="button"
-        class="hidden md:flex h-9 items-center gap-1.5 rounded-xl border px-3 text-xs font-medium transition cursor-pointer"
+        class="hidden sm:flex h-9 items-center gap-1.5 rounded-xl border px-3 text-xs font-medium transition cursor-pointer"
         :class="
           store.settings.aiTablematesEnabled
             ? 'border-[#d9b466]/45 bg-[#d9b466]/14 text-[#f5dea4] hover:bg-[#d9b466]/22'
@@ -178,55 +136,6 @@ function toggleSound(): void {
         />
         <span>{{ t('topbar.tablemates') }}</span>
       </button>
-
-      <!-- Compact Language Switcher -->
-      <div ref="localeMenuRef" class="relative">
-        <button
-          id="btn-locale-menu"
-          type="button"
-          class="flex h-9 items-center gap-1 rounded-xl border border-white/10 bg-white/[0.04] px-2.5 text-xs font-semibold text-white/85 transition hover:border-[#d9b466]/40 hover:bg-white/[0.08] hover:text-white cursor-pointer"
-          :title="t('topbar.languageAria')"
-          :aria-label="t('topbar.languageAria')"
-          :aria-expanded="localeMenuOpen"
-          @click.stop="localeMenuOpen = !localeMenuOpen"
-        >
-          <span>{{ localeMeta[locale].shortCode }}</span>
-          <svg
-            class="h-3 w-3 opacity-60 transition-transform"
-            :class="{ 'rotate-180': localeMenuOpen }"
-            viewBox="0 0 20 20"
-            fill="currentColor"
-          >
-            <path
-              fill-rule="evenodd"
-              d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z"
-              clip-rule="evenodd"
-            />
-          </svg>
-        </button>
-
-        <div
-          v-if="localeMenuOpen"
-          class="table-panel absolute right-0 top-11 z-40 w-36 overflow-hidden rounded-xl border border-white/15 bg-[#0a0c0f]/95 p-1 shadow-xl backdrop-blur-md"
-        >
-          <button
-            v-for="code in locales"
-            :key="code"
-            :id="`topbar-locale-${code}`"
-            type="button"
-            class="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs transition cursor-pointer"
-            :class="
-              locale === code
-                ? 'bg-[#d9b466]/20 font-semibold text-[#f3d796]'
-                : 'text-white/80 hover:bg-white/[0.08] hover:text-white'
-            "
-            @click="selectLocale(code)"
-          >
-            <span>{{ localeMeta[code].nativeName }}</span>
-            <span class="text-[10px] opacity-65">{{ localeMeta[code].shortCode }}</span>
-          </button>
-        </div>
-      </div>
 
       <!-- Sound Toggle -->
       <button
@@ -265,26 +174,6 @@ function toggleSound(): void {
           <line x1="23" y1="9" x2="17" y2="15" />
           <line x1="17" y1="9" x2="23" y2="15" />
         </svg>
-      </button>
-
-      <!-- Stats Button -->
-      <button
-        id="btn-open-stats"
-        type="button"
-        class="flex h-9 items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.04] px-3 text-xs font-medium text-white/85 transition hover:border-[#d9b466]/40 hover:bg-white/[0.08] hover:text-white cursor-pointer"
-        @click="emit('openStats')"
-      >
-        <span>{{ t('topbar.stats') }}</span>
-      </button>
-
-      <!-- Settings Button -->
-      <button
-        id="btn-open-settings"
-        type="button"
-        class="flex h-9 items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.04] px-3 text-xs font-medium text-white/85 transition hover:border-[#d9b466]/40 hover:bg-white/[0.08] hover:text-white cursor-pointer"
-        @click="emit('openSettings')"
-      >
-        <span>{{ t('topbar.settings') }}</span>
       </button>
     </div>
   </header>
