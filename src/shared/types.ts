@@ -54,15 +54,56 @@ export type GamePhase =
   | 'dealer-turn'
   | 'round-over'
 
-export type TableTheme = 'emerald' | 'burgundy' | 'midnight'
+export type TableTheme = 'emerald' | 'burgundy' | 'midnight' | 'obsidian'
+
+export type LoungeId = 'lounge' | 'monte-carlo' | 'high-roller' | 'vip-privet'
+
+export type BadgeId =
+  | 'first-blackjack'
+  | 'hot-streak-3'
+  | 'hot-streak-5'
+  | 'side-bet-hit'
+  | 'side-bet-big'
+  | 'strategy-master-10'
+  | 'high-roller-unlock'
+  | 'vip-privet-unlock'
+
+export type SideBetType = 'perfectPairs' | 'twentyOnePlusThree'
+
+export interface SideBetWagers {
+  perfectPairs: number
+  twentyOnePlusThree: number
+}
+
+export type SideBetOutcomeKind =
+  | 'perfect-pair'
+  | 'colored-pair'
+  | 'mixed-pair'
+  | 'suited-trips'
+  | 'straight-flush'
+  | 'three-of-a-kind'
+  | 'straight'
+  | 'flush'
+  | 'none'
+
+export interface SideBetSettlement {
+  type: SideBetType
+  bet: number
+  kind: SideBetOutcomeKind
+  multiplier: number
+  payout: number
+  won: boolean
+}
 
 export interface GameSettings {
   locale: Locale
+  loungeId: LoungeId
   deckCount: 1 | 4 | 6 | 8
   dealerHitsSoft17: boolean
   startingBankroll: number
   theme: TableTheme
   soundEnabled: boolean
+  ambienceEnabled: boolean
   animationSpeed: 'normal' | 'fast'
   coachEnabled: boolean
   cardCountingEnabled: boolean
@@ -108,6 +149,12 @@ export interface GameStats {
   netProfit: number
   currentStreak: number
   bestStreak: number
+  peakBankroll: number
+  unlockedLounges: LoungeId[]
+  unlockedBadges: BadgeId[]
+  sideBetWins: number
+  biggestSideBetWin: number
+  biggestSideBetMultiplier: number
   history: RoundHistoryItem[]
   strategy: StrategyStats
 }
@@ -126,6 +173,9 @@ export interface RoundState {
   bankroll: number
   stagedBet: number
   lastBet: number
+  stagedSideBets: SideBetWagers
+  lastSideBets: SideBetWagers
+  sideBetResults: SideBetSettlement[]
   dealerCards: Card[]
   playerHands: PlayerHand[]
   activeHandIndex: number
@@ -138,11 +188,13 @@ export interface RoundState {
 
 export const DEFAULT_SETTINGS: GameSettings = {
   locale: 'tr',
+  loungeId: 'lounge',
   deckCount: 6,
   dealerHitsSoft17: false,
   startingBankroll: 1000,
   theme: 'emerald',
   soundEnabled: true,
+  ambienceEnabled: true,
   animationSpeed: 'normal',
   coachEnabled: true,
   cardCountingEnabled: true,
@@ -175,6 +227,12 @@ export const DEFAULT_STATS: GameStats = {
   netProfit: 0,
   currentStreak: 0,
   bestStreak: 0,
+  peakBankroll: DEFAULT_SETTINGS.startingBankroll,
+  unlockedLounges: ['lounge'],
+  unlockedBadges: [],
+  sideBetWins: 0,
+  biggestSideBetWin: 0,
+  biggestSideBetMultiplier: 0,
   history: [],
   strategy: {
     ...DEFAULT_STRATEGY_STATS,
@@ -188,6 +246,8 @@ export function createDefaultPersistedState(): PersistedState {
     settings: { ...DEFAULT_SETTINGS },
     stats: {
       ...DEFAULT_STATS,
+      unlockedLounges: [...DEFAULT_STATS.unlockedLounges],
+      unlockedBadges: [...DEFAULT_STATS.unlockedBadges],
       history: [],
       strategy: {
         ...DEFAULT_STRATEGY_STATS,

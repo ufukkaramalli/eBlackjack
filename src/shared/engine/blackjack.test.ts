@@ -279,4 +279,38 @@ describe('Blackjack State Machine', () => {
     expect(stats.history[0].bankrollAfter).toBe(1150)
     expect(stats.strategy).toEqual(initialWithStrategy.strategy)
   })
+
+  it('settles staged side bets during startDeal and folds them into stats', () => {
+    // Rigged cards cycle suits (spades, hearts, diamonds): P1=7, D1=8, P2=9, D2=10 => 7-8-9 Straight (10:1 on 21+3)
+    const state0 = makeRiggedState(['7', '8', '9', '10'], 1000)
+    let state = setBetAmount(state0, 100)
+    state = {
+      ...state,
+      stagedSideBets: { perfectPairs: 10, twentyOnePlusThree: 20 }
+    }
+    state = startDeal(state, DEFAULT_SETTINGS)
+    // Bankroll deducted 100 + 10 + 20 = 130 (870), then Straight pays 20 * 11 = 220 => 1090
+    expect(state.bankroll).toBe(1090)
+    expect(state.sideBetResults).toHaveLength(2)
+    expect(state.sideBetResults[0]).toMatchObject({ type: 'perfectPairs', won: false, payout: 0 })
+    expect(state.sideBetResults[1]).toMatchObject({
+      type: 'twentyOnePlusThree',
+      kind: 'straight',
+      multiplier: 10,
+      payout: 220,
+      won: true
+    })
+
+    // Complete round: player stands on 16 vs dealer 18 => loses main bet (-100)
+    state = playerStand(state)
+    state = playDealerToCompletion(state, DEFAULT_SETTINGS)
+    const stats = applyRoundToStats(DEFAULT_STATS, state)
+    expect(stats.sideBetWins).toBe(1)
+    expect(stats.biggestSideBetWin).toBe(220)
+    expect(stats.biggestSideBetMultiplier).toBe(10)
+    // Total wagered = 100 + 30 = 130, total payout = 0 + 220 => net = +90
+    expect(stats.totalWagered).toBe(130)
+    expect(stats.netProfit).toBe(90)
+    expect(stats.peakBankroll).toBe(1090)
+  })
 })

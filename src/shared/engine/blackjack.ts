@@ -6,10 +6,20 @@ import type {
   HandOutcome,
   PlayerHand,
   RoundHistoryItem,
-  RoundState
+  RoundState,
+  SideBetWagers
 } from '../types'
 import { createShoe, drawFromShoe, getCutCardThreshold } from './deck'
 import { evaluateHand } from './hand'
+import { settleSideBets } from './sideBets'
+
+export function emptySideBets(): SideBetWagers {
+  return { perfectPairs: 0, twentyOnePlusThree: 0 }
+}
+
+export function sumSideBets(wagers: SideBetWagers): number {
+  return Math.max(0, wagers.perfectPairs) + Math.max(0, wagers.twentyOnePlusThree)
+}
 
 function msgFields(
   key: TranslationKey,
@@ -52,6 +62,9 @@ export function createInitialRoundState(
     bankroll,
     stagedBet: 0,
     lastBet: 0,
+    stagedSideBets: emptySideBets(),
+    lastSideBets: emptySideBets(),
+    sideBetResults: [],
     dealerCards: [],
     playerHands: [],
     activeHandIndex: 0,
@@ -66,7 +79,7 @@ export function addBetChip(state: RoundState, chipValue: number): RoundState {
   if (chipValue <= 0) return state
 
   const baseState = state.phase === 'round-over' ? prepareNextBettingPhase(state) : state
-  const maxAddable = baseState.bankroll - baseState.stagedBet
+  const maxAddable = baseState.bankroll - baseState.stagedBet - sumSideBets(baseState.stagedSideBets)
   if (maxAddable < chipValue) return baseState
 
   return {
@@ -79,7 +92,8 @@ export function addBetChip(state: RoundState, chipValue: number): RoundState {
 export function setBetAmount(state: RoundState, amount: number): RoundState {
   if (state.phase !== 'betting' && state.phase !== 'round-over') return state
   const baseState = state.phase === 'round-over' ? prepareNextBettingPhase(state) : state
-  const clamped = Math.max(0, Math.min(Math.floor(amount), baseState.bankroll))
+  const availableForMain = Math.max(0, baseState.bankroll - sumSideBets(baseState.stagedSideBets))
+  const clamped = Math.max(0, Math.min(Math.floor(amount), availableForMain))
   return {
     ...baseState,
     stagedBet: clamped,
@@ -92,6 +106,7 @@ export function clearBet(state: RoundState): RoundState {
   return {
     ...state,
     stagedBet: 0,
+    stagedSideBets: emptySideBets(),
     ...msgFields('engine.betPlacePrompt')
   }
 }
@@ -108,6 +123,8 @@ export function prepareNextBettingPhase(state: RoundState, keepLastBet = false):
     insuranceOutcome: 'none',
     reshuffledThisRound: false,
     stagedBet: nextBet,
+    stagedSideBets: emptySideBets(),
+    sideBetResults: [],
     ...msgFields(nextBet > 0 ? 'engine.betReady' : 'engine.betPlacePrompt')
   }
 }
@@ -119,7 +136,10 @@ export function startDeal(
 ): RoundState {
   const baseState = state.phase === 'round-over' ? prepareNextBettingPhase(state, true) : state
   if (baseState.phase !== 'betting') return state
-  if (baseState.stagedBet <= 0 || baseState.stagedBet > baseState.bankroll) return baseState
+  const sideBetTotal = sumSideBets(baseState.stagedSideBets)
+  if (baseState.stagedBet <= 0 || baseState.stagedBet + sideBetTotal > baseState.bankroll) {
+    return state
+  }
 
   let shoe = baseState.shoe
   let reshuffledThisRound = false
@@ -143,6 +163,10 @@ export function startDeal(
   const d2 = draw(false)
 
   const bet = baseState.stagedBet
+  const sideBetsWagered = { ...baseState.stagedSideBets }
+  const sideBetResults = settleSideBets([p1, p2], d1, sideBetsWagered)
+  const sideBetPayout = sideBetResults.reduce((sum, res) => sum + res.payout, 0)
+
   const playerHand: PlayerHand = {
     id: nextHandId(),
     cards: [p1, p2],
@@ -160,9 +184,12 @@ export function startDeal(
     shoe,
     shoeSize,
     reshuffledThisRound,
-    bankroll: baseState.bankroll - bet,
+    bankroll: baseState.bankroll - bet - sideBetTotal + sideBetPayout,
     stagedBet: 0,
     lastBet: bet,
+    stagedSideBets: emptySideBets(),
+    lastSideBets: sideBetsWagered,
+    sideBetResults,
     dealerCards: [d1, d2],
     playerHands: [playerHand],
     activeHandIndex: 0,
@@ -604,9 +631,12 @@ export function applyRoundToStats(stats: GameStats, settledState: RoundState): G
   const totalHandPayouts = settledState.playerHands.reduce((sum, h) => sum + h.payout, 0)
   const insuranceReturn =
     settledState.insuranceOutcome === 'won' ? settledState.insuranceBet * 3 : 0
+  const sideBetStakes = settledState.sideBetResults.reduce((sum, s) => sum + s.bet, 0)
+  const sideBetPayouts = settledState.sideBetResults.reduce((sum, s) => sum + s.payout, 0)
+  const wonSideBets = settledState.sideBetResults.filter((s) => s.won)
 
-  const totalBet = totalHandBets + settledState.insuranceBet
-  const totalPayout = totalHandPayouts + insuranceReturn
+  const totalBet = totalHandBets + settledState.insuranceBet + sideBetStakes
+  const totalPayout = totalHandPayouts + insuranceReturn + sideBetPayouts
   const net = totalPayout - totalBet
 
   let wins = stats.wins
@@ -649,6 +679,9 @@ export function applyRoundToStats(stats: GameStats, settledState: RoundState): G
     bankrollAfter: settledState.bankroll
   }
 
+  const maxSideWinPayout = wonSideBets.reduce((max, s) => Math.max(max, s.payout), 0)
+  const maxSideWinMult = wonSideBets.reduce((max, s) => Math.max(max, s.multiplier), 0)
+
   return {
     roundsPlayed: stats.roundsPlayed + 1,
     handsPlayed: stats.handsPlayed + settledState.playerHands.length,
@@ -661,6 +694,12 @@ export function applyRoundToStats(stats: GameStats, settledState: RoundState): G
     netProfit: stats.netProfit + net,
     currentStreak,
     bestStreak,
+    peakBankroll: Math.max(stats.peakBankroll ?? 0, settledState.bankroll),
+    unlockedLounges: [...(stats.unlockedLounges ?? ['lounge'])],
+    unlockedBadges: [...(stats.unlockedBadges ?? [])],
+    sideBetWins: (stats.sideBetWins ?? 0) + wonSideBets.length,
+    biggestSideBetWin: Math.max(stats.biggestSideBetWin ?? 0, maxSideWinPayout),
+    biggestSideBetMultiplier: Math.max(stats.biggestSideBetMultiplier ?? 0, maxSideWinMult),
     history: [historyItem, ...stats.history].slice(0, MAX_HISTORY_ITEMS),
     strategy: {
       ...stats.strategy,

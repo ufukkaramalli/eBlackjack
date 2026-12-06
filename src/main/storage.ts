@@ -2,11 +2,14 @@ import { app } from 'electron'
 import { promises as fs } from 'fs'
 import { join } from 'path'
 import { isLocale } from '@shared/i18n'
+import { BADGE_DEFINITIONS } from '@shared/engine/challenges'
+import { computeUnlockedLounges, isLoungeId } from '@shared/engine/lounges'
 import {
   createDefaultPersistedState,
   DEFAULT_SETTINGS,
   DEFAULT_STATS,
   DEFAULT_STRATEGY_STATS,
+  type BadgeId,
   type GameStats,
   type PersistedState,
   type StrategyMistakeCounts,
@@ -34,13 +37,21 @@ function sanitizeState(raw: unknown): PersistedState {
     settings.deckCount = DEFAULT_SETTINGS.deckCount
   }
 
-  const validThemes = ['emerald', 'burgundy', 'midnight'] as const
+  const validThemes = ['emerald', 'burgundy', 'midnight', 'obsidian'] as const
   if (!validThemes.includes(settings.theme)) {
     settings.theme = DEFAULT_SETTINGS.theme
   }
 
   if (!isLocale(settings.locale)) {
     settings.locale = DEFAULT_SETTINGS.locale
+  }
+
+  if (!isLoungeId(settings.loungeId)) {
+    settings.loungeId = DEFAULT_SETTINGS.loungeId
+  }
+
+  if (typeof settings.ambienceEnabled !== 'boolean') {
+    settings.ambienceEnabled = DEFAULT_SETTINGS.ambienceEnabled
   }
 
   if (typeof settings.coachEnabled !== 'boolean') {
@@ -68,9 +79,21 @@ function sanitizeState(raw: unknown): PersistedState {
   const nonNegInt = (val: unknown, fallback: number): number =>
     typeof val === 'number' && Number.isFinite(val) && val >= 0 ? Math.floor(val) : fallback
 
-  const stats = {
+  const validBadgeIds = new Set<string>(BADGE_DEFINITIONS.map((b) => b.id))
+
+  const baseStats: GameStats = {
     ...DEFAULT_STATS,
     ...rawStats,
+    peakBankroll: nonNegInt(rawStats.peakBankroll, DEFAULT_STATS.peakBankroll),
+    unlockedLounges: Array.isArray(rawStats.unlockedLounges)
+      ? rawStats.unlockedLounges.filter(isLoungeId)
+      : [...DEFAULT_STATS.unlockedLounges],
+    unlockedBadges: Array.isArray(rawStats.unlockedBadges)
+      ? rawStats.unlockedBadges.filter((id): id is BadgeId => typeof id === 'string' && validBadgeIds.has(id))
+      : [...DEFAULT_STATS.unlockedBadges],
+    sideBetWins: nonNegInt(rawStats.sideBetWins, 0),
+    biggestSideBetWin: nonNegInt(rawStats.biggestSideBetWin, 0),
+    biggestSideBetMultiplier: nonNegInt(rawStats.biggestSideBetMultiplier, 0),
     history: Array.isArray(rawStats.history) ? rawStats.history.slice(0, 30) : [],
     strategy: {
       decisions: nonNegInt(rawStrategy.decisions, DEFAULT_STRATEGY_STATS.decisions),
@@ -93,6 +116,12 @@ function sanitizeState(raw: unknown): PersistedState {
     typeof data.bankroll === 'number' && Number.isFinite(data.bankroll) && data.bankroll >= 0
       ? Math.floor(data.bankroll)
       : defaults.bankroll
+
+  const stats: GameStats = {
+    ...baseStats,
+    peakBankroll: Math.max(baseStats.peakBankroll, bankroll),
+    unlockedLounges: computeUnlockedLounges(bankroll, baseStats)
+  }
 
   return { bankroll, settings, stats }
 }
