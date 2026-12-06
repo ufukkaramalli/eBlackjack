@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { getSideBetOutcomeKey } from '@shared/engine/sideBets'
 import { useGameStore } from '@renderer/stores/gameStore'
 import { useI18n } from '@renderer/composables/useI18n'
 import TopBar from '@renderer/components/TopBar.vue'
@@ -11,6 +12,7 @@ import ChipStack from '@renderer/components/ChipStack.vue'
 import CoachHud from '@renderer/components/CoachHud.vue'
 import StatsModal from '@renderer/components/StatsModal.vue'
 import SettingsModal from '@renderer/components/SettingsModal.vue'
+import LoungeModal from '@renderer/components/LoungeModal.vue'
 import logoMark from '@renderer/assets/logo-mark.png'
 
 const store = useGameStore()
@@ -18,11 +20,33 @@ const { t } = useI18n()
 
 const statsOpen = ref(false)
 const settingsOpen = ref(false)
+const loungesOpen = ref(false)
 
 const isSplitMode = computed(() => store.round.playerHands.length > 1)
 const showChipTray = computed(
   () => store.round.phase === 'betting' || store.round.phase === 'round-over'
 )
+
+const isHotStreak = computed(() => store.stats.currentStreak >= 3)
+
+const ppSettlement = computed(() =>
+  store.round.sideBetResults.find((r) => r.type === 'perfectPairs') ?? null
+)
+const t21Settlement = computed(() =>
+  store.round.sideBetResults.find((r) => r.type === 'twentyOnePlusThree') ?? null
+)
+
+const unlockToastText = computed(() => {
+  if (!store.unlockNotice) return ''
+  if (store.unlockNotice.kind === 'lounge') {
+    return t('lounge.unlockedToast', {
+      name: t(`lounge.${store.unlockNotice.id}.name` as Parameters<typeof t>[0])
+    })
+  }
+  return t('badge.unlockedToast', {
+    name: t(`badge.${store.unlockNotice.id}.title` as Parameters<typeof t>[0])
+  })
+})
 
 const ruleInscription = computed(() =>
   t('table.rulesLine', {
@@ -38,10 +62,11 @@ function handleKeyDown(e: KeyboardEvent): void {
   if (e.key === 'Escape') {
     statsOpen.value = false
     settingsOpen.value = false
+    loungesOpen.value = false
     return
   }
 
-  if (statsOpen.value || settingsOpen.value) return
+  if (statsOpen.value || settingsOpen.value || loungesOpen.value) return
 
   const key = e.key.toLowerCase()
 
@@ -71,9 +96,17 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="casino-table-bg flex h-full w-full flex-col overflow-hidden">
+  <div
+    class="casino-table-bg flex h-full w-full flex-col overflow-hidden"
+    :class="{ 'table-hot-streak': isHotStreak }"
+  >
     <!-- Top Header Rail -->
-    <TopBar class="shrink-0" @open-stats="statsOpen = true" @open-settings="settingsOpen = true" />
+    <TopBar
+      class="shrink-0"
+      @open-stats="statsOpen = true"
+      @open-settings="settingsOpen = true"
+      @open-lounges="loungesOpen = true"
+    />
 
     <!-- Non-intrusive Update Banner -->
     <Transition name="fade">
@@ -285,13 +318,23 @@ onUnmounted(() => {
         />
       </section>
 
-      <!-- Center Status Banner & Insurance Chip Spot -->
+      <!-- Center Status Banner & Insurance / Hot Streak -->
       <section class="relative z-10 mt-6 flex flex-col items-center gap-2 text-center">
-        <div
-          id="table-status-message"
-          class="rounded-full border border-[#d9b466]/20 bg-black/40 px-4 py-1 text-xs sm:text-sm font-medium text-[#f7f2e7] shadow-md backdrop-blur-sm"
-        >
-          {{ store.tableStatusMessage }}
+        <div class="flex items-center gap-2">
+          <div
+            id="table-status-message"
+            class="rounded-full border border-[#d9b466]/20 bg-black/40 px-4 py-1 text-xs sm:text-sm font-medium text-[#f7f2e7] shadow-md backdrop-blur-sm"
+          >
+            {{ store.tableStatusMessage }}
+          </div>
+
+          <span
+            v-if="isHotStreak"
+            id="hot-streak-pill"
+            class="rounded-full border border-amber-400/50 bg-amber-500/20 px-2.5 py-1 text-xs font-bold text-amber-200 shadow-md"
+          >
+            🔥 {{ t('table.hotStreak', { streak: store.stats.currentStreak }) }}
+          </span>
         </div>
 
         <Transition name="fade">
@@ -318,8 +361,58 @@ onUnmounted(() => {
         </Transition>
       </section>
 
-      <!-- Player Zone -->
-      <section class="relative z-10 flex w-full flex-wrap items-end justify-center gap-3 sm:gap-6">
+      <!-- Player Zone with Flanking Side Bet Spots -->
+      <section class="relative z-10 flex w-full flex-wrap items-end justify-center gap-4 sm:gap-8">
+        <!-- Left Side Bet: Perfect Pairs -->
+        <div
+          v-if="!isSplitMode"
+          class="hidden sm:flex flex-col items-center gap-1.5 self-end pb-4"
+        >
+          <div class="relative flex flex-col items-center">
+            <button
+              id="btn-sidebet-pp"
+              type="button"
+              :disabled="!showChipTray || store.isDealerAnimating"
+              class="flex h-16 w-16 flex-col items-center justify-center rounded-full border transition cursor-pointer disabled:cursor-default"
+              :class="
+                ppSettlement?.won
+                  ? 'border-emerald-300 bg-emerald-500/20 text-emerald-100 shadow-[0_0_20px_rgba(52,211,153,0.45)]'
+                  : store.round.stagedSideBets.perfectPairs > 0
+                    ? 'border-[#d9b466] bg-[#d9b466]/15 text-[#f7e7ba]'
+                    : 'border-dashed border-[#d9b466]/40 bg-black/20 text-[#d9b466]/80 hover:border-[#d9b466]/80 hover:bg-black/35'
+              "
+              @click="showChipTray && store.addSideBet('perfectPairs')"
+              @contextmenu.prevent="showChipTray && store.clearSideBet('perfectPairs')"
+            >
+              <span class="text-[9px] font-bold uppercase tracking-wider leading-tight">PP</span>
+              <span
+                v-if="showChipTray ? store.round.stagedSideBets.perfectPairs > 0 : (ppSettlement?.bet ?? 0) > 0"
+                class="tabular-nums text-xs font-bold text-[#f7e7ba]"
+              >
+                ${{ showChipTray ? store.round.stagedSideBets.perfectPairs : ppSettlement?.bet }}
+              </span>
+              <span v-else class="text-[9px] text-white/50">25:1</span>
+            </button>
+
+            <button
+              v-if="showChipTray && store.round.stagedSideBets.perfectPairs > 0"
+              type="button"
+              class="absolute -top-1.5 -right-1.5 flex h-5 w-5 items-center justify-center rounded-full border border-white/25 bg-black/80 text-[10px] text-white/80 hover:bg-red-600 hover:text-white cursor-pointer"
+              :aria-label="t('sidebet.clearAria')"
+              @click.stop="store.clearSideBet('perfectPairs')"
+            >
+              ✕
+            </button>
+          </div>
+          <span class="text-[10px] font-medium text-white/60">{{ t('sidebet.perfectPairs') }}</span>
+          <span
+            v-if="ppSettlement?.won"
+            class="rounded-full bg-emerald-500/25 px-2 py-0.5 text-[10px] font-bold text-emerald-200"
+          >
+            {{ t(getSideBetOutcomeKey(ppSettlement.kind)) }} +${{ ppSettlement.payout - ppSettlement.bet }}
+          </span>
+        </div>
+
         <template v-if="store.round.playerHands.length > 0">
           <HandArea
             v-for="(hand, idx) in store.round.playerHands"
@@ -343,7 +436,77 @@ onUnmounted(() => {
           :cards="[]"
           :bet="store.round.stagedBet"
         />
+
+        <!-- Right Side Bet: 21+3 -->
+        <div
+          v-if="!isSplitMode"
+          class="hidden sm:flex flex-col items-center gap-1.5 self-end pb-4"
+        >
+          <div class="relative flex flex-col items-center">
+            <button
+              id="btn-sidebet-213"
+              type="button"
+              :disabled="!showChipTray || store.isDealerAnimating"
+              class="flex h-16 w-16 flex-col items-center justify-center rounded-full border transition cursor-pointer disabled:cursor-default"
+              :class="
+                t21Settlement?.won
+                  ? 'border-emerald-300 bg-emerald-500/20 text-emerald-100 shadow-[0_0_20px_rgba(52,211,153,0.45)]'
+                  : store.round.stagedSideBets.twentyOnePlusThree > 0
+                    ? 'border-[#d9b466] bg-[#d9b466]/15 text-[#f7e7ba]'
+                    : 'border-dashed border-[#d9b466]/40 bg-black/20 text-[#d9b466]/80 hover:border-[#d9b466]/80 hover:bg-black/35'
+              "
+              @click="showChipTray && store.addSideBet('twentyOnePlusThree')"
+              @contextmenu.prevent="showChipTray && store.clearSideBet('twentyOnePlusThree')"
+            >
+              <span class="text-[9px] font-bold uppercase tracking-wider leading-tight">21+3</span>
+              <span
+                v-if="showChipTray ? store.round.stagedSideBets.twentyOnePlusThree > 0 : (t21Settlement?.bet ?? 0) > 0"
+                class="tabular-nums text-xs font-bold text-[#f7e7ba]"
+              >
+                ${{ showChipTray ? store.round.stagedSideBets.twentyOnePlusThree : t21Settlement?.bet }}
+              </span>
+              <span v-else class="text-[9px] text-white/50">100:1</span>
+            </button>
+
+            <button
+              v-if="showChipTray && store.round.stagedSideBets.twentyOnePlusThree > 0"
+              type="button"
+              class="absolute -top-1.5 -right-1.5 flex h-5 w-5 items-center justify-center rounded-full border border-white/25 bg-black/80 text-[10px] text-white/80 hover:bg-red-600 hover:text-white cursor-pointer"
+              :aria-label="t('sidebet.clearAria')"
+              @click.stop="store.clearSideBet('twentyOnePlusThree')"
+            >
+              ✕
+            </button>
+          </div>
+          <span class="text-[10px] font-medium text-white/60">{{ t('sidebet.twentyOnePlusThree') }}</span>
+          <span
+            v-if="t21Settlement?.won"
+            class="rounded-full bg-emerald-500/25 px-2 py-0.5 text-[10px] font-bold text-emerald-200"
+          >
+            {{ t(getSideBetOutcomeKey(t21Settlement.kind)) }} +${{ t21Settlement.payout - t21Settlement.bet }}
+          </span>
+        </div>
       </section>
+
+      <!-- Lounge / Badge Unlock Toast -->
+      <Transition name="fade">
+        <div
+          v-if="store.unlockNotice"
+          id="unlock-toast"
+          role="status"
+          class="pointer-events-auto fixed right-5 bottom-26 z-40 flex items-center gap-2.5 rounded-xl border border-[#d9b466]/60 bg-[#0d1015]/95 px-4 py-2.5 text-xs font-semibold text-[#f7e7ba] shadow-2xl backdrop-blur-md"
+        >
+          <span>★</span>
+          <span>{{ unlockToastText }}</span>
+          <button
+            type="button"
+            class="ml-1 text-white/50 hover:text-white cursor-pointer"
+            @click="store.clearUnlockNotice()"
+          >
+            ✕
+          </button>
+        </div>
+      </Transition>
     </main>
 
     <!-- Fixed-Height Bottom Controls Rail (never shifts vertically between phases) -->
@@ -358,5 +521,6 @@ onUnmounted(() => {
     <!-- Modals -->
     <StatsModal :open="statsOpen" @close="statsOpen = false" />
     <SettingsModal :open="settingsOpen" @close="settingsOpen = false" />
+    <LoungeModal :open="loungesOpen" @close="loungesOpen = false" />
   </div>
 </template>
