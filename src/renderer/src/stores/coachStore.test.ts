@@ -85,10 +85,13 @@ describe('gameStore strategy coach and Hi-Lo card counting', () => {
     expect(store.coachFeedback).toMatchObject({
       isCorrect: false,
       chosenLabel: 'Kal',
-      recommendedLabel: 'Kart Çek'
+      recommendedLabel: 'Kart Çek',
+      handSummary: '10,6 (16)',
+      dealerLabel: '10'
     })
+    expect(store.coachFeedback?.reason).toContain('10')
 
-    // Feedback auto-clears after 3600ms once timers run
+    // Feedback auto-clears after 5000ms once timers run
     await vi.runAllTimersAsync()
     expect(store.coachFeedback).toBeNull()
 
@@ -111,6 +114,9 @@ describe('gameStore strategy coach and Hi-Lo card counting', () => {
     expect(store.stats.strategy.currentStreak).toBe(1)
     expect(store.strategyAccuracy).toBe(50)
     expect(store.coachFeedback?.isCorrect).toBe(true)
+    expect(store.coachFeedback?.handSummary).toBe('10,8 (18)')
+    expect(store.coachFeedback?.dealerLabel).toBe('6')
+    expect(store.coachFeedback?.reason).toContain('18')
     expect(store.coachFeedback?.streak).toBe(1)
     await vi.runAllTimersAsync()
 
@@ -155,6 +161,27 @@ describe('gameStore strategy coach and Hi-Lo card counting', () => {
 
     expect(store.currentAdvice?.action).toBe('hit')
     expect(store.activeHintAction).toBeNull()
+    expect(store.hintPeeked).toBe(false)
+
+    // Per-hand peek exposes the advice and resets after the player acts
+    store.toggleHintPeek()
+    expect(store.hintPeeked).toBe(true)
+    store.hit()
+    expect(store.hintPeeked).toBe(false)
+    await vi.runAllTimersAsync()
+
+    // Start a fresh turn to test showMoveHints toggle
+    store.round.shoe = [
+      makeCard('p7', '10'),
+      makeCard('d7', '10'),
+      makeCard('p8', '6'),
+      makeCard('d8', '7'),
+      ...filler
+    ]
+    store.setBet(100)
+    const p2 = store.deal()
+    await vi.runAllTimersAsync()
+    await p2
 
     store.updateSettings({ showMoveHints: true })
     expect(store.activeHintAction).toBe('hit')

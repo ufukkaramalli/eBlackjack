@@ -43,7 +43,7 @@ const advantageBadge = computed(() => {
 <template>
   <div
     v-if="store.settings.coachEnabled"
-    class="pointer-events-none absolute top-4 left-5 z-20 flex max-w-[265px] flex-col items-start gap-2"
+    class="pointer-events-none absolute top-4 left-5 z-20 flex max-w-[285px] flex-col items-start gap-2"
   >
     <!-- Eye-Toggleable Hi-Lo Counting HUD -->
     <div
@@ -208,6 +208,51 @@ const advantageBadge = computed(() => {
       </div>
     </Transition>
 
+    <!-- Live Advice / On-Demand Reason Card -->
+    <Transition name="fade">
+      <div
+        v-if="store.currentAdvice && (store.settings.showMoveHints || store.hintPeeked)"
+        id="coach-live-advice"
+        class="pointer-events-auto w-full rounded-xl border border-emerald-400/35 bg-[#0a1310]/88 px-3 py-2 text-xs text-slate-100 shadow-lg backdrop-blur-md"
+      >
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5">
+            <span
+              class="rounded bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-bold tracking-wider text-emerald-200"
+            >
+              ÖNERİ
+            </span>
+            <strong class="text-xs font-bold text-white">{{ store.currentAdvice.label }}</strong>
+          </div>
+          <button
+            v-if="store.hintPeeked && !store.settings.showMoveHints"
+            type="button"
+            class="flex h-5 w-5 items-center justify-center rounded text-white/55 transition hover:bg-white/10 hover:text-white cursor-pointer"
+            aria-label="İpucunu kapat"
+            @click="store.toggleHintPeek()"
+          >
+            ✕
+          </button>
+        </div>
+        <div class="mt-1 text-[11px] font-medium text-emerald-200/90">
+          Yerde: {{ store.currentAdvice.dealerLabel }} · Elin: {{ store.currentAdvice.handLabel }}
+        </div>
+        <p class="mt-0.5 text-[11px] leading-snug text-white/75">
+          {{ store.currentAdvice.reason }}
+        </p>
+      </div>
+
+      <button
+        v-else-if="store.currentAdvice"
+        id="btn-peek-advice"
+        type="button"
+        class="pointer-events-auto rounded-lg border border-white/15 bg-[#0a0c0f]/75 px-2.5 py-1 text-[11px] font-medium text-white/75 shadow backdrop-blur-md transition hover:border-emerald-400/40 hover:bg-[#0a1310]/90 hover:text-emerald-100 cursor-pointer"
+        @click="store.toggleHintPeek()"
+      >
+        💡 Bu el için ipucu &amp; sebep gör
+      </button>
+    </Transition>
+
     <!-- Post-Decision Coach Feedback Toast -->
     <Transition name="fade">
       <div
@@ -217,25 +262,39 @@ const advantageBadge = computed(() => {
         class="w-full rounded-xl border px-3 py-2 text-xs shadow-xl backdrop-blur-md"
         :class="
           store.coachFeedback.isCorrect
-            ? 'border-emerald-400/40 bg-[#081611]/90 text-emerald-100'
+            ? 'border-emerald-400/40 bg-[#081611]/92 text-emerald-100'
             : 'border-amber-400/45 bg-[#171209]/92 text-amber-100'
         "
       >
-        <div v-if="store.coachFeedback.isCorrect" class="flex items-center justify-between gap-2 font-semibold">
-          <span>✓ Doğru karar</span>
-          <span class="tabular-nums text-[11px] text-emerald-300">
-            Seri: {{ store.coachFeedback.streak }}
-          </span>
-        </div>
+        <template v-if="store.coachFeedback.isCorrect">
+          <div class="flex items-center justify-between gap-2 font-semibold">
+            <span>✓ Doğru: {{ store.coachFeedback.chosenLabel }}</span>
+            <span class="tabular-nums text-[11px] text-emerald-300">
+              Seri: {{ store.coachFeedback.streak }}
+            </span>
+          </div>
+          <div class="mt-0.5 text-[10px] font-medium text-emerald-200/80">
+            Yerde: {{ store.coachFeedback.dealerLabel }} · Elin: {{ store.coachFeedback.handSummary }}
+          </div>
+          <div class="mt-0.5 text-[11px] leading-snug text-white/75">
+            {{ store.coachFeedback.reason }}
+          </div>
+        </template>
         <template v-else>
           <div class="font-semibold text-amber-200">
-            ! {{ store.coachFeedback.handSummary }} vs {{ store.coachFeedback.dealerLabel }} →
+            ! Önerilen:
             <span class="text-white underline decoration-amber-300/60 underline-offset-2">
               {{ store.coachFeedback.recommendedLabel }}
             </span>
+            <span class="ml-1 font-normal text-white/65">
+              (Sen: {{ store.coachFeedback.chosenLabel }})
+            </span>
+          </div>
+          <div class="mt-0.5 text-[10px] font-medium text-amber-200/80">
+            Yerde: {{ store.coachFeedback.dealerLabel }} · Elin: {{ store.coachFeedback.handSummary }}
           </div>
           <div class="mt-0.5 text-[11px] leading-snug text-white/75">
-            Sen: {{ store.coachFeedback.chosenLabel }} · {{ store.coachFeedback.reason }}
+            {{ store.coachFeedback.reason }}
           </div>
         </template>
       </div>
