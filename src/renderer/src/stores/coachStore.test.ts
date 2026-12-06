@@ -224,4 +224,62 @@ describe('gameStore strategy coach and Hi-Lo card counting', () => {
     // Before r1: 1000 - (-100) = 1100; after r1: 1000; after r2: 1050
     expect(store.bankrollSeries).toEqual([1100, 1000, 1050])
   })
+
+  it('reactively translates status, Hi-Lo hints, strategy advice, and feedback when locale changes', async () => {
+    vi.useFakeTimers()
+    const store = useGameStore()
+    await store.init()
+    store.updateSettings({ animationSpeed: 'fast', coachEnabled: true })
+
+    expect(store.tableStatusMessage).toBe('Bahis koyup Dağıt tuşuna basın')
+
+    store.updateSettings({ locale: 'en' })
+    expect(store.tableStatusMessage).toBe('Place a bet and press Deal')
+    expect(store.hiLo.betMultiplierHint).toBe('1x standard')
+
+    store.updateSettings({ locale: 'de' })
+    expect(store.tableStatusMessage).toBe('Einsatz platzieren und auf Geben drücken')
+    expect(store.hiLo.betMultiplierHint).toBe('1x Standard')
+
+    store.updateSettings({ locale: 'la' })
+    expect(store.tableStatusMessage).toBe('Sortem pone et Distribue preme')
+    expect(store.hiLo.betMultiplierHint).toBe('1x solita')
+
+    // Rig Hard 16 vs dealer Ace in English and verify advice + feedback
+    store.updateSettings({ locale: 'en' })
+    const filler = Array.from({ length: 100 }, (_, i) => makeCard(`loc-${i}`, '7'))
+    store.round.shoe = [
+      makeCard('lp1', '10'),
+      makeCard('ld1', 'A'),
+      makeCard('lp2', '6'),
+      makeCard('ld2', '9'),
+      ...filler
+    ]
+    store.setBet(100)
+    const p = store.deal()
+    await vi.runAllTimersAsync()
+    await p
+
+    // Dealer Ace triggers insurance phase first
+    expect(store.round.phase).toBe('insurance')
+    expect(store.currentAdvice?.dealerLabel).toBe('Ace')
+    expect(store.currentAdvice?.label).toBe('Decline Insurance')
+
+    store.chooseInsurance(false)
+    expect(store.round.phase).toBe('player-turn')
+    expect(store.currentAdvice?.label).toBe('Hit')
+    expect(store.currentAdvice?.dealerLabel).toBe('Ace')
+
+    // Wrong move (Stand) in Latin -> checks chosenLabel, recommendedLabel, reason
+    store.updateSettings({ locale: 'la' })
+    expect(store.currentAdvice?.label).toBe('Trahe')
+    store.stand()
+    expect(store.coachFeedback).toMatchObject({
+      isCorrect: false,
+      chosenLabel: 'Sta',
+      recommendedLabel: 'Trahe',
+      handSummary: '10,6 (16)',
+      dealerLabel: 'As'
+    })
+  })
 })

@@ -35,6 +35,7 @@ import {
 } from '@shared/engine/blackjack'
 import { createShoe } from '@shared/engine/deck'
 import { computeHiLoSnapshot, updateRunningCountFromVisibleCards } from '@shared/engine/counting'
+import { t, type Locale } from '@shared/i18n'
 import {
   getBasicStrategyAdvice,
   getInsuranceAdvice,
@@ -158,14 +159,24 @@ export const useGameStore = defineStore('blackjack', () => {
     return Math.round((stats.value.wins / decided) * 100)
   })
 
-  const hiLo = computed(() => computeHiLoSnapshot(runningCount.value, round.value.shoe.length))
+  const hiLo = computed(() =>
+    computeHiLoSnapshot(runningCount.value, round.value.shoe.length, settings.value.locale)
+  )
+
+  const tableStatusMessage = computed(() => {
+    if (round.value.messageKey) {
+      return t(settings.value.locale, round.value.messageKey, round.value.messageParams)
+    }
+    return round.value.message
+  })
 
   const currentAdvice = computed<StrategyAdvice | null>(() => {
     if (isDealerAnimating.value) return null
     if (round.value.phase === 'insurance') {
       return getInsuranceAdvice({
         cardCountingEnabled: settings.value.cardCountingEnabled,
-        trueCount: hiLo.value.trueCount
+        trueCount: hiLo.value.trueCount,
+        locale: settings.value.locale
       })
     }
     if (round.value.phase !== 'player-turn') return null
@@ -180,7 +191,8 @@ export const useGameStore = defineStore('blackjack', () => {
       canDouble: allowDouble.value,
       canSplit: allowSplit.value,
       dealerHitsSoft17: settings.value.dealerHitsSoft17,
-      deckCount: settings.value.deckCount
+      deckCount: settings.value.deckCount,
+      locale: settings.value.locale
     })
   })
 
@@ -264,7 +276,7 @@ export const useGameStore = defineStore('blackjack', () => {
     coachFeedback.value = {
       id: coachFeedbackUid,
       isCorrect,
-      chosenLabel: getStrategyActionLabel(chosen),
+      chosenLabel: getStrategyActionLabel(chosen, settings.value.locale),
       recommendedLabel: advice.label,
       handSummary: advice.handLabel,
       dealerLabel: advice.dealerLabel,
@@ -291,6 +303,12 @@ export const useGameStore = defineStore('blackjack', () => {
   function applyTheme(theme: GameSettings['theme']): void {
     if (typeof document !== 'undefined') {
       document.documentElement.setAttribute('data-theme', theme)
+    }
+  }
+
+  function applyLocale(locale: Locale): void {
+    if (typeof document !== 'undefined') {
+      document.documentElement.lang = locale
     }
   }
 
@@ -351,6 +369,7 @@ export const useGameStore = defineStore('blackjack', () => {
     }
     soundManager.enabled = settings.value.soundEnabled
     applyTheme(settings.value.theme)
+    applyLocale(settings.value.locale)
 
     round.value = createInitialRoundState(loaded.bankroll, settings.value)
     resetCardCount()
@@ -617,7 +636,9 @@ export const useGameStore = defineStore('blackjack', () => {
         bankroll: workingBankroll,
         insuranceBet: 0,
         insuranceOutcome: 'none',
-        message: 'Kartlar dağıtılıyor...',
+        message: t(settings.value.locale, 'engine.dealing'),
+        messageKey: 'engine.dealing',
+        messageParams: undefined,
         dealerCards: [],
         playerHands: [stagedHand([p1])]
       }
@@ -761,6 +782,7 @@ export const useGameStore = defineStore('blackjack', () => {
     settings.value = { ...settings.value, ...partial }
     soundManager.enabled = settings.value.soundEnabled
     applyTheme(settings.value.theme)
+    applyLocale(settings.value.locale)
 
     if (partial.deckCount && partial.deckCount !== prevDecks) {
       round.value = {
@@ -794,10 +816,13 @@ export const useGameStore = defineStore('blackjack', () => {
   function refillBankroll(): void {
     if (isDealerAnimating.value) return
     const target = settings.value.startingBankroll
+    const amount = target.toLocaleString('en-US')
     round.value = {
       ...prepareNextBettingPhase(round.value, false),
       bankroll: target,
-      message: `Kasa $${target.toLocaleString('en-US')} olarak yenilendi`
+      message: t(settings.value.locale, 'engine.bankrollRefilled', { amount }),
+      messageKey: 'engine.bankrollRefilled',
+      messageParams: { amount }
     }
     soundManager.playChipCascade(4)
     void persist()
@@ -835,6 +860,7 @@ export const useGameStore = defineStore('blackjack', () => {
     }
     soundManager.enabled = settings.value.soundEnabled
     applyTheme(settings.value.theme)
+    applyLocale(settings.value.locale)
     round.value = createInitialRoundState(fresh.bankroll, settings.value)
     resetCardCount()
     clearCoachFeedback()
@@ -870,6 +896,7 @@ export const useGameStore = defineStore('blackjack', () => {
     coachFeedback,
     hintPeeked,
     hiLo,
+    tableStatusMessage,
     currentAdvice,
     activeHintAction,
     strategyAccuracy,

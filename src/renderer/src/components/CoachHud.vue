@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useGameStore } from '@renderer/stores/gameStore'
+import { useI18n } from '@renderer/composables/useI18n'
 
 const store = useGameStore()
+const { t } = useI18n()
 const helpOpen = ref(false)
 
 const showCountingCard = computed(
@@ -23,17 +25,17 @@ const advantageBadge = computed(() => {
   switch (store.hiLo.advantage) {
     case 'player':
       return {
-        label: 'Oyuncu Avantajı',
+        label: t('counting.advantage.player'),
         classes: 'border-emerald-400/40 bg-emerald-500/15 text-emerald-200'
       }
     case 'house':
       return {
-        label: 'Kasa Avantajı',
+        label: t('counting.advantage.dealer'),
         classes: 'border-red-400/35 bg-red-500/15 text-red-200'
       }
     default:
       return {
-        label: 'Nötr',
+        label: t('counting.advantage.neutral'),
         classes: 'border-slate-300/20 bg-white/[0.06] text-slate-200/85'
       }
   }
@@ -56,7 +58,7 @@ const advantageBadge = computed(() => {
           <span
             class="rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-bold tracking-wider text-slate-200"
           >
-            HI-LO
+            {{ t('coach.title') }}
           </span>
           <span
             class="rounded-full border px-2 py-0.5 text-[10px] font-semibold"
@@ -66,7 +68,7 @@ const advantageBadge = computed(() => {
                 : advantageBadge.classes
             "
           >
-            {{ store.settings.hideCountValues ? 'Kendini Sına' : advantageBadge.label }}
+            {{ store.settings.hideCountValues ? t('coach.hiddenBadge') : advantageBadge.label }}
           </span>
         </div>
 
@@ -80,8 +82,8 @@ const advantageBadge = computed(() => {
                 ? 'border-emerald-400/45 bg-emerald-500/20 text-emerald-200'
                 : 'border-white/10 bg-white/[0.04] text-white/70 hover:border-slate-300/40 hover:bg-white/10 hover:text-white'
             "
-            title="RC ve TC nedir?"
-            aria-label="Hi-Lo terimleri hakkında bilgi"
+            :title="t('coach.helpTitle')"
+            :aria-label="t('coach.helpAria')"
             :aria-expanded="helpOpen"
             @click="helpOpen = !helpOpen"
           >
@@ -91,8 +93,8 @@ const advantageBadge = computed(() => {
             id="btn-toggle-count-mask"
             type="button"
             class="flex h-6 w-6 items-center justify-center rounded-md border border-white/10 bg-white/[0.04] text-white/75 transition hover:border-slate-300/40 hover:bg-white/10 hover:text-white cursor-pointer"
-            :title="store.settings.hideCountValues ? 'Sayımı Göster' : 'Sayımı Gizle (Kendini Sına)'"
-            :aria-label="store.settings.hideCountValues ? 'Sayımı Göster' : 'Sayımı Gizle'"
+            :title="store.settings.hideCountValues ? t('coach.showCountTitle') : t('coach.hideCountTitle')"
+            :aria-label="store.settings.hideCountValues ? t('coach.showCountTitle') : t('coach.hideCountAria')"
             @click="store.toggleHideCountValues()"
           >
             <!-- Eye Open -->
@@ -131,14 +133,14 @@ const advantageBadge = computed(() => {
 
       <div class="mt-2 flex items-center justify-between gap-2 tabular-nums text-[11px]">
         <div class="flex items-center gap-2.5">
-          <div title="Running Count: Açılan kartların anlık Hi-Lo puan toplamı">
-            <span class="text-white/45 cursor-help">RC</span>
+          <div :title="t('coach.rcTooltip')">
+            <span class="text-white/45 cursor-help">{{ t('coach.rcLabel') }}</span>
             <strong class="ml-1 font-bold text-white">
               {{ store.settings.hideCountValues ? '••' : formatSignedInt(store.hiLo.runningCount) }}
             </strong>
           </div>
-          <div title="True Count: RC / Kalan Deste Sayısı — gerçek masa avantajını gösterir">
-            <span class="text-white/45 cursor-help">TC</span>
+          <div :title="t('coach.tcTooltip')">
+            <span class="text-white/45 cursor-help">{{ t('coach.tcLabel') }}</span>
             <strong
               class="ml-1 font-bold"
               :class="
@@ -156,7 +158,7 @@ const advantageBadge = computed(() => {
           </div>
         </div>
         <div class="text-white/60">
-          {{ store.hiLo.remainingDecks.toFixed(1) }} Deste
+          {{ t('coach.decksLeft', { decks: store.hiLo.remainingDecks.toFixed(1) }) }}
         </div>
       </div>
 
@@ -164,7 +166,7 @@ const advantageBadge = computed(() => {
         v-if="!store.settings.hideCountValues"
         class="mt-1 flex items-center justify-between border-t border-white/10 pt-1 text-[10px] text-white/50"
       >
-        <span>Önerilen bahis:</span>
+        <span>{{ t('coach.recommendedBetLabel') }}</span>
         <span class="font-medium text-slate-200">{{ store.hiLo.betMultiplierHint }}</span>
       </div>
     </div>
@@ -177,11 +179,11 @@ const advantageBadge = computed(() => {
         class="pointer-events-auto w-full rounded-xl border border-slate-300/25 bg-[#0a0c0f]/95 p-3 text-[11px] leading-relaxed text-slate-200 shadow-2xl backdrop-blur-md"
       >
         <div class="mb-1.5 flex items-center justify-between">
-          <span class="font-semibold text-white">Hi-Lo Sayım Rehberi</span>
+          <span class="font-semibold text-white">{{ t('coach.guideTitle') }}</span>
           <button
             type="button"
             class="flex h-5 w-5 items-center justify-center rounded text-white/55 transition hover:bg-white/10 hover:text-white cursor-pointer"
-            aria-label="Rehberi kapat"
+            :aria-label="t('coach.guideCloseAria')"
             @click="helpOpen = false"
           >
             ✕
@@ -195,14 +197,14 @@ const advantageBadge = computed(() => {
             <span class="rounded bg-red-500/15 px-1.5 py-0.5 text-red-200">10–A: -1</span>
           </div>
           <p>
-            <strong class="text-white">RC (Running Count):</strong> Deste karıştığından beri açılan kartların anlık toplamıdır.
+            <strong class="text-white">{{ t('coach.guideRcTerm') }}</strong> {{ t('coach.guideRcBody') }}
           </p>
           <p>
-            <strong class="text-white">TC (True Count):</strong> RC / Kalan Deste. Gerçek masa avantajını gösterir.
+            <strong class="text-white">{{ t('coach.guideTcTerm') }}</strong> {{ t('coach.guideTcBody') }}
           </p>
           <div class="border-t border-white/10 pt-1.5 text-[10px] text-white/60">
-            <span class="text-emerald-300">TC ≥ +2</span> Oyuncu avantajı ·
-            <span class="text-red-300">TC ≤ -1</span> Kasa avantajı
+            <span class="text-emerald-300">TC ≥ +2</span> {{ t('coach.guidePlayerEdge') }} ·
+            <span class="text-red-300">TC ≤ -1</span> {{ t('coach.guideDealerEdge') }}
           </div>
         </div>
       </div>
@@ -218,9 +220,9 @@ const advantageBadge = computed(() => {
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-1.5">
             <span
-              class="rounded bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-bold tracking-wider text-emerald-200"
+              class="rounded bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-200"
             >
-              ÖNERİ
+              {{ t('coach.suggestedPrefix') }}
             </span>
             <strong class="text-xs font-bold text-white">{{ store.currentAdvice.label }}</strong>
           </div>
@@ -228,14 +230,14 @@ const advantageBadge = computed(() => {
             v-if="store.hintPeeked && !store.settings.showMoveHints"
             type="button"
             class="flex h-5 w-5 items-center justify-center rounded text-white/55 transition hover:bg-white/10 hover:text-white cursor-pointer"
-            aria-label="İpucunu kapat"
+            :aria-label="t('coach.closeAdviceAria')"
             @click="store.toggleHintPeek()"
           >
             ✕
           </button>
         </div>
         <div class="mt-1 text-[11px] font-medium text-emerald-200/90">
-          Yerde: {{ store.currentAdvice.dealerLabel }} · Elin: {{ store.currentAdvice.handLabel }}
+          {{ t('coach.handContext', { dealer: store.currentAdvice.dealerLabel, hand: store.currentAdvice.handLabel }) }}
         </div>
         <p class="mt-0.5 text-[11px] leading-snug text-white/75">
           {{ store.currentAdvice.reason }}
@@ -249,7 +251,7 @@ const advantageBadge = computed(() => {
         class="pointer-events-auto rounded-lg border border-white/15 bg-[#0a0c0f]/75 px-2.5 py-1 text-[11px] font-medium text-white/75 shadow backdrop-blur-md transition hover:border-emerald-400/40 hover:bg-[#0a1310]/90 hover:text-emerald-100 cursor-pointer"
         @click="store.toggleHintPeek()"
       >
-        💡 Bu el için ipucu &amp; sebep gör
+        💡 {{ t('coach.peekAdvice') }}
       </button>
     </Transition>
 
@@ -268,13 +270,13 @@ const advantageBadge = computed(() => {
       >
         <template v-if="store.coachFeedback.isCorrect">
           <div class="flex items-center justify-between gap-2 font-semibold">
-            <span>✓ Doğru: {{ store.coachFeedback.chosenLabel }}</span>
+            <span>✓ {{ t('coach.correctPrefix') }} {{ store.coachFeedback.chosenLabel }}</span>
             <span class="tabular-nums text-[11px] text-emerald-300">
-              Seri: {{ store.coachFeedback.streak }}
+              {{ t('coach.streak', { streak: store.coachFeedback.streak }) }}
             </span>
           </div>
           <div class="mt-0.5 text-[10px] font-medium text-emerald-200/80">
-            Yerde: {{ store.coachFeedback.dealerLabel }} · Elin: {{ store.coachFeedback.handSummary }}
+            {{ t('coach.handContext', { dealer: store.coachFeedback.dealerLabel, hand: store.coachFeedback.handSummary }) }}
           </div>
           <div class="mt-0.5 text-[11px] leading-snug text-white/75">
             {{ store.coachFeedback.reason }}
@@ -282,16 +284,16 @@ const advantageBadge = computed(() => {
         </template>
         <template v-else>
           <div class="font-semibold text-amber-200">
-            ! Önerilen:
+            ! {{ t('coach.recommendedPrefix') }}
             <span class="text-white underline decoration-amber-300/60 underline-offset-2">
               {{ store.coachFeedback.recommendedLabel }}
             </span>
             <span class="ml-1 font-normal text-white/65">
-              (Sen: {{ store.coachFeedback.chosenLabel }})
+              {{ t('coach.youChose', { chosen: store.coachFeedback.chosenLabel }) }}
             </span>
           </div>
           <div class="mt-0.5 text-[10px] font-medium text-amber-200/80">
-            Yerde: {{ store.coachFeedback.dealerLabel }} · Elin: {{ store.coachFeedback.handSummary }}
+            {{ t('coach.handContext', { dealer: store.coachFeedback.dealerLabel, hand: store.coachFeedback.handSummary }) }}
           </div>
           <div class="mt-0.5 text-[11px] leading-snug text-white/75">
             {{ store.coachFeedback.reason }}
