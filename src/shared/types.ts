@@ -224,7 +224,7 @@ export const DEFAULT_SETTINGS: GameSettings = {
   animationSpeed: 'normal',
   coachEnabled: true,
   cardCountingEnabled: true,
-  showMoveHints: false,
+  showMoveHints: true,
   hideCountValues: false
 }
 

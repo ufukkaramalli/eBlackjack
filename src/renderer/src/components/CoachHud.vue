@@ -72,6 +72,34 @@ const advantageBadge = computed(() => {
 
         <div class="flex items-center gap-1">
           <button
+            id="btn-toggle-auto-hints"
+            type="button"
+            class="flex h-6 w-6 items-center justify-center rounded-md border transition cursor-pointer"
+            :class="
+              store.settings.showMoveHints
+                ? 'border-emerald-400/45 bg-emerald-500/20 text-emerald-200'
+                : 'border-white/10 bg-white/[0.04] text-white/60 hover:border-slate-300/40 hover:bg-white/10 hover:text-white'
+            "
+            :aria-pressed="store.settings.showMoveHints"
+            :title="store.settings.showMoveHints ? t('coach.autoHintsOnTitle') : t('coach.autoHintsOffTitle')"
+            :aria-label="store.settings.showMoveHints ? t('coach.autoHintsOnTitle') : t('coach.autoHintsOffTitle')"
+            @click="store.toggleAutoHints()"
+          >
+            <svg
+              class="h-3.5 w-3.5"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5" />
+              <path d="M9 18h6" />
+              <path d="M10 22h4" />
+            </svg>
+          </button>
+          <button
             id="btn-toggle-hilo-help"
             type="button"
             class="flex h-6 w-6 items-center justify-center rounded-md border text-[11px] font-bold transition cursor-pointer"
@@ -211,7 +239,7 @@ const advantageBadge = computed(() => {
     <!-- Live Advice / On-Demand Reason Card -->
     <Transition name="fade">
       <div
-        v-if="store.currentAdvice && store.hintPeeked"
+        v-if="store.currentAdvice && (store.settings.showMoveHints || store.hintPeeked)"
         id="coach-live-advice"
         class="pointer-events-auto w-full rounded-xl border border-emerald-400/35 bg-[#0a1310]/88 px-3 py-2 text-xs text-slate-100 shadow-lg backdrop-blur-md"
       >
@@ -225,11 +253,10 @@ const advantageBadge = computed(() => {
             <strong class="text-xs font-bold text-white">{{ store.currentAdvice.label }}</strong>
           </div>
           <button
-            v-if="store.hintPeeked"
             type="button"
             class="flex h-5 w-5 items-center justify-center rounded text-white/55 transition hover:bg-white/10 hover:text-white cursor-pointer"
             :aria-label="t('coach.closeAdviceAria')"
-            @click="store.toggleHintPeek()"
+            @click="store.settings.showMoveHints ? store.toggleAutoHints() : store.toggleHintPeek()"
           >
             ✕
           </button>

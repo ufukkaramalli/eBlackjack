@@ -89,6 +89,8 @@ export const tr = {
   'coach.hiddenCountHint': 'Değerler gizli',
   'coach.showCountTitle': 'Sayımı Göster',
   'coach.hideCountTitle': 'Sayımı Gizle (Kendini Sına)',
+  'coach.autoHintsOnTitle': 'Otomatik hamle ipucunu gizle (kendini dene)',
+  'coach.autoHintsOffTitle': 'Otomatik hamle ipucunu her el göster',
   'coach.hideCountAria': 'Sayımı Gizle',
   'coach.rcTooltip': 'Running Count: Açılan kartların anlık Hi-Lo puan toplamı',
   'coach.tcTooltip': 'True Count: RC / Kalan Deste Sayısı — gerçek masa avantajını gösterir',
