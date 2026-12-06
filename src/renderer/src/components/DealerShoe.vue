@@ -21,7 +21,6 @@ const cardLayerCount = computed(() => Math.max(2, Math.round(fillRatio.value * 8
 <template>
   <div
     class="pointer-events-none hidden md:flex flex-col items-end gap-1.5 select-none opacity-90"
-    :class="{ 'animate-pulse': shuffling }"
     :title="t('shoe.title', { remaining, total })"
   >
     <!-- Smoked-obsidian & brushed-chrome architectural dealer shoe -->
@@ -34,9 +33,11 @@ const cardLayerCount = computed(() => Math.max(2, Math.round(fillRatio.value * 8
           v-for="n in cardLayerCount"
           :key="n"
           class="absolute top-0 h-full w-7 rounded-[4px] border border-[#c4ccd6]/40 bg-[#0a0c0f] shadow"
+          :class="{ 'shoe-riffle-card': shuffling }"
           :style="{
             right: `${(n - 1) * 5}px`,
-            zIndex: cardLayerCount - n + 1
+            zIndex: cardLayerCount - n + 1,
+            animationDelay: shuffling ? `${(n - 1) * 45}ms` : undefined
           }"
         >
           <div class="h-full w-full rounded-[3px] card-back-pattern opacity-90" />

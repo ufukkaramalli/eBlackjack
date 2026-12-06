@@ -248,16 +248,18 @@ onUnmounted(() => {
       </div>
     </Transition>
 
-    <!-- Entry Lounge Lobby -->
-    <LoungeLobby
-      v-if="store.currentView === 'lobby'"
-      @open-stats="statsOpen = true"
-      @open-settings="settingsOpen = true"
-    />
+    <!-- Entry Lounge Lobby / Main Table Cross-Fade -->
+    <Transition name="view-fade" mode="out-in">
+      <LoungeLobby
+        v-if="store.currentView === 'lobby'"
+        key="lobby"
+        @open-stats="statsOpen = true"
+        @open-settings="settingsOpen = true"
+      />
 
-    <template v-else>
-      <!-- Main Felt Arena -->
-    <main class="relative z-10 flex flex-1 min-h-0 flex-col items-center justify-between px-4 py-3 sm:py-5">
+      <div v-else key="table" class="flex flex-1 min-h-0 flex-col">
+        <!-- Main Felt Arena -->
+        <main class="relative z-10 flex flex-1 min-h-0 flex-col items-center justify-between px-4 py-3 sm:py-5">
       <!-- Subtle urban chrome center-table logo watermark -->
       <img
         :src="logoMark"
@@ -514,10 +516,13 @@ onUnmounted(() => {
         id="table-footer"
         class="table-panel relative z-20 flex h-[90px] shrink-0 items-center border-x-0 border-b-0 px-5"
       >
-        <ChipTray v-if="showChipTray" />
-        <ActionBar v-else />
+        <Transition name="rail-swap" mode="out-in">
+          <ChipTray v-if="showChipTray" key="chips" />
+          <ActionBar v-else key="actions" />
+        </Transition>
       </footer>
-    </template>
+      </div>
+    </Transition>
 
     <!-- Lounge / Badge Unlock Toast -->
     <Transition name="fade">

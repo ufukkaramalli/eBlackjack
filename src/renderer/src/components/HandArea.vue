@@ -170,15 +170,17 @@ const showTableBetChip = computed(() => {
       </div>
 
       <!-- Outcome Overlay Pill -->
-      <Transition name="fade">
-        <div
-          v-if="outcomeBadge && !isDealer"
-          class="pointer-events-none absolute -bottom-2.5 left-1/2 z-30 -translate-x-1/2 whitespace-nowrap rounded-full px-3.5 py-1 text-xs tracking-wider"
-          :class="outcomeBadge.classes"
-        >
-          {{ outcomeBadge.text }}
-        </div>
-      </Transition>
+      <div class="pointer-events-none absolute -bottom-2.5 left-1/2 z-30 -translate-x-1/2">
+        <Transition name="outcome-pop">
+          <div
+            v-if="outcomeBadge && !isDealer"
+            class="whitespace-nowrap rounded-full px-3.5 py-1 text-xs tracking-wider"
+            :class="outcomeBadge.classes"
+          >
+            {{ outcomeBadge.text }}
+          </div>
+        </Transition>
+      </div>
     </div>
 
     <!-- Recessed Gold Betting Circle & 3D Chip Stacks (Player only) -->
