@@ -22,7 +22,7 @@ describe('gameStore strategy coach and Hi-Lo card counting', () => {
     vi.useFakeTimers()
     const store = useGameStore()
     await store.init()
-    store.updateSettings({ animationSpeed: 'fast' })
+    store.updateSettings({ animationSpeed: 'fast', aiTablematesEnabled: false })
 
     // Shoe is drawn from index 0: P1=5(+1), D1=9(0), P2=2(+1), D2=K(-1), remaining filler cards
     const filler = Array.from({ length: 120 }, (_, i) => makeCard(`f-${i}`, '8'))
@@ -59,7 +59,7 @@ describe('gameStore strategy coach and Hi-Lo card counting', () => {
     vi.useFakeTimers()
     const store = useGameStore()
     await store.init()
-    store.updateSettings({ animationSpeed: 'fast', coachEnabled: true })
+    store.updateSettings({ animationSpeed: 'fast', coachEnabled: true, aiTablematesEnabled: false })
 
     // Rig a player-turn state directly: 16 vs dealer 10 (Basic Strategy: hit)
     const filler = Array.from({ length: 100 }, (_, i) => makeCard(`f-${i}`, '7'))
@@ -144,7 +144,7 @@ describe('gameStore strategy coach and Hi-Lo card counting', () => {
     vi.useFakeTimers()
     const store = useGameStore()
     await store.init()
-    store.updateSettings({ animationSpeed: 'fast', coachEnabled: true, showMoveHints: false })
+    store.updateSettings({ animationSpeed: 'fast', coachEnabled: true, showMoveHints: false, aiTablematesEnabled: false })
 
     const filler = Array.from({ length: 100 }, (_, i) => makeCard(`f-${i}`, '7'))
     store.round.shoe = [
@@ -229,7 +229,7 @@ describe('gameStore strategy coach and Hi-Lo card counting', () => {
     vi.useFakeTimers()
     const store = useGameStore()
     await store.init()
-    store.updateSettings({ animationSpeed: 'fast', coachEnabled: true })
+    store.updateSettings({ animationSpeed: 'fast', coachEnabled: true, aiTablematesEnabled: false })
 
     expect(store.tableStatusMessage).toBe('Bahis koyup Dağıt tuşuna basın')
 

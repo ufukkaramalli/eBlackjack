@@ -5,6 +5,7 @@ import {
   DEFAULT_SETTINGS,
   DEFAULT_STATS,
   DEFAULT_STRATEGY_STATS,
+  type AiSeatState,
   type BadgeId,
   type GameSettings,
   type GameStats,
@@ -40,7 +41,9 @@ import {
 } from '@shared/engine/blackjack'
 import { evaluateBadgeUnlocks } from '@shared/engine/challenges'
 import { computeUnlockedLounges, getLoungeDefinition } from '@shared/engine/lounges'
-import { createShoe } from '@shared/engine/deck'
+import { createShoe, drawFromShoe } from '@shared/engine/deck'
+import { evaluateHand } from '@shared/engine/hand'
+import { createIdleAiSeats, decideAiAction, settleAiSeat } from '@shared/engine/tablemates'
 import { computeHiLoSnapshot, updateRunningCountFromVisibleCards } from '@shared/engine/counting'
 import { t, type Locale } from '@shared/i18n'
 import {
@@ -93,6 +96,7 @@ export const useGameStore = defineStore('blackjack', () => {
 
   const runningCount = ref(0)
   const countedCardIds = new Set<string>()
+  const aiSeats = ref<AiSeatState[]>(createIdleAiSeats(DEFAULT_SETTINGS.loungeId))
   const coachFeedback = ref<CoachFeedback | null>(null)
   const hintPeeked = ref(false)
   let coachFeedbackTimer: ReturnType<typeof setTimeout> | null = null
@@ -257,10 +261,15 @@ export const useGameStore = defineStore('blackjack', () => {
     runningCount.value = 0
   }
 
+  function resetAiSeats(): void {
+    aiSeats.value = createIdleAiSeats(settings.value.loungeId)
+  }
+
   function syncCountFromState(state: RoundState): void {
     const res = updateRunningCountFromVisibleCards(runningCount.value, countedCardIds, [
       ...state.dealerCards,
-      ...state.playerHands.flatMap((h) => h.cards)
+      ...state.playerHands.flatMap((h) => h.cards),
+      ...aiSeats.value.flatMap((s) => s.cards)
     ])
     runningCount.value = res.runningCount
   }
@@ -453,6 +462,7 @@ export const useGameStore = defineStore('blackjack', () => {
     applyLocale(settings.value.locale)
 
     round.value = createInitialRoundState(loaded.bankroll, settings.value)
+    resetAiSeats()
     resetCardCount()
     initialized.value = true
 
@@ -592,6 +602,11 @@ export const useGameStore = defineStore('blackjack', () => {
   }
 
   function finalizeSettledRound(settled: RoundState): void {
+    if (settings.value.aiTablematesEnabled && aiSeats.value.some((s) => s.cards.length > 0)) {
+      aiSeats.value = aiSeats.value.map((s) =>
+        s.cards.length > 0 ? settleAiSeat(s, settled.dealerCards) : s
+      )
+    }
     round.value = settled
     stats.value = applyRoundToStats(stats.value, settled)
     refreshProgression(settled.bankroll)
@@ -599,10 +614,93 @@ export const useGameStore = defineStore('blackjack', () => {
     void persist()
   }
 
+  async function runAiTablemateTurns(): Promise<void> {
+    if (!settings.value.aiTablematesEnabled || !aiSeats.value.some((s) => s.cards.length > 0)) {
+      return
+    }
+    const dealerUpcard =
+      round.value.dealerCards.find((c) => c.faceUp) ?? round.value.dealerCards[0]
+    if (!dealerUpcard) return
+
+    for (let idx = 0; idx < aiSeats.value.length; idx++) {
+      const seat = aiSeats.value[idx]
+      if (seat.cards.length === 0) continue
+
+      const initialEval = evaluateHand(seat.cards, { countHidden: true })
+      if (initialEval.isBlackjack) {
+        aiSeats.value[idx] = { ...seat, isActive: false, lastActionKey: 'ai.action.blackjack' }
+        continue
+      }
+
+      aiSeats.value[idx] = { ...seat, isActive: true }
+
+      while (true) {
+        const cur = aiSeats.value[idx]
+        const curEval = evaluateHand(cur.cards, { countHidden: true })
+        if (curEval.isBust || curEval.total >= 21) break
+
+        const action = decideAiAction(
+          cur.cards,
+          dealerUpcard,
+          cur.profile.style,
+          cur.cards.length === 2,
+          settings.value.dealerHitsSoft17,
+          settings.value.deckCount
+        )
+
+        if (action === 'stand') {
+          aiSeats.value[idx] = { ...cur, lastActionKey: 'ai.action.stand' }
+          await delay(Math.floor(dealerDelayMs.value * 0.45))
+          break
+        }
+
+        const drawRes = drawFromShoe(round.value.shoe, settings.value.deckCount, true)
+        round.value = {
+          ...round.value,
+          shoe: drawRes.shoe
+        }
+        if (drawRes.reshuffled) {
+          resetCardCount()
+          triggerShuffleNotice()
+        }
+
+        const nextCards = [...cur.cards, drawRes.card]
+        const nextEval = evaluateHand(nextCards, { countHidden: true })
+
+        if (action === 'double') {
+          aiSeats.value[idx] = {
+            ...cur,
+            bet: cur.bet * 2,
+            isDoubled: true,
+            cards: nextCards,
+            lastActionKey: nextEval.isBust ? 'ai.action.bust' : 'ai.action.double'
+          }
+          soundManager.playCard()
+          syncCountFromState(round.value)
+          await delay(Math.floor(dealerDelayMs.value * 0.65))
+          break
+        }
+
+        aiSeats.value[idx] = {
+          ...cur,
+          cards: nextCards,
+          lastActionKey: nextEval.isBust ? 'ai.action.bust' : 'ai.action.hit'
+        }
+        soundManager.playCard()
+        syncCountFromState(round.value)
+        await delay(Math.floor(dealerDelayMs.value * 0.65))
+      }
+
+      aiSeats.value[idx] = { ...aiSeats.value[idx], isActive: false }
+    }
+  }
+
   async function runDealerTurn(): Promise<void> {
     if (round.value.phase !== 'dealer-turn' || isDealerAnimating.value) return
     isDealerAnimating.value = true
     try {
+      await runAiTablemateTurns()
+
       await delay(Math.floor(dealerDelayMs.value * 0.65))
       round.value = revealDealerHoleCard(round.value)
       syncCountFromState(round.value)
@@ -630,8 +728,10 @@ export const useGameStore = defineStore('blackjack', () => {
 
   function addChip(value: number): void {
     if (isDealerAnimating.value) return
+    const wasRoundOver = round.value.phase === 'round-over'
     const next = addBetChip(round.value, value)
     if (next !== round.value) {
+      if (wasRoundOver) resetAiSeats()
       round.value = next
       soundManager.playChip()
       soundManager.syncLoungeAmbience(settings.value.loungeId)
@@ -642,10 +742,10 @@ export const useGameStore = defineStore('blackjack', () => {
     if (isDealerAnimating.value) return
     if (round.value.phase !== 'betting' && round.value.phase !== 'round-over') return
 
-    const base =
-      round.value.phase === 'round-over'
-        ? prepareNextBettingPhase(round.value, true)
-        : round.value
+    const wasRoundOver = round.value.phase === 'round-over'
+    const base = wasRoundOver
+      ? prepareNextBettingPhase(round.value, true)
+      : round.value
     const step = amount ?? activeLounge.value.chips[0]
     const current = base.stagedSideBets[type]
     const remainingForBet =
@@ -653,6 +753,7 @@ export const useGameStore = defineStore('blackjack', () => {
     if (step <= 0 || remainingForBet < step) return
     if (current + step > activeLounge.value.maxSideBet) return
 
+    if (wasRoundOver) resetAiSeats()
     round.value = {
       ...base,
       stagedSideBets: {
@@ -692,6 +793,7 @@ export const useGameStore = defineStore('blackjack', () => {
     if (isDealerAnimating.value) return
     if (round.value.phase === 'round-over') {
       round.value = prepareNextBettingPhase(round.value, false)
+      resetAiSeats()
       return
     }
     if (round.value.stagedBet > 0) {
@@ -702,7 +804,9 @@ export const useGameStore = defineStore('blackjack', () => {
 
   function setBet(amount: number, cascade = false): void {
     if (isDealerAnimating.value) return
+    const wasRoundOver = round.value.phase === 'round-over'
     const next = setBetAmount(round.value, amount)
+    if (wasRoundOver && next !== round.value) resetAiSeats()
     if (next.stagedBet !== round.value.stagedBet) {
       if (cascade) {
         soundManager.playChipCascade(3)
@@ -735,6 +839,7 @@ export const useGameStore = defineStore('blackjack', () => {
   async function deal(): Promise<void> {
     if (!canDeal.value) return
     clearCoachFeedback()
+    resetAiSeats()
     const preDealBankroll = round.value.bankroll
     const next = startDeal(round.value, settings.value)
     if (next === round.value) return
@@ -820,15 +925,52 @@ export const useGameStore = defineStore('blackjack', () => {
       syncCountFromState(round.value)
       soundManager.playCard()
 
-      if (next.phase === 'round-over') {
+      let activeShoe = next.shoe
+      if (settings.value.aiTablematesEnabled) {
+        for (let idx = 0; idx < aiSeats.value.length; idx++) {
+          const cardsDrawn: typeof finalHand.cards = []
+          for (let c = 0; c < 2; c++) {
+            await delay(Math.floor(dealStepMs.value * 0.65))
+            const drawRes = drawFromShoe(activeShoe, settings.value.deckCount, true)
+            activeShoe = drawRes.shoe
+            if (drawRes.reshuffled) {
+              resetCardCount()
+              triggerShuffleNotice()
+            }
+            cardsDrawn.push(drawRes.card)
+            const seatEval = evaluateHand(cardsDrawn, { countHidden: true })
+            aiSeats.value[idx] = {
+              ...aiSeats.value[idx],
+              cards: [...cardsDrawn],
+              lastActionKey:
+                cardsDrawn.length === 2 && seatEval.isBlackjack
+                  ? 'ai.action.blackjack'
+                  : 'ai.action.waiting'
+            }
+            round.value = {
+              ...round.value,
+              shoe: activeShoe
+            }
+            syncCountFromState(round.value)
+            soundManager.playCard()
+          }
+        }
+      }
+
+      const nextSynced: RoundState = {
+        ...next,
+        shoe: activeShoe
+      }
+
+      if (nextSynced.phase === 'round-over') {
         // Natural Blackjack reveal with brief suspense
         await delay(dealStepMs.value * 2)
         soundManager.playFlip()
-        syncCountFromState(next)
-        finalizeSettledRound(next)
+        syncCountFromState(nextSynced)
+        finalizeSettledRound(nextSynced)
       } else {
-        round.value = next
-        syncCountFromState(next)
+        round.value = nextSynced
+        syncCountFromState(nextSynced)
       }
     } finally {
       isDealerAnimating.value = false
@@ -952,6 +1094,10 @@ export const useGameStore = defineStore('blackjack', () => {
       clearCoachFeedback()
     }
 
+    if (partial.aiTablematesEnabled === false) {
+      resetAiSeats()
+    }
+
     void persist()
   }
 
@@ -976,10 +1122,15 @@ export const useGameStore = defineStore('blackjack', () => {
       deckCount: def.defaultDeckCount,
       dealerHitsSoft17: def.defaultDealerHitsSoft17
     })
+    resetAiSeats()
   }
 
   function toggleAmbience(): void {
     updateSettings({ ambienceEnabled: !settings.value.ambienceEnabled })
+  }
+
+  function toggleAiTablemates(): void {
+    updateSettings({ aiTablematesEnabled: !settings.value.aiTablematesEnabled })
   }
 
   function toggleCoach(): void {
@@ -1006,6 +1157,7 @@ export const useGameStore = defineStore('blackjack', () => {
       messageParams: { amount }
     }
     soundManager.playChipCascade(4)
+    resetAiSeats()
     void persist()
   }
 
@@ -1045,6 +1197,7 @@ export const useGameStore = defineStore('blackjack', () => {
     applyTheme(settings.value.theme)
     applyLocale(settings.value.locale)
     round.value = createInitialRoundState(fresh.bankroll, settings.value)
+    resetAiSeats()
     resetCardCount()
     clearCoachFeedback()
     clearUnlockNotice()
@@ -1083,6 +1236,7 @@ export const useGameStore = defineStore('blackjack', () => {
     shoePercent,
     winRate,
     runningCount,
+    aiSeats,
     coachFeedback,
     hintPeeked,
     hiLo,
@@ -1096,6 +1250,7 @@ export const useGameStore = defineStore('blackjack', () => {
     toggleHideCountValues,
     toggleHintPeek,
     toggleAmbience,
+    toggleAiTablemates,
     selectLounge,
     clearUnlockNotice,
     addChip,
