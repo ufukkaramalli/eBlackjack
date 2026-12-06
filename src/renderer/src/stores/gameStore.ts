@@ -135,9 +135,9 @@ export const useGameStore = defineStore('blackjack', () => {
         hasUpdateDownloadError.value)
   )
 
-  const dealerDelayMs = computed(() => (settings.value.animationSpeed === 'fast' ? 380 : 920))
-  const dealStepMs = computed(() => (settings.value.animationSpeed === 'fast' ? 120 : 280))
-  const shufflePauseMs = computed(() => (settings.value.animationSpeed === 'fast' ? 420 : 950))
+  const dealerDelayMs = computed(() => (settings.value.animationSpeed === 'fast' ? 270 : 560))
+  const dealStepMs = computed(() => (settings.value.animationSpeed === 'fast' ? 105 : 230))
+  const shufflePauseMs = computed(() => (settings.value.animationSpeed === 'fast' ? 260 : 580))
 
   const activeLounge = computed(() => getLoungeDefinition(settings.value.loungeId))
   const canLeaveTable = computed(
@@ -408,6 +408,12 @@ export const useGameStore = defineStore('blackjack', () => {
     }
   }
 
+  function applyAnimationSpeed(speed: GameSettings['animationSpeed']): void {
+    if (typeof document !== 'undefined') {
+      document.documentElement.setAttribute('data-speed', speed)
+    }
+  }
+
   async function persist(): Promise<void> {
     const bankrollToSave =
       round.value.phase === 'betting' || round.value.phase === 'round-over'
@@ -467,6 +473,7 @@ export const useGameStore = defineStore('blackjack', () => {
     soundManager.ambienceEnabled = settings.value.ambienceEnabled
     applyTheme(settings.value.theme)
     applyLocale(settings.value.locale)
+    applyAnimationSpeed(settings.value.animationSpeed)
 
     round.value = createInitialRoundState(loaded.bankroll, settings.value)
     resetAiSeats()
@@ -621,13 +628,15 @@ export const useGameStore = defineStore('blackjack', () => {
     void persist()
   }
 
-  async function runAiTablemateTurns(): Promise<void> {
+  async function runAiTablemateTurns(): Promise<boolean> {
     if (!settings.value.aiTablematesEnabled || !aiSeats.value.some((s) => s.cards.length > 0)) {
-      return
+      return false
     }
     const dealerUpcard =
       round.value.dealerCards.find((c) => c.faceUp) ?? round.value.dealerCards[0]
-    if (!dealerUpcard) return
+    if (!dealerUpcard) return false
+
+    let anyActed = false
 
     for (let idx = 0; idx < aiSeats.value.length; idx++) {
       const seat = aiSeats.value[idx]
@@ -639,7 +648,9 @@ export const useGameStore = defineStore('blackjack', () => {
         continue
       }
 
+      anyActed = true
       aiSeats.value[idx] = { ...seat, isActive: true }
+      await delay(Math.floor(dealerDelayMs.value * 0.28))
 
       while (true) {
         const cur = aiSeats.value[idx]
@@ -657,7 +668,7 @@ export const useGameStore = defineStore('blackjack', () => {
 
         if (action === 'stand') {
           aiSeats.value[idx] = { ...cur, lastActionKey: 'ai.action.stand' }
-          await delay(Math.floor(dealerDelayMs.value * 0.55))
+          await delay(Math.floor(dealerDelayMs.value * 0.4))
           break
         }
 
@@ -684,7 +695,7 @@ export const useGameStore = defineStore('blackjack', () => {
           }
           soundManager.playCard()
           syncCountFromState(round.value)
-          await delay(Math.floor(dealerDelayMs.value * 0.75))
+          await delay(Math.floor(dealerDelayMs.value * 0.68))
           break
         }
 
@@ -695,21 +706,25 @@ export const useGameStore = defineStore('blackjack', () => {
         }
         soundManager.playCard()
         syncCountFromState(round.value)
-        await delay(Math.floor(dealerDelayMs.value * 0.75))
+        await delay(Math.floor(dealerDelayMs.value * 0.68))
       }
 
       aiSeats.value[idx] = { ...aiSeats.value[idx], isActive: false }
     }
+
+    return anyActed
   }
 
   async function runDealerTurn(): Promise<void> {
     if (round.value.phase !== 'dealer-turn' || isDealerAnimating.value) return
     isDealerAnimating.value = true
     try {
-      await delay(Math.floor(dealerDelayMs.value * 0.45))
-      await runAiTablemateTurns()
+      await delay(Math.floor(dealerDelayMs.value * 0.42))
+      const aiActed = await runAiTablemateTurns()
+      if (aiActed) {
+        await delay(Math.floor(dealerDelayMs.value * 0.48))
+      }
 
-      await delay(Math.floor(dealerDelayMs.value * 0.75))
       round.value = revealDealerHoleCard(round.value)
       syncCountFromState(round.value)
       soundManager.playFlip()
@@ -726,7 +741,7 @@ export const useGameStore = defineStore('blackjack', () => {
         soundManager.playCard()
       }
 
-      await delay(Math.floor(dealerDelayMs.value * 0.7))
+      await delay(Math.floor(dealerDelayMs.value * 0.65))
       const settled = settleRound(round.value)
       finalizeSettledRound(settled)
     } finally {
@@ -938,7 +953,7 @@ export const useGameStore = defineStore('blackjack', () => {
         for (let idx = 0; idx < aiSeats.value.length; idx++) {
           const cardsDrawn: typeof finalHand.cards = []
           for (let c = 0; c < 2; c++) {
-            await delay(Math.floor(dealStepMs.value * 0.8))
+            await delay(Math.floor(dealStepMs.value * 0.7))
             const drawRes = drawFromShoe(activeShoe, settings.value.deckCount, true)
             activeShoe = drawRes.shoe
             if (drawRes.reshuffled) {
@@ -972,7 +987,7 @@ export const useGameStore = defineStore('blackjack', () => {
 
       if (nextSynced.phase === 'round-over') {
         // Natural Blackjack reveal with brief suspense
-        await delay(dealStepMs.value * 2)
+        await delay(Math.floor(dealStepMs.value * 1.6))
         soundManager.playFlip()
         syncCountFromState(nextSynced)
         finalizeSettledRound(nextSynced)
@@ -1078,6 +1093,7 @@ export const useGameStore = defineStore('blackjack', () => {
     soundManager.ambienceEnabled = settings.value.ambienceEnabled
     applyTheme(settings.value.theme)
     applyLocale(settings.value.locale)
+    applyAnimationSpeed(settings.value.animationSpeed)
 
     if (!settings.value.soundEnabled || !settings.value.ambienceEnabled) {
       soundManager.stopAmbience()
@@ -1223,6 +1239,7 @@ export const useGameStore = defineStore('blackjack', () => {
     soundManager.stopAmbience()
     applyTheme(settings.value.theme)
     applyLocale(settings.value.locale)
+    applyAnimationSpeed(settings.value.animationSpeed)
     round.value = createInitialRoundState(fresh.bankroll, settings.value)
     resetAiSeats()
     resetCardCount()

@@ -101,7 +101,7 @@ const badge = computed(() => {
 
     <!-- Mini Cards Fan -->
     <div v-if="seat.cards.length > 0" class="mt-2.5 flex items-center justify-between gap-2">
-      <div class="flex items-center">
+      <TransitionGroup name="mini-card-deal" tag="div" class="flex items-center">
         <div
           v-for="(card, idx) in seat.cards"
           :key="card.id"
@@ -120,7 +120,7 @@ const badge = computed(() => {
             :class="isRedSuit(card.suit) ? 'text-[#c8233c]' : 'text-[#0e1217]'"
           />
         </div>
-      </div>
+      </TransitionGroup>
 
       <span
         v-if="handEval"
@@ -132,12 +132,15 @@ const badge = computed(() => {
 
     <!-- Outcome / Action Pill -->
     <div v-if="badge" class="mt-2 flex items-center justify-between">
-      <span
-        class="rounded-full px-2 py-0.5 text-[10px] font-bold tracking-wide"
-        :class="badge.classes"
-      >
-        {{ badge.text }}
-      </span>
+      <Transition name="fade" mode="out-in">
+        <span
+          :key="badge.text"
+          class="rounded-full px-2 py-0.5 text-[10px] font-bold tracking-wide"
+          :class="badge.classes"
+        >
+          {{ badge.text }}
+        </span>
+      </Transition>
       <span v-if="seat.isDoubled" class="text-[10px] font-semibold text-[#f0d28c]">2x</span>
     </div>
   </div>
