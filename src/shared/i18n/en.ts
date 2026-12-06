@@ -267,8 +267,6 @@ export const en: TranslationDict = {
   'settings.tablemates': 'AI Tablemates',
   'settings.tablematesDesc': '2 AI seats flanking you (exposed cards count toward Hi-Lo)',
   'settings.coachSection': 'Strategy & Counting Coach',
-  'settings.coachBasicOnlyNote':
-    'Active in Classic Lounge only; higher lounges are played unassisted.',
   'settings.coachEnabled': 'Strategy Coach',
   'settings.countingEnabled': 'Hi-Lo Card Counter',
   'settings.showMoveHints': 'Pre-Move Hint',

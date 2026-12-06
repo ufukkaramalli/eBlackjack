@@ -265,8 +265,6 @@ export const tr = {
   'settings.tablemates': 'Yapay Zekâ Masadaşları',
   'settings.tablematesDesc': 'Yan koltuklarda 2 AI oyuncu (açılan kartlar Hi-Lo sayımına dahildir)',
   'settings.coachSection': 'Strateji & Kart Sayma Koçu',
-  'settings.coachBasicOnlyNote':
-    'Yalnızca Classic Lounge masasında aktiftir; üst salonlarda yardımcısız oynanır.',
   'settings.coachEnabled': 'Strateji Koçu',
   'settings.countingEnabled': 'Hi-Lo Kart Sayacı',
   'settings.showMoveHints': 'Hamle Öncesi İpucu',

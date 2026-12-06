@@ -211,7 +211,7 @@ const advantageBadge = computed(() => {
     <!-- Live Advice / On-Demand Reason Card -->
     <Transition name="fade">
       <div
-        v-if="store.currentAdvice && (store.settings.showMoveHints || store.hintPeeked)"
+        v-if="store.currentAdvice && store.hintPeeked"
         id="coach-live-advice"
         class="pointer-events-auto w-full rounded-xl border border-emerald-400/35 bg-[#0a1310]/88 px-3 py-2 text-xs text-slate-100 shadow-lg backdrop-blur-md"
       >
@@ -225,7 +225,7 @@ const advantageBadge = computed(() => {
             <strong class="text-xs font-bold text-white">{{ store.currentAdvice.label }}</strong>
           </div>
           <button
-            v-if="store.hintPeeked && !store.settings.showMoveHints"
+            v-if="store.hintPeeked"
             type="button"
             class="flex h-5 w-5 items-center justify-center rounded text-white/55 transition hover:bg-white/10 hover:text-white cursor-pointer"
             :aria-label="t('coach.closeAdviceAria')"

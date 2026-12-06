@@ -120,7 +120,7 @@ describe('gameStore strategy coach and Hi-Lo card counting', () => {
     expect(store.coachFeedback?.streak).toBe(1)
     await vi.runAllTimersAsync()
 
-    // When coachEnabled is false, feedback toast is not emitted
+    // Classic Lounge fixed training mode emits feedback even if legacy coachEnabled setting was false
     store.coachFeedback = null
     store.updateSettings({ coachEnabled: false })
     store.round.shoe = [
@@ -136,15 +136,15 @@ describe('gameStore strategy coach and Hi-Lo card counting', () => {
     await p3
 
     store.stand()
+    expect(store.coachFeedback).not.toBeNull()
     await vi.runAllTimersAsync()
-    expect(store.coachFeedback).toBeNull()
   })
 
-  it('exposes activeHintAction only when both coachEnabled and showMoveHints are enabled', async () => {
+  it('exposes activeHintAction in Classic Lounge only while hintPeeked is active and clears after acting', async () => {
     vi.useFakeTimers()
     const store = useGameStore()
     await store.init()
-    store.updateSettings({ animationSpeed: 'fast', coachEnabled: true, showMoveHints: false, aiTablematesEnabled: false })
+    store.updateSettings({ animationSpeed: 'fast', aiTablematesEnabled: false })
 
     const filler = Array.from({ length: 100 }, (_, i) => makeCard(`f-${i}`, '7'))
     store.round.shoe = [
@@ -163,31 +163,14 @@ describe('gameStore strategy coach and Hi-Lo card counting', () => {
     expect(store.activeHintAction).toBeNull()
     expect(store.hintPeeked).toBe(false)
 
-    // Per-hand peek exposes the advice and resets after the player acts
+    // Per-hand peek exposes the advice + button highlight and resets after the player acts
     store.toggleHintPeek()
     expect(store.hintPeeked).toBe(true)
+    expect(store.activeHintAction).toBe('hit')
     store.hit()
     expect(store.hintPeeked).toBe(false)
-    await vi.runAllTimersAsync()
-
-    // Start a fresh turn to test showMoveHints toggle
-    store.round.shoe = [
-      makeCard('p7', '10'),
-      makeCard('d7', '10'),
-      makeCard('p8', '6'),
-      makeCard('d8', '7'),
-      ...filler
-    ]
-    store.setBet(100)
-    const p2 = store.deal()
-    await vi.runAllTimersAsync()
-    await p2
-
-    store.updateSettings({ showMoveHints: true })
-    expect(store.activeHintAction).toBe('hit')
-
-    store.updateSettings({ coachEnabled: false })
     expect(store.activeHintAction).toBeNull()
+    await vi.runAllTimersAsync()
   })
 
   it('builds chronological bankrollSeries from newest-first round history', async () => {
@@ -283,19 +266,18 @@ describe('gameStore strategy coach and Hi-Lo card counting', () => {
     })
   })
 
-  it('restricts Strategy Coach, hints, peek, and counting HUD strictly to Classic Lounge while preserving settings', async () => {
+  it('makes Classic Lounge a fixed training table and turns off all Coach features in higher lounges', async () => {
     vi.useFakeTimers()
     const store = useGameStore()
     await store.init()
     store.updateSettings({
       animationSpeed: 'fast',
-      coachEnabled: true,
-      showMoveHints: true,
-      cardCountingEnabled: true,
+      coachEnabled: false,
+      cardCountingEnabled: false,
       aiTablematesEnabled: false
     })
 
-    // Entry Classic Lounge supports Coach & Hi-Lo
+    // Entry Classic Lounge is a fixed training table regardless of legacy settings
     expect(store.isCoachSupported).toBe(true)
     expect(store.isCoachActive).toBe(true)
     expect(store.isCardCountingActive).toBe(true)
@@ -304,7 +286,6 @@ describe('gameStore strategy coach and Hi-Lo card counting', () => {
     store.round.bankroll = 5000
     store.selectLounge('monte-carlo')
     expect(store.settings.loungeId).toBe('monte-carlo')
-    expect(store.settings.coachEnabled).toBe(true)
     expect(store.isCoachSupported).toBe(false)
     expect(store.isCoachActive).toBe(false)
     expect(store.isCardCountingActive).toBe(false)
@@ -331,7 +312,7 @@ describe('gameStore strategy coach and Hi-Lo card counting', () => {
     expect(store.coachFeedback).toBeNull()
     await vi.runAllTimersAsync()
 
-    // Returning to Classic Lounge automatically restores Coach features
+    // Returning to Classic Lounge re-enables training mode
     store.selectLounge('lounge')
     expect(store.isCoachSupported).toBe(true)
     expect(store.isCoachActive).toBe(true)
