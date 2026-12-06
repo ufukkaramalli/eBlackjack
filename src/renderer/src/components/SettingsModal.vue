@@ -20,7 +20,8 @@ const DECK_OPTIONS: GameSettings['deckCount'][] = [1, 4, 6, 8]
 const themes = computed<{ id: TableTheme; name: string; swatch: string }[]>(() => [
   { id: 'emerald', name: t('settings.theme.emerald'), swatch: 'bg-[#165239]' },
   { id: 'burgundy', name: t('settings.theme.burgundy'), swatch: 'bg-[#5d1924]' },
-  { id: 'midnight', name: t('settings.theme.midnight'), swatch: 'bg-[#17314a]' }
+  { id: 'midnight', name: t('settings.theme.midnight'), swatch: 'bg-[#17314a]' },
+  { id: 'obsidian', name: t('settings.theme.obsidian'), swatch: 'bg-[#161a20]' }
 ])
 
 const BANKROLL_PRESETS = [500, 1000, 2500, 5000]
@@ -81,7 +82,7 @@ const BANKROLL_PRESETS = [500, 1000, 2500, 5000]
             <label class="mb-2 block text-xs font-semibold uppercase tracking-wider text-white/65">
               {{ t('settings.theme') }}
             </label>
-            <div class="grid grid-cols-3 gap-2.5">
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
               <button
                 v-for="themeOption in themes"
                 :key="themeOption.id"
@@ -198,6 +199,31 @@ const BANKROLL_PRESETS = [500, 1000, 2500, 5000]
                 {{ store.settings.soundEnabled ? t('settings.soundOn') : t('settings.soundOff') }}
               </button>
             </div>
+          </div>
+
+          <!-- Lounge Ambience Toggle -->
+          <div
+            class="flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 transition"
+            :class="{ 'opacity-45': !store.settings.soundEnabled }"
+          >
+            <div>
+              <div class="text-sm font-medium text-white">{{ t('settings.ambience') }}</div>
+              <div class="text-xs text-white/55">{{ t('settings.ambienceDesc') }}</div>
+            </div>
+            <button
+              id="btn-setting-ambience"
+              type="button"
+              :disabled="!store.settings.soundEnabled"
+              class="rounded-lg border px-3 py-1.5 text-xs font-semibold transition cursor-pointer disabled:cursor-not-allowed"
+              :class="
+                store.settings.ambienceEnabled && store.settings.soundEnabled
+                  ? 'border-emerald-400/40 bg-emerald-500/20 text-emerald-200'
+                  : 'border-white/10 bg-white/5 text-white/60'
+              "
+              @click="store.toggleAmbience()"
+            >
+              {{ store.settings.ambienceEnabled ? t('settings.soundOn') : t('settings.soundOff') }}
+            </button>
           </div>
 
           <!-- Strategy & Card Counting Coach -->

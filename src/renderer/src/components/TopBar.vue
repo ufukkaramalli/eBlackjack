@@ -8,6 +8,7 @@ import logoMark from '@renderer/assets/logo-mark.png'
 const emit = defineEmits<{
   openStats: []
   openSettings: []
+  openLounges: []
 }>()
 
 const store = useGameStore()
@@ -38,7 +39,7 @@ function selectLocale(next: Locale): void {
 const isBankrupt = computed(
   () =>
     (store.round.phase === 'betting' || store.round.phase === 'round-over') &&
-    store.round.bankroll < 5 &&
+    store.round.bankroll < store.activeLounge.minBet &&
     store.round.stagedBet === 0
 )
 
@@ -88,6 +89,19 @@ function toggleSound(): void {
           {{ store.round.shoe.length }}
         </span>
       </div>
+
+      <!-- VIP Lounge & Badges Pill -->
+      <button
+        id="btn-open-lounges"
+        type="button"
+        class="hidden md:flex items-center gap-2 rounded-lg border border-[#d9b466]/30 bg-black/25 px-3 py-1.5 text-xs font-medium text-[#f0d28c] transition hover:border-[#d9b466]/65 hover:bg-black/40 cursor-pointer"
+        @click="emit('openLounges')"
+      >
+        <span class="font-semibold">{{ t(store.activeLounge.nameKey) }}</span>
+        <span class="tabular-nums text-[10px] text-white/55">
+          ${{ store.activeLounge.minBet }}–${{ store.activeLounge.maxBet.toLocaleString('en-US') }}
+        </span>
+      </button>
     </div>
 
     <!-- Center/Right: Bankroll & Controls -->

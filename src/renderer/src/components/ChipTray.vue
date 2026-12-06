@@ -14,36 +14,66 @@ interface ChipDef {
   text: string
 }
 
-const CHIPS: ChipDef[] = [
-  {
-    value: 5,
-    label: '$5',
+const CHIP_STYLES: Record<number, Omit<ChipDef, 'value' | 'label'>> = {
+  5: {
     bg: 'bg-gradient-to-b from-[#c83232] to-[#8c1d1d]',
     ring: 'border-white/75',
     text: 'text-white'
   },
-  {
-    value: 25,
-    label: '$25',
+  25: {
     bg: 'bg-gradient-to-b from-[#1f8a5b] to-[#115738]',
     ring: 'border-[#f4e5c0]/80',
     text: 'text-white'
   },
-  {
-    value: 100,
-    label: '$100',
+  50: {
+    bg: 'bg-gradient-to-b from-[#2c6ba6] to-[#183d63]',
+    ring: 'border-white/75',
+    text: 'text-white'
+  },
+  100: {
     bg: 'bg-gradient-to-b from-[#2b303a] to-[#12151a]',
     ring: 'border-[#d9b466]/85',
     text: 'text-[#f3d796]'
   },
-  {
-    value: 500,
-    label: '$500',
+  250: {
+    bg: 'bg-gradient-to-b from-[#7a2334] to-[#47111c]',
+    ring: 'border-[#f3d796]/85',
+    text: 'text-[#f7e7ba]'
+  },
+  500: {
     bg: 'bg-gradient-to-b from-[#d9b466] to-[#9b762e]',
     ring: 'border-[#fff7df]/85',
     text: 'text-[#1c1406]'
+  },
+  1000: {
+    bg: 'bg-gradient-to-b from-[#cfd7e2] to-[#7c8798]',
+    ring: 'border-[#ffffff]/90',
+    text: 'text-[#0e1217]'
+  },
+  2500: {
+    bg: 'bg-gradient-to-b from-[#1e222b] to-[#090b0f]',
+    ring: 'border-[#f5dea4]/90',
+    text: 'text-[#f5dea4]'
   }
-]
+}
+
+function formatChipLabel(value: number): string {
+  if (value >= 1000) {
+    return `$${value / 1000}K`
+  }
+  return `$${value}`
+}
+
+const activeChips = computed<ChipDef[]>(() =>
+  store.loungeChips.map((value) => {
+    const style = CHIP_STYLES[value] ?? CHIP_STYLES[100]
+    return {
+      value,
+      label: formatChipLabel(value),
+      ...style
+    }
+  })
+)
 
 const isRoundOver = computed(() => store.round.phase === 'round-over')
 
@@ -71,12 +101,20 @@ const dealLabel = computed(() => {
   <div class="flex flex-nowrap items-center justify-between gap-4 w-full max-w-5xl mx-auto">
     <!-- Left: Bet readout & quick modifiers -->
     <div class="flex items-center gap-2.5 shrink-0">
-      <div class="rounded-xl border border-white/10 bg-black/30 px-3.5 py-1.5 text-left min-w-[104px]">
-        <div class="text-[10px] uppercase tracking-[0.14em] text-white/50">
-          {{ isRoundOver ? t('bet.lastBet') : t('bet.currentBet') }}
+      <div class="rounded-xl border border-white/10 bg-black/30 px-3.5 py-1.5 text-left min-w-[112px]">
+        <div class="flex items-center justify-between gap-2 text-[10px] uppercase tracking-[0.14em] text-white/50">
+          <span>{{ isRoundOver ? t('bet.lastBet') : t('bet.currentBet') }}</span>
         </div>
         <div class="tabular-nums text-base font-bold text-[#f0d28c] leading-tight">
           ${{ displayBet.toLocaleString('en-US') }}
+        </div>
+        <div class="tabular-nums text-[9px] text-white/40 leading-tight">
+          {{
+            t('bet.tableLimits', {
+              min: store.activeLounge.minBet.toLocaleString('en-US'),
+              max: store.activeLounge.maxBet.toLocaleString('en-US')
+            })
+          }}
         </div>
       </div>
 
@@ -85,7 +123,7 @@ const dealLabel = computed(() => {
           id="btn-clear-bet"
           type="button"
           class="rounded-lg border border-white/12 bg-white/[0.04] px-2.5 py-1.5 text-xs font-medium text-white/80 transition hover:bg-white/[0.1] disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
-          :disabled="!isRoundOver && store.round.stagedBet === 0"
+          :disabled="!isRoundOver && store.round.stagedBet === 0 && store.totalStagedSideBets === 0"
           @click="store.clearStagedBet()"
         >
           {{ t('bet.clear') }}
@@ -127,7 +165,7 @@ const dealLabel = computed(() => {
     <!-- Center: Tactile Casino Chips -->
     <div class="flex items-center gap-2.5 sm:gap-3 shrink-0">
       <button
-        v-for="chip in CHIPS"
+        v-for="chip in activeChips"
         :key="chip.value"
         :id="`btn-chip-${chip.value}`"
         type="button"
