@@ -13,6 +13,7 @@ import CoachHud from '@renderer/components/CoachHud.vue'
 import StatsModal from '@renderer/components/StatsModal.vue'
 import SettingsModal from '@renderer/components/SettingsModal.vue'
 import LoungeModal from '@renderer/components/LoungeModal.vue'
+import AiSeatCard from '@renderer/components/AiSeatCard.vue'
 import logoMark from '@renderer/assets/logo-mark.png'
 
 const store = useGameStore()
@@ -487,6 +488,20 @@ onUnmounted(() => {
           </span>
         </div>
       </section>
+
+      <!-- AI Tablemate Seats flanking bottom corners on wide screens -->
+      <template v-if="store.settings.aiTablematesEnabled && store.round.playerHands.length < 3">
+        <AiSeatCard
+          v-if="store.aiSeats[0]"
+          :seat="store.aiSeats[0]"
+          class="pointer-events-none absolute left-5 bottom-4 z-10 hidden lg:block"
+        />
+        <AiSeatCard
+          v-if="store.aiSeats[1]"
+          :seat="store.aiSeats[1]"
+          class="pointer-events-none absolute right-5 bottom-4 z-10 hidden lg:block"
+        />
+      </template>
 
       <!-- Lounge / Badge Unlock Toast -->
       <Transition name="fade">

@@ -146,6 +146,30 @@ function toggleSound(): void {
         <span>{{ t('topbar.coach') }}</span>
       </button>
 
+      <!-- AI Tablemates Quick Toggle -->
+      <button
+        id="btn-toggle-ai-seats"
+        type="button"
+        class="hidden md:flex h-9 items-center gap-1.5 rounded-xl border px-3 text-xs font-medium transition cursor-pointer"
+        :class="
+          store.settings.aiTablematesEnabled
+            ? 'border-[#d9b466]/45 bg-[#d9b466]/14 text-[#f5dea4] hover:bg-[#d9b466]/22'
+            : 'border-white/10 bg-white/[0.04] text-white/65 hover:border-white/25 hover:text-white'
+        "
+        :title="
+          store.settings.aiTablematesEnabled
+            ? t('topbar.tablematesDisableTitle')
+            : t('topbar.tablematesEnableTitle')
+        "
+        @click="store.toggleAiTablemates()"
+      >
+        <span
+          class="inline-block h-1.5 w-1.5 rounded-full"
+          :class="store.settings.aiTablematesEnabled ? 'bg-[#d9b466]' : 'bg-white/35'"
+        />
+        <span>{{ t('topbar.tablemates') }}</span>
+      </button>
+
       <!-- Compact Language Switcher -->
       <div ref="localeMenuRef" class="relative">
         <button
