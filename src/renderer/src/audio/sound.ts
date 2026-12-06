@@ -522,6 +522,55 @@ class SoundManager {
     }
   }
 
+  /**
+   * Casino table double-knock ("knock-knock") when standing on a hand.
+   */
+  public playTableKnock(): void {
+    const ctx = this.ensureGraph()
+    if (!ctx || !this.noiseBuffer) return
+
+    const now = ctx.currentTime
+    ;[0, 0.115].forEach((offset, idx) => {
+      const at = now + offset
+      const amp = idx === 0 ? 1 : 0.88
+
+      // Warm woody low-mid table resonance thump
+      const osc = ctx.createOscillator()
+      osc.type = 'sine'
+      osc.frequency.setValueAtTime(158, at)
+      osc.frequency.exponentialRampToValueAtTime(66, at + 0.055)
+
+      const thumpGain = ctx.createGain()
+      thumpGain.gain.setValueAtTime(0.0001, at)
+      thumpGain.gain.linearRampToValueAtTime(0.16 * amp, at + 0.003)
+      thumpGain.gain.exponentialRampToValueAtTime(0.0001, at + 0.075)
+
+      osc.connect(thumpGain)
+      this.route(thumpGain, 0.22)
+      osc.start(at)
+      osc.stop(at + 0.085)
+
+      // Subtle felt-covered wood knuckle tap transient
+      const tapSrc = ctx.createBufferSource()
+      tapSrc.buffer = this.noiseBuffer
+
+      const tapBp = ctx.createBiquadFilter()
+      tapBp.type = 'bandpass'
+      tapBp.frequency.setValueAtTime(idx === 0 ? 740 : 810, at)
+      tapBp.Q.setValueAtTime(3.2, at)
+
+      const tapGain = ctx.createGain()
+      tapGain.gain.setValueAtTime(0.0001, at)
+      tapGain.gain.linearRampToValueAtTime(0.085 * amp, at + 0.002)
+      tapGain.gain.exponentialRampToValueAtTime(0.0001, at + 0.032)
+
+      tapSrc.connect(tapBp)
+      tapBp.connect(tapGain)
+      this.route(tapGain, 0.18)
+      tapSrc.start(at, Math.random() * 0.2, 0.04)
+    })
+  }
+
   public stopAmbience(): void {
     if (!this.ambienceGain || !this.ctx) return
     const now = this.ctx.currentTime
