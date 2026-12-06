@@ -2,78 +2,13 @@
 import { computed } from 'vue'
 import { useGameStore } from '@renderer/stores/gameStore'
 import { useI18n } from '@renderer/composables/useI18n'
+import { formatChipLabel } from '@shared/engine/chips'
+import CasinoChip from './CasinoChip.vue'
 
 const store = useGameStore()
 const { t } = useI18n()
 
-interface ChipDef {
-  value: number
-  label: string
-  bg: string
-  ring: string
-  text: string
-}
-
-const CHIP_STYLES: Record<number, Omit<ChipDef, 'value' | 'label'>> = {
-  5: {
-    bg: 'bg-gradient-to-b from-[#c83232] to-[#8c1d1d]',
-    ring: 'border-white/75',
-    text: 'text-white'
-  },
-  25: {
-    bg: 'bg-gradient-to-b from-[#1f8a5b] to-[#115738]',
-    ring: 'border-[#f4e5c0]/80',
-    text: 'text-white'
-  },
-  50: {
-    bg: 'bg-gradient-to-b from-[#2c6ba6] to-[#183d63]',
-    ring: 'border-white/75',
-    text: 'text-white'
-  },
-  100: {
-    bg: 'bg-gradient-to-b from-[#2b303a] to-[#12151a]',
-    ring: 'border-[#d9b466]/85',
-    text: 'text-[#f3d796]'
-  },
-  250: {
-    bg: 'bg-gradient-to-b from-[#7a2334] to-[#47111c]',
-    ring: 'border-[#f3d796]/85',
-    text: 'text-[#f7e7ba]'
-  },
-  500: {
-    bg: 'bg-gradient-to-b from-[#d9b466] to-[#9b762e]',
-    ring: 'border-[#fff7df]/85',
-    text: 'text-[#1c1406]'
-  },
-  1000: {
-    bg: 'bg-gradient-to-b from-[#cfd7e2] to-[#7c8798]',
-    ring: 'border-[#ffffff]/90',
-    text: 'text-[#0e1217]'
-  },
-  2500: {
-    bg: 'bg-gradient-to-b from-[#1e222b] to-[#090b0f]',
-    ring: 'border-[#f5dea4]/90',
-    text: 'text-[#f5dea4]'
-  }
-}
-
-function formatChipLabel(value: number): string {
-  if (value >= 1000) {
-    return `$${value / 1000}K`
-  }
-  return `$${value}`
-}
-
-const activeChips = computed<ChipDef[]>(() =>
-  store.loungeChips.map((value) => {
-    const style = CHIP_STYLES[value] ?? CHIP_STYLES[100]
-    return {
-      value,
-      label: formatChipLabel(value),
-      ...style
-    }
-  })
-)
+const activeChips = computed<readonly number[]>(() => store.loungeChips)
 
 const isRoundOver = computed(() => store.round.phase === 'round-over')
 
@@ -162,23 +97,25 @@ const dealLabel = computed(() => {
       </div>
     </div>
 
-    <!-- Center: Tactile Casino Chips -->
+    <!-- Center: Tactile Stitch-Crafted Casino Chips -->
     <div class="flex items-center gap-2.5 sm:gap-3 shrink-0">
       <button
-        v-for="chip in activeChips"
-        :key="chip.value"
-        :id="`btn-chip-${chip.value}`"
+        v-for="chipValue in activeChips"
+        :key="chipValue"
+        :id="`btn-chip-${chipValue}`"
         type="button"
-        class="casino-chip flex h-13 w-13 items-center justify-center border-[3px] border-dashed cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
-        :class="[chip.bg, chip.ring, chip.text]"
-        :disabled="!canAddChip(chip.value)"
-        @click="store.addChip(chip.value)"
+        class="casino-chip flex items-center justify-center p-0 border-0 bg-transparent cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
+        :title="formatChipLabel(chipValue)"
+        :aria-label="formatChipLabel(chipValue)"
+        :disabled="!canAddChip(chipValue)"
+        @click="store.addChip(chipValue)"
       >
-        <span
-          class="flex h-9 w-9 items-center justify-center rounded-full border border-white/25 bg-black/15 tabular-nums text-xs font-bold"
-        >
-          {{ chip.label }}
-        </span>
+        <CasinoChip
+          :value="chipValue"
+          :theme="store.settings.theme"
+          :size="56"
+          interactive
+        />
       </button>
     </div>
 
