@@ -50,7 +50,7 @@ describe('gameStore VIP lounges, side bets, and badges progression', () => {
     vi.useFakeTimers()
     const store = useGameStore()
     await store.init()
-    store.updateSettings({ animationSpeed: 'fast' })
+    store.updateSettings({ animationSpeed: 'fast', aiTablematesEnabled: false })
 
     // Rig Perfect Pair (K♠ + K♠) + Suited Trips 21+3 (dealer K♠) => 25:1 + 100:1!
     const filler = Array.from({ length: 100 }, (_, i) => card(`f-${i}`, '7', 'clubs'))
