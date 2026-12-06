@@ -236,33 +236,52 @@ class SoundManager {
   }
 
   /**
-   * Soft acoustic riffle cascade when the shoe reshuffles.
+   * Unhurried, realistic two-wave casino riffle + square-up when the shoe reshuffles.
    */
   public playShuffle(): void {
     const ctx = this.ensureGraph()
     if (!ctx || !this.noiseBuffer) return
 
-    const count = 8
-    for (let i = 0; i < count; i++) {
-      const at = ctx.currentTime + i * 0.032 + Math.random() * 0.006
-      const src = ctx.createBufferSource()
-      src.buffer = this.noiseBuffer
+    const waves = [0, 0.42]
+    for (const waveOffset of waves) {
+      const leafCount = 9
+      for (let i = 0; i < leafCount; i++) {
+        const at = ctx.currentTime + waveOffset + i * 0.044 + Math.random() * 0.008
+        const src = ctx.createBufferSource()
+        src.buffer = this.noiseBuffer
 
-      const bp = ctx.createBiquadFilter()
-      bp.type = 'bandpass'
-      bp.frequency.setValueAtTime(1500 + i * 110, at)
-      bp.Q.setValueAtTime(2.2, at)
+        const bp = ctx.createBiquadFilter()
+        bp.type = 'bandpass'
+        bp.frequency.setValueAtTime(980 + i * 75, at)
+        bp.Q.setValueAtTime(1.8, at)
 
-      const gain = ctx.createGain()
-      gain.gain.setValueAtTime(0.0001, at)
-      gain.gain.linearRampToValueAtTime(0.055, at + 0.004)
-      gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.026)
+        const gain = ctx.createGain()
+        gain.gain.setValueAtTime(0.0001, at)
+        gain.gain.linearRampToValueAtTime(0.078, at + 0.006)
+        gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.042)
 
-      src.connect(bp)
-      bp.connect(gain)
-      this.route(gain, 0.16)
-      src.start(at, Math.random() * 0.3, 0.035)
+        src.connect(bp)
+        bp.connect(gain)
+        this.route(gain, 0.2)
+        src.start(at, Math.random() * 0.25, 0.055)
+      }
     }
+
+    // Soft square-up tap at the end of the riffle
+    const tapAt = ctx.currentTime + 0.88
+    const tapSrc = ctx.createBufferSource()
+    tapSrc.buffer = this.noiseBuffer
+    const tapLp = ctx.createBiquadFilter()
+    tapLp.type = 'lowpass'
+    tapLp.frequency.setValueAtTime(620, tapAt)
+    const tapGain = ctx.createGain()
+    tapGain.gain.setValueAtTime(0.0001, tapAt)
+    tapGain.gain.linearRampToValueAtTime(0.09, tapAt + 0.005)
+    tapGain.gain.exponentialRampToValueAtTime(0.0001, tapAt + 0.065)
+    tapSrc.connect(tapLp)
+    tapLp.connect(tapGain)
+    this.route(tapGain, 0.24)
+    tapSrc.start(tapAt, 0.05, 0.075)
   }
 
   /**
@@ -523,51 +542,86 @@ class SoundManager {
   }
 
   /**
-   * Casino table double-knock ("knock-knock") when standing on a hand.
+   * Deep, resonant casino table double-knock ("knock-knock") when standing on a hand.
    */
   public playTableKnock(): void {
     const ctx = this.ensureGraph()
     if (!ctx || !this.noiseBuffer) return
 
     const now = ctx.currentTime
-    ;[0, 0.115].forEach((offset, idx) => {
+    ;[0, 0.155].forEach((offset, idx) => {
       const at = now + offset
-      const amp = idx === 0 ? 1 : 0.88
+      const amp = idx === 0 ? 1 : 0.92
 
-      // Warm woody low-mid table resonance thump
-      const osc = ctx.createOscillator()
-      osc.type = 'sine'
-      osc.frequency.setValueAtTime(158, at)
-      osc.frequency.exponentialRampToValueAtTime(66, at + 0.055)
+      // Deep mahogany body resonance
+      const bodyOsc = ctx.createOscillator()
+      bodyOsc.type = 'sine'
+      bodyOsc.frequency.setValueAtTime(idx === 0 ? 145 : 138, at)
+      bodyOsc.frequency.exponentialRampToValueAtTime(50, at + 0.085)
 
-      const thumpGain = ctx.createGain()
-      thumpGain.gain.setValueAtTime(0.0001, at)
-      thumpGain.gain.linearRampToValueAtTime(0.16 * amp, at + 0.003)
-      thumpGain.gain.exponentialRampToValueAtTime(0.0001, at + 0.075)
+      const bodyGain = ctx.createGain()
+      bodyGain.gain.setValueAtTime(0.0001, at)
+      bodyGain.gain.linearRampToValueAtTime(0.36 * amp, at + 0.003)
+      bodyGain.gain.exponentialRampToValueAtTime(0.0001, at + 0.115)
 
-      osc.connect(thumpGain)
-      this.route(thumpGain, 0.22)
-      osc.start(at)
-      osc.stop(at + 0.085)
+      bodyOsc.connect(bodyGain)
+      this.route(bodyGain, 0.28)
+      bodyOsc.start(at)
+      bodyOsc.stop(at + 0.125)
 
-      // Subtle felt-covered wood knuckle tap transient
-      const tapSrc = ctx.createBufferSource()
-      tapSrc.buffer = this.noiseBuffer
+      // Low sub-thump reinforcement for fuller "tok" weight on laptop speakers
+      const subOsc = ctx.createOscillator()
+      subOsc.type = 'triangle'
+      subOsc.frequency.setValueAtTime(82, at)
+      subOsc.frequency.exponentialRampToValueAtTime(42, at + 0.075)
 
-      const tapBp = ctx.createBiquadFilter()
-      tapBp.type = 'bandpass'
-      tapBp.frequency.setValueAtTime(idx === 0 ? 740 : 810, at)
-      tapBp.Q.setValueAtTime(3.2, at)
+      const subGain = ctx.createGain()
+      subGain.gain.setValueAtTime(0.0001, at)
+      subGain.gain.linearRampToValueAtTime(0.22 * amp, at + 0.004)
+      subGain.gain.exponentialRampToValueAtTime(0.0001, at + 0.095)
 
-      const tapGain = ctx.createGain()
-      tapGain.gain.setValueAtTime(0.0001, at)
-      tapGain.gain.linearRampToValueAtTime(0.085 * amp, at + 0.002)
-      tapGain.gain.exponentialRampToValueAtTime(0.0001, at + 0.032)
+      subOsc.connect(subGain)
+      this.route(subGain, 0.2)
+      subOsc.start(at)
+      subOsc.stop(at + 0.105)
 
-      tapSrc.connect(tapBp)
-      tapBp.connect(tapGain)
-      this.route(tapGain, 0.18)
-      tapSrc.start(at, Math.random() * 0.2, 0.04)
+      // Warm woody knock formant
+      const woodSrc = ctx.createBufferSource()
+      woodSrc.buffer = this.noiseBuffer
+
+      const woodBp = ctx.createBiquadFilter()
+      woodBp.type = 'bandpass'
+      woodBp.frequency.setValueAtTime(idx === 0 ? 340 : 385, at)
+      woodBp.Q.setValueAtTime(2.3, at)
+
+      const woodGain = ctx.createGain()
+      woodGain.gain.setValueAtTime(0.0001, at)
+      woodGain.gain.linearRampToValueAtTime(0.24 * amp, at + 0.003)
+      woodGain.gain.exponentialRampToValueAtTime(0.0001, at + 0.048)
+
+      woodSrc.connect(woodBp)
+      woodBp.connect(woodGain)
+      this.route(woodGain, 0.22)
+      woodSrc.start(at, Math.random() * 0.2, 0.055)
+
+      // Crisp short knuckle skin-on-felt click
+      const clickSrc = ctx.createBufferSource()
+      clickSrc.buffer = this.noiseBuffer
+
+      const clickBp = ctx.createBiquadFilter()
+      clickBp.type = 'bandpass'
+      clickBp.frequency.setValueAtTime(1050, at)
+      clickBp.Q.setValueAtTime(2.6, at)
+
+      const clickGain = ctx.createGain()
+      clickGain.gain.setValueAtTime(0.0001, at)
+      clickGain.gain.linearRampToValueAtTime(0.08 * amp, at + 0.0015)
+      clickGain.gain.exponentialRampToValueAtTime(0.0001, at + 0.015)
+
+      clickSrc.connect(clickBp)
+      clickBp.connect(clickGain)
+      this.route(clickGain, 0.14)
+      clickSrc.start(at, Math.random() * 0.2, 0.025)
     })
   }
 
