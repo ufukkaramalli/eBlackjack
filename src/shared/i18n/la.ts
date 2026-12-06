@@ -10,6 +10,9 @@ export const la: TranslationDict = {
   'topbar.coachDisableTitle': 'Magistrum consilii claude',
   'topbar.coachEnableTitle': 'Magistrum consilii excita',
   'topbar.coachToggleAria': 'Magistrum consilii et numerandi muta',
+  'topbar.tablemates': 'Sodales',
+  'topbar.tablematesEnableTitle': 'Sodales AI excita',
+  'topbar.tablematesDisableTitle': 'Sodales AI claude',
   'topbar.languageAria': 'Linguam elige',
   'topbar.mute': 'Sonum sile',
   'topbar.unmute': 'Sonum aperi',
@@ -260,6 +263,8 @@ export const la: TranslationDict = {
   'settings.soundOff': 'Clausi',
   'settings.ambience': 'Aura Triclinii',
   'settings.ambienceDesc': 'Lenis sonus ambientis aulae lusoriae',
+  'settings.tablemates': 'Sodales Mensae (AI)',
+  'settings.tablematesDesc': 'Duo lusores AI ad latus (chartae apertae ad Hi-Lo numerantur)',
   'settings.coachSection': 'Magister Artis et Numerandi',
   'settings.coachEnabled': 'Magister Artis',
   'settings.countingEnabled': 'Numeratio Hi-Lo',
@@ -392,5 +397,16 @@ export const la: TranslationDict = {
   'badge.high-roller-unlock.title': 'Sodalis High Roller',
   'badge.high-roller-unlock.desc': 'Aulam High Roller aperi.',
   'badge.vip-privet-unlock.title': 'Electus Conclavis',
-  'badge.vip-privet-unlock.desc': 'Conclave Privatum VIP aperi.'
+  'badge.vip-privet-unlock.desc': 'Conclave Privatum VIP aperi.',
+
+  // AI Tablemates
+  'ai.style.conservative': 'Cautus',
+  'ai.style.balanced': 'Aequus',
+  'ai.style.aggressive': 'Audax',
+  'ai.action.hit': 'Traxit',
+  'ai.action.stand': 'Stetit',
+  'ai.action.double': 'Duplavit',
+  'ai.action.bust': 'Excessit',
+  'ai.action.blackjack': 'Blackjack!',
+  'ai.action.waiting': 'Exspectat'
 }

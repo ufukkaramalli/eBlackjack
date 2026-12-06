@@ -10,6 +10,9 @@ export const en: TranslationDict = {
   'topbar.coachDisableTitle': 'Disable Strategy Coach',
   'topbar.coachEnableTitle': 'Enable Strategy Coach',
   'topbar.coachToggleAria': 'Toggle Strategy and Counting Coach',
+  'topbar.tablemates': 'Tablemates',
+  'topbar.tablematesEnableTitle': 'Enable AI Tablemates',
+  'topbar.tablematesDisableTitle': 'Disable AI Tablemates',
   'topbar.languageAria': 'Select language',
   'topbar.mute': 'Mute Sound',
   'topbar.unmute': 'Unmute Sound',
@@ -259,6 +262,8 @@ export const en: TranslationDict = {
   'settings.soundOff': 'Off',
   'settings.ambience': 'Lounge Ambience',
   'settings.ambienceDesc': 'Subtle casino lounge background atmosphere',
+  'settings.tablemates': 'AI Tablemates',
+  'settings.tablematesDesc': '2 AI seats flanking you (exposed cards count toward Hi-Lo)',
   'settings.coachSection': 'Strategy & Counting Coach',
   'settings.coachEnabled': 'Strategy Coach',
   'settings.countingEnabled': 'Hi-Lo Card Counter',
@@ -391,5 +396,16 @@ export const en: TranslationDict = {
   'badge.high-roller-unlock.title': 'High Roller Club',
   'badge.high-roller-unlock.desc': 'Unlock the High Roller lounge.',
   'badge.vip-privet-unlock.title': 'Private Room Elite',
-  'badge.vip-privet-unlock.desc': 'Unlock the VIP Private Room.'
+  'badge.vip-privet-unlock.desc': 'Unlock the VIP Private Room.',
+
+  // AI Tablemates
+  'ai.style.conservative': 'Cautious',
+  'ai.style.balanced': 'Balanced',
+  'ai.style.aggressive': 'Aggressive',
+  'ai.action.hit': 'Hit',
+  'ai.action.stand': 'Stood',
+  'ai.action.double': 'Doubled',
+  'ai.action.bust': 'Busted',
+  'ai.action.blackjack': 'Blackjack!',
+  'ai.action.waiting': 'Waiting turn'
 }
