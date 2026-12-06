@@ -297,4 +297,49 @@ describe('Basic Strategy advisor', () => {
       getInsuranceAdvice({ cardCountingEnabled: true, trueCount: 3 }).action
     ).toBe('take-insurance')
   })
+
+  it('includes handLabel, dealerLabel, and concrete table-card reasoning across hard, soft, pair, and insurance advice', () => {
+    const hard16 = getBasicStrategyAdvice({
+      playerCards: [card('10'), card('6')],
+      dealerUpcard: card('2'),
+      canDouble: true,
+      canSplit: false,
+      dealerHitsSoft17: false,
+      deckCount: 6
+    })
+    expect(hard16.handLabel).toBe('10,6 (16)')
+    expect(hard16.dealerLabel).toBe('2')
+    expect(hard16.reason).toContain('2')
+    expect(hard16.reason).toContain('16')
+
+    const soft18 = getBasicStrategyAdvice({
+      playerCards: [card('A'), card('7')],
+      dealerUpcard: card('4'),
+      canDouble: true,
+      canSplit: false,
+      dealerHitsSoft17: false,
+      deckCount: 6
+    })
+    expect(soft18.handLabel).toBe('A,7 (Soft 18)')
+    expect(soft18.dealerLabel).toBe('4')
+    expect(soft18.reason).toContain('4')
+    expect(soft18.reason).toContain('Soft 18')
+
+    const pair8 = getBasicStrategyAdvice({
+      playerCards: [card('8'), card('8', 'hearts')],
+      dealerUpcard: card('A'),
+      canDouble: true,
+      canSplit: true,
+      dealerHitsSoft17: false,
+      deckCount: 6
+    })
+    expect(pair8.handLabel).toBe('8,8 çifti')
+    expect(pair8.dealerLabel).toBe('As')
+    expect(pair8.reason).toContain('8,8')
+
+    const ins = getInsuranceAdvice({ cardCountingEnabled: false, trueCount: 0 })
+    expect(ins.handLabel).toBe('Sigorta')
+    expect(ins.dealerLabel).toBe('As')
+    expect(ins.reason).toContain('As')
+  })
 })

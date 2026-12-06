@@ -34,7 +34,6 @@ import {
   startDeal
 } from '@shared/engine/blackjack'
 import { createShoe } from '@shared/engine/deck'
-import { evaluateHand } from '@shared/engine/hand'
 import { computeHiLoSnapshot, updateRunningCountFromVisibleCards } from '@shared/engine/counting'
 import {
   getBasicStrategyAdvice,
@@ -82,6 +81,7 @@ export const useGameStore = defineStore('blackjack', () => {
   const runningCount = ref(0)
   const countedCardIds = new Set<string>()
   const coachFeedback = ref<CoachFeedback | null>(null)
+  const hintPeeked = ref(false)
   let coachFeedbackTimer: ReturnType<typeof setTimeout> | null = null
   let coachFeedbackUid = 0
 
@@ -231,33 +231,12 @@ export const useGameStore = defineStore('blackjack', () => {
       coachFeedbackTimer = null
     }
     coachFeedback.value = null
-  }
-
-  function describeActiveHand(state: RoundState): { handSummary: string; dealerLabel: string } {
-    if (state.phase === 'insurance') {
-      return { handSummary: 'Sigorta', dealerLabel: 'As' }
-    }
-    const hand = state.playerHands[state.activeHandIndex]
-    const dealerUp = state.dealerCards.find((c) => c.faceUp)
-    const dealerLabel = dealerUp?.rank === 'A' ? 'As' : (dealerUp?.rank ?? '')
-    if (!hand) return { handSummary: '', dealerLabel }
-
-    if (allowSplit.value && hand.cards.length === 2) {
-      return {
-        handSummary: `${hand.cards[0].rank},${hand.cards[1].rank}`,
-        dealerLabel
-      }
-    }
-
-    const ev = evaluateHand(hand.cards, { countHidden: true })
-    return {
-      handSummary: ev.isSoft ? `Soft ${ev.total}` : String(ev.total),
-      dealerLabel
-    }
+    hintPeeked.value = false
   }
 
   function evaluatePlayerDecision(chosen: StrategyAction): void {
     const advice = currentAdvice.value
+    hintPeeked.value = false
     if (!advice) return
 
     const isCorrect = chosen === advice.action
@@ -281,15 +260,14 @@ export const useGameStore = defineStore('blackjack', () => {
 
     if (!settings.value.coachEnabled) return
 
-    const { handSummary, dealerLabel } = describeActiveHand(round.value)
     coachFeedbackUid += 1
     coachFeedback.value = {
       id: coachFeedbackUid,
       isCorrect,
       chosenLabel: getStrategyActionLabel(chosen),
       recommendedLabel: advice.label,
-      handSummary,
-      dealerLabel,
+      handSummary: advice.handLabel,
+      dealerLabel: advice.dealerLabel,
       reason: advice.reason,
       streak: nextStreak
     }
@@ -298,7 +276,7 @@ export const useGameStore = defineStore('blackjack', () => {
     coachFeedbackTimer = setTimeout(() => {
       coachFeedback.value = null
       coachFeedbackTimer = null
-    }, 3600)
+    }, 5000)
   }
 
   function triggerShuffleNotice(): void {
@@ -809,6 +787,10 @@ export const useGameStore = defineStore('blackjack', () => {
     updateSettings({ hideCountValues: !settings.value.hideCountValues })
   }
 
+  function toggleHintPeek(): void {
+    hintPeeked.value = !hintPeeked.value
+  }
+
   function refillBankroll(): void {
     if (isDealerAnimating.value) return
     const target = settings.value.startingBankroll
@@ -886,6 +868,7 @@ export const useGameStore = defineStore('blackjack', () => {
     winRate,
     runningCount,
     coachFeedback,
+    hintPeeked,
     hiLo,
     currentAdvice,
     activeHintAction,
@@ -894,6 +877,7 @@ export const useGameStore = defineStore('blackjack', () => {
     init,
     toggleCoach,
     toggleHideCountValues,
+    toggleHintPeek,
     addChip,
     clearStagedBet,
     setBet,
