@@ -1,3 +1,23 @@
+## [1.6.0](https://github.com/ufukkaramalli/eBlackjack/compare/v1.5.0...v1.6.0) (2026-12-06)
+
+### Yeni Özellikler
+
+* **lounges:** add side bet spots, lounge & badges modal, obsidian theme, and ambience ([a8151d3](https://github.com/ufukkaramalli/eBlackjack/commit/a8151d31790a72f2f566c4683f81f52e5c57aa6a))
+* **lounges:** add VIP lounges, side bets, and badges engine with i18n ([bc9a74c](https://github.com/ufukkaramalli/eBlackjack/commit/bc9a74cec3fe894d39f901a3c944628ac5b855ed))
+* **lounges:** integrate side bets, lounge progression, badges, and ambient audio in store ([7b8321e](https://github.com/ufukkaramalli/eBlackjack/commit/7b8321eb8e2bf7498d4511666affe77d732e0070))
+* **tablemates:** add AI tablemate profiles, decision engine, and i18n ([4cfbf8f](https://github.com/ufukkaramalli/eBlackjack/commit/4cfbf8f084bb6ac216e5372149eb6d497aeaac16))
+* **tablemates:** drive AI seat turns and Hi-Lo counting in gameStore ([8424f7b](https://github.com/ufukkaramalli/eBlackjack/commit/8424f7b5c28e8a7fb04884c3d0da28fa968a8d46))
+* **tablemates:** render AI tablemate seats on felt with quick toggle ([e2eb668](https://github.com/ufukkaramalli/eBlackjack/commit/e2eb66830943a2d5a266f54aa1ccdefd0116e54a))
+* **ux:** add table knock sound on stand and full-screen lounge lobby with leave-table flow ([802836c](https://github.com/ufukkaramalli/eBlackjack/commit/802836c57df8bf82958ccbebdd1658b06f32df34))
+
+### Hata Düzeltmeleri
+
+* **chips:** support all lounge denominations and redesign chips with Stitch ([362dcac](https://github.com/ufukkaramalli/eBlackjack/commit/362dcac73a2807087d7611ae63997c0f73c0df93))
+
+### Kod İyileştirmeleri
+
+* **ui:** declutter table top bar to play-only controls ([5beb55b](https://github.com/ufukkaramalli/eBlackjack/commit/5beb55bb5f12d3a879688fdf83c9d62a5962d7e5))
+
 ## [1.5.0](https://github.com/ufukkaramalli/eBlackjack/compare/v1.4.0...v1.5.0) (2026-12-06)
 
 ### Yeni Özellikler
