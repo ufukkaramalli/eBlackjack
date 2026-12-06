@@ -5,10 +5,13 @@ import {
   DEFAULT_SETTINGS,
   DEFAULT_STATS,
   DEFAULT_STRATEGY_STATS,
+  type BadgeId,
   type GameSettings,
   type GameStats,
+  type LoungeId,
   type PersistedState,
   type RoundState,
+  type SideBetType,
   type UpdateState
 } from '@shared/types'
 import {
@@ -22,6 +25,7 @@ import {
   createInitialRoundState,
   dealerDrawOne,
   dealerShouldDraw,
+  emptySideBets,
   playerDouble,
   playerHit,
   playerSplit,
@@ -31,8 +35,11 @@ import {
   revealDealerHoleCard,
   setBetAmount,
   settleRound,
-  startDeal
+  startDeal,
+  sumSideBets
 } from '@shared/engine/blackjack'
+import { evaluateBadgeUnlocks } from '@shared/engine/challenges'
+import { computeUnlockedLounges, getLoungeDefinition } from '@shared/engine/lounges'
 import { createShoe } from '@shared/engine/deck'
 import { computeHiLoSnapshot, updateRunningCountFromVisibleCards } from '@shared/engine/counting'
 import { t, type Locale } from '@shared/i18n'
@@ -64,6 +71,8 @@ export const useGameStore = defineStore('blackjack', () => {
   const settings = ref<GameSettings>({ ...DEFAULT_SETTINGS })
   const stats = ref<GameStats>({
     ...DEFAULT_STATS,
+    unlockedLounges: [...DEFAULT_STATS.unlockedLounges],
+    unlockedBadges: [...DEFAULT_STATS.unlockedBadges],
     history: [],
     strategy: {
       ...DEFAULT_STRATEGY_STATS,
@@ -78,6 +87,9 @@ export const useGameStore = defineStore('blackjack', () => {
   const isDealerAnimating = ref(false)
   const shuffleNotice = ref(false)
   let shuffleNoticeTimer: ReturnType<typeof setTimeout> | null = null
+
+  const unlockNotice = ref<{ kind: 'lounge' | 'badge'; id: LoungeId | BadgeId } | null>(null)
+  let unlockNoticeTimer: ReturnType<typeof setTimeout> | null = null
 
   const runningCount = ref(0)
   const countedCardIds = new Set<string>()
@@ -121,19 +133,35 @@ export const useGameStore = defineStore('blackjack', () => {
   const dealerDelayMs = computed(() => (settings.value.animationSpeed === 'fast' ? 240 : 520))
   const dealStepMs = computed(() => (settings.value.animationSpeed === 'fast' ? 65 : 135))
 
+  const activeLounge = computed(() => getLoungeDefinition(settings.value.loungeId))
+  const unlockedLounges = computed(() => computeUnlockedLounges(round.value.bankroll, stats.value))
+  const loungeChips = computed(() => activeLounge.value.chips)
+
+  const totalStagedSideBets = computed(() => sumSideBets(round.value.stagedSideBets))
+  const totalStagedWager = computed(() => round.value.stagedBet + totalStagedSideBets.value)
+
   const availableBalance = computed(() =>
     round.value.phase === 'betting'
-      ? round.value.bankroll - round.value.stagedBet
+      ? Math.max(0, round.value.bankroll - totalStagedWager.value)
       : round.value.bankroll
   )
 
   const canDeal = computed(() => {
     if (isDealerAnimating.value) return false
+    const { minBet, maxBet } = activeLounge.value
     if (round.value.phase === 'betting') {
-      return round.value.stagedBet > 0 && round.value.stagedBet <= round.value.bankroll
+      return (
+        round.value.stagedBet >= minBet &&
+        round.value.stagedBet <= maxBet &&
+        totalStagedWager.value <= round.value.bankroll
+      )
     }
     if (round.value.phase === 'round-over') {
-      return round.value.lastBet > 0 && round.value.bankroll >= round.value.lastBet
+      return (
+        round.value.lastBet >= minBet &&
+        round.value.lastBet <= maxBet &&
+        round.value.bankroll >= round.value.lastBet
+      )
     }
     return false
   })
@@ -270,6 +298,8 @@ export const useGameStore = defineStore('blackjack', () => {
       }
     }
 
+    refreshProgression(round.value.bankroll)
+
     if (!settings.value.coachEnabled) return
 
     coachFeedbackUid += 1
@@ -289,6 +319,56 @@ export const useGameStore = defineStore('blackjack', () => {
       coachFeedback.value = null
       coachFeedbackTimer = null
     }, 5000)
+  }
+
+  function showUnlockNotice(kind: 'lounge' | 'badge', id: LoungeId | BadgeId): void {
+    unlockNotice.value = { kind, id }
+    soundManager.playUnlockFanfare()
+    if (unlockNoticeTimer) clearTimeout(unlockNoticeTimer)
+    unlockNoticeTimer = setTimeout(() => {
+      unlockNotice.value = null
+      unlockNoticeTimer = null
+    }, 5000)
+  }
+
+  function clearUnlockNotice(): void {
+    if (unlockNoticeTimer) {
+      clearTimeout(unlockNoticeTimer)
+      unlockNoticeTimer = null
+    }
+    unlockNotice.value = null
+  }
+
+  function refreshProgression(bankroll: number): void {
+    const prevLounges = new Set(stats.value.unlockedLounges)
+    const nextLounges = computeUnlockedLounges(bankroll, stats.value)
+    const newlyUnlockedLounges = nextLounges.filter((id) => !prevLounges.has(id))
+
+    const badgeEval = evaluateBadgeUnlocks(
+      {
+        ...stats.value,
+        unlockedLounges: nextLounges
+      },
+      bankroll
+    )
+
+    if (newlyUnlockedLounges.length > 0 || badgeEval.newlyUnlocked.length > 0) {
+      stats.value = {
+        ...stats.value,
+        unlockedLounges: nextLounges,
+        unlockedBadges: badgeEval.unlockedBadges
+      }
+      if (newlyUnlockedLounges.length > 0) {
+        showUnlockNotice('lounge', newlyUnlockedLounges[0])
+      } else {
+        showUnlockNotice('badge', badgeEval.newlyUnlocked[0])
+      }
+    } else if (nextLounges.length !== stats.value.unlockedLounges.length) {
+      stats.value = {
+        ...stats.value,
+        unlockedLounges: nextLounges
+      }
+    }
   }
 
   function triggerShuffleNotice(): void {
@@ -368,6 +448,7 @@ export const useGameStore = defineStore('blackjack', () => {
       }
     }
     soundManager.enabled = settings.value.soundEnabled
+    soundManager.ambienceEnabled = settings.value.ambienceEnabled
     applyTheme(settings.value.theme)
     applyLocale(settings.value.locale)
 
@@ -513,6 +594,7 @@ export const useGameStore = defineStore('blackjack', () => {
   function finalizeSettledRound(settled: RoundState): void {
     round.value = settled
     stats.value = applyRoundToStats(stats.value, settled)
+    refreshProgression(settled.bankroll)
     playRoundResultSound(settled)
     void persist()
   }
@@ -552,6 +634,57 @@ export const useGameStore = defineStore('blackjack', () => {
     if (next !== round.value) {
       round.value = next
       soundManager.playChip()
+      soundManager.syncLoungeAmbience(settings.value.loungeId)
+    }
+  }
+
+  function addSideBet(type: SideBetType, amount?: number): void {
+    if (isDealerAnimating.value) return
+    if (round.value.phase !== 'betting' && round.value.phase !== 'round-over') return
+
+    const base =
+      round.value.phase === 'round-over'
+        ? prepareNextBettingPhase(round.value, true)
+        : round.value
+    const step = amount ?? activeLounge.value.chips[0]
+    const current = base.stagedSideBets[type]
+    const remainingForBet =
+      base.bankroll - base.stagedBet - sumSideBets(base.stagedSideBets)
+    if (step <= 0 || remainingForBet < step) return
+    if (current + step > activeLounge.value.maxSideBet) return
+
+    round.value = {
+      ...base,
+      stagedSideBets: {
+        ...base.stagedSideBets,
+        [type]: current + step
+      }
+    }
+    soundManager.playChip()
+    soundManager.syncLoungeAmbience(settings.value.loungeId)
+  }
+
+  function clearSideBet(type: SideBetType): void {
+    if (isDealerAnimating.value) return
+    if (round.value.phase !== 'betting' && round.value.phase !== 'round-over') return
+    if (round.value.stagedSideBets[type] <= 0) return
+    soundManager.playChip(0, 0.65)
+    round.value = {
+      ...round.value,
+      stagedSideBets: {
+        ...round.value.stagedSideBets,
+        [type]: 0
+      }
+    }
+  }
+
+  function clearAllSideBets(): void {
+    if (isDealerAnimating.value) return
+    if (sumSideBets(round.value.stagedSideBets) <= 0) return
+    soundManager.playChip(0, 0.65)
+    round.value = {
+      ...round.value,
+      stagedSideBets: emptySideBets()
     }
   }
 
@@ -620,7 +753,9 @@ export const useGameStore = defineStore('blackjack', () => {
       const d2Hidden = { ...d2Final, faceUp: false }
 
       const activeBet = finalHand.bet
-      const workingBankroll = preDealBankroll - activeBet
+      const sideBetTotal = sumSideBets(next.lastSideBets)
+      const sideBetPayout = next.sideBetResults.reduce((sum, s) => sum + s.payout, 0)
+      const dealingBankroll = preDealBankroll - activeBet - sideBetTotal
 
       const stagedHand = (cards: typeof finalHand.cards) => ({
         ...finalHand,
@@ -633,9 +768,10 @@ export const useGameStore = defineStore('blackjack', () => {
       const baseFrame: RoundState = {
         ...next,
         phase: 'player-turn',
-        bankroll: workingBankroll,
+        bankroll: dealingBankroll,
         insuranceBet: 0,
         insuranceOutcome: 'none',
+        sideBetResults: [],
         message: t(settings.value.locale, 'engine.dealing'),
         messageKey: 'engine.dealing',
         messageParams: undefined,
@@ -647,6 +783,7 @@ export const useGameStore = defineStore('blackjack', () => {
       round.value = baseFrame
       syncCountFromState(round.value)
       soundManager.playCard()
+      soundManager.syncLoungeAmbience(settings.value.loungeId)
       await delay(dealStepMs.value)
 
       // 2. Dealer's upcard
@@ -658,21 +795,27 @@ export const useGameStore = defineStore('blackjack', () => {
       soundManager.playCard()
       await delay(dealStepMs.value)
 
-      // 3. Player's second card
-      round.value = {
+      // 3. Player's second card (side bets resolve cleanly as upcards complete)
+      const postSideBetFrame: RoundState = {
         ...baseFrame,
+        bankroll: dealingBankroll + sideBetPayout,
+        sideBetResults: next.sideBetResults,
         dealerCards: [d1],
         playerHands: [stagedHand([p1, p2])]
       }
+      round.value = postSideBetFrame
       syncCountFromState(round.value)
       soundManager.playCard()
+      if (sideBetPayout > 0) {
+        const topMult = Math.max(...next.sideBetResults.filter((s) => s.won).map((s) => s.multiplier))
+        soundManager.playSideBetWin(topMult)
+      }
       await delay(dealStepMs.value)
 
       // 4. Dealer's hole card (face down)
       round.value = {
-        ...baseFrame,
-        dealerCards: [d1, d2Hidden],
-        playerHands: [stagedHand([p1, p2])]
+        ...postSideBetFrame,
+        dealerCards: [d1, d2Hidden]
       }
       syncCountFromState(round.value)
       soundManager.playCard()
@@ -781,8 +924,19 @@ export const useGameStore = defineStore('blackjack', () => {
     const prevDecks = settings.value.deckCount
     settings.value = { ...settings.value, ...partial }
     soundManager.enabled = settings.value.soundEnabled
+    soundManager.ambienceEnabled = settings.value.ambienceEnabled
     applyTheme(settings.value.theme)
     applyLocale(settings.value.locale)
+
+    if (!settings.value.soundEnabled || !settings.value.ambienceEnabled) {
+      soundManager.stopAmbience()
+    } else if (
+      partial.ambienceEnabled === true ||
+      partial.soundEnabled === true ||
+      partial.loungeId !== undefined
+    ) {
+      soundManager.syncLoungeAmbience(settings.value.loungeId)
+    }
 
     if (partial.deckCount && partial.deckCount !== prevDecks) {
       round.value = {
@@ -799,6 +953,33 @@ export const useGameStore = defineStore('blackjack', () => {
     }
 
     void persist()
+  }
+
+  function selectLounge(id: LoungeId): void {
+    if (isDealerAnimating.value) return
+    if (round.value.phase !== 'betting' && round.value.phase !== 'round-over') return
+    if (!unlockedLounges.value.includes(id)) return
+
+    const def = getLoungeDefinition(id)
+    if (round.value.phase === 'round-over') {
+      round.value = prepareNextBettingPhase(round.value, false)
+    } else if (
+      round.value.stagedBet > def.maxBet ||
+      (round.value.stagedBet > 0 && round.value.stagedBet < def.minBet)
+    ) {
+      round.value = clearBet(round.value)
+    }
+
+    updateSettings({
+      loungeId: id,
+      theme: def.recommendedTheme,
+      deckCount: def.defaultDeckCount,
+      dealerHitsSoft17: def.defaultDealerHitsSoft17
+    })
+  }
+
+  function toggleAmbience(): void {
+    updateSettings({ ambienceEnabled: !settings.value.ambienceEnabled })
   }
 
   function toggleCoach(): void {
@@ -859,11 +1040,14 @@ export const useGameStore = defineStore('blackjack', () => {
       }
     }
     soundManager.enabled = settings.value.soundEnabled
+    soundManager.ambienceEnabled = settings.value.ambienceEnabled
+    soundManager.stopAmbience()
     applyTheme(settings.value.theme)
     applyLocale(settings.value.locale)
     round.value = createInitialRoundState(fresh.bankroll, settings.value)
     resetCardCount()
     clearCoachFeedback()
+    clearUnlockNotice()
   }
 
   return {
@@ -873,6 +1057,12 @@ export const useGameStore = defineStore('blackjack', () => {
     initialized,
     isDealerAnimating,
     shuffleNotice,
+    unlockNotice,
+    activeLounge,
+    unlockedLounges,
+    loungeChips,
+    totalStagedSideBets,
+    totalStagedWager,
     appVersion,
     updateState,
     updateChecking,
@@ -905,7 +1095,13 @@ export const useGameStore = defineStore('blackjack', () => {
     toggleCoach,
     toggleHideCountValues,
     toggleHintPeek,
+    toggleAmbience,
+    selectLounge,
+    clearUnlockNotice,
     addChip,
+    addSideBet,
+    clearSideBet,
+    clearAllSideBets,
     clearStagedBet,
     setBet,
     rebet,
