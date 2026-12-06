@@ -1,9 +1,18 @@
+import type { LoungeId } from '@shared/types'
+
 class SoundManager {
   private ctx: AudioContext | null = null
   private masterGain: GainNode | null = null
   private reverbSend: GainNode | null = null
   private noiseBuffer: AudioBuffer | null = null
+  private ambienceGain: GainNode | null = null
+  private ambienceFilter: BiquadFilterNode | null = null
+  private ambienceDrone: OscillatorNode | null = null
+  private ambienceNoise: AudioBufferSourceNode | null = null
+  private ambienceLfo: OscillatorNode | null = null
+  private currentAmbienceLounge: LoungeId | null = null
   public enabled = true
+  public ambienceEnabled = true
 
   private ensureGraph(): AudioContext | null {
     if (!this.enabled || typeof window === 'undefined') return null
@@ -394,6 +403,151 @@ class SoundManager {
     for (const n of notes) {
       this.playLoungeTone(n.freq, now + n.offset, n.dur, n.vol, 1750)
     }
+  }
+
+  /**
+   * Side Bet Win: Crisp sparkling arpeggio scaled to multiplier tier.
+   */
+  public playSideBetWin(multiplier: number): void {
+    const ctx = this.ensureGraph()
+    if (!ctx) return
+
+    const now = ctx.currentTime + 0.04
+    const notes =
+      multiplier >= 25
+        ? [587.33, 739.99, 880.0, 1174.66] // D5 -> F#5 -> A5 -> D6
+        : [587.33, 739.99, 880.0]
+
+    notes.forEach((freq, idx) => {
+      this.playLoungeTone(freq, now + idx * 0.055, 0.42, 0.13, 5200)
+    })
+    this.playChipCascade(multiplier >= 25 ? 4 : 2, 0.14)
+  }
+
+  /**
+   * Unlock Fanfare: Warm golden chord shimmer for newly unlocked lounges & badges.
+   */
+  public playUnlockFanfare(): void {
+    const ctx = this.ensureGraph()
+    if (!ctx) return
+
+    const now = ctx.currentTime + 0.05
+    const notes = [440.0, 554.37, 659.25, 880.0] // A4 -> C#5 -> E5 -> A5
+    notes.forEach((freq, idx) => {
+      this.playLoungeTone(freq, now + idx * 0.07, 0.65, 0.14, 4200)
+    })
+  }
+
+  /**
+   * Subtle procedural VIP lounge room atmosphere (soft velvet murmur + warm harmonic bed).
+   */
+  public syncLoungeAmbience(loungeId: LoungeId): void {
+    if (!this.enabled || !this.ambienceEnabled || typeof window === 'undefined') {
+      this.stopAmbience()
+      return
+    }
+
+    const ctx = this.ensureGraph()
+    if (!ctx || !this.noiseBuffer || !this.masterGain) return
+
+    const profiles: Record<LoungeId, { droneFreq: number; roomCutoff: number; gain: number }> = {
+      lounge: { droneFreq: 146.83, roomCutoff: 460, gain: 0.022 },
+      'monte-carlo': { droneFreq: 164.81, roomCutoff: 540, gain: 0.024 },
+      'high-roller': { droneFreq: 130.81, roomCutoff: 420, gain: 0.026 },
+      'vip-privet': { droneFreq: 110.0, roomCutoff: 360, gain: 0.028 }
+    }
+    const profile = profiles[loungeId] ?? profiles.lounge
+
+    if (!this.ambienceGain) {
+      const now = ctx.currentTime
+      const filter = ctx.createBiquadFilter()
+      filter.type = 'lowpass'
+      filter.frequency.setValueAtTime(profile.roomCutoff, now)
+      filter.Q.setValueAtTime(0.7, now)
+
+      const gain = ctx.createGain()
+      gain.gain.setValueAtTime(0.0001, now)
+      gain.gain.linearRampToValueAtTime(profile.gain, now + 0.8)
+
+      const noise = ctx.createBufferSource()
+      noise.buffer = this.noiseBuffer
+      noise.loop = true
+
+      const noiseGain = ctx.createGain()
+      noiseGain.gain.setValueAtTime(0.55, now)
+
+      const drone = ctx.createOscillator()
+      drone.type = 'sine'
+      drone.frequency.setValueAtTime(profile.droneFreq, now)
+
+      const droneGain = ctx.createGain()
+      droneGain.gain.setValueAtTime(0.28, now)
+
+      const lfo = ctx.createOscillator()
+      lfo.type = 'sine'
+      lfo.frequency.setValueAtTime(0.14, now)
+
+      const lfoGain = ctx.createGain()
+      lfoGain.gain.setValueAtTime(45, now)
+
+      lfo.connect(lfoGain)
+      lfoGain.connect(filter.frequency)
+
+      noise.connect(noiseGain)
+      noiseGain.connect(filter)
+      drone.connect(droneGain)
+      droneGain.connect(filter)
+      filter.connect(gain)
+      gain.connect(this.masterGain)
+
+      noise.start(now)
+      drone.start(now)
+      lfo.start(now)
+
+      this.ambienceNoise = noise
+      this.ambienceDrone = drone
+      this.ambienceLfo = lfo
+      this.ambienceFilter = filter
+      this.ambienceGain = gain
+      this.currentAmbienceLounge = loungeId
+      return
+    }
+
+    if (this.currentAmbienceLounge !== loungeId && this.ambienceDrone && this.ambienceFilter) {
+      const now = ctx.currentTime
+      this.ambienceDrone.frequency.linearRampToValueAtTime(profile.droneFreq, now + 0.5)
+      this.ambienceFilter.frequency.linearRampToValueAtTime(profile.roomCutoff, now + 0.5)
+      this.ambienceGain.gain.linearRampToValueAtTime(profile.gain, now + 0.5)
+      this.currentAmbienceLounge = loungeId
+    }
+  }
+
+  public stopAmbience(): void {
+    if (!this.ambienceGain || !this.ctx) return
+    const now = this.ctx.currentTime
+    try {
+      this.ambienceGain.gain.linearRampToValueAtTime(0.0001, now + 0.15)
+    } catch {
+      // ignore audio state errors during teardown
+    }
+    const noise = this.ambienceNoise
+    const drone = this.ambienceDrone
+    const lfo = this.ambienceLfo
+    this.ambienceNoise = null
+    this.ambienceDrone = null
+    this.ambienceLfo = null
+    this.ambienceFilter = null
+    this.ambienceGain = null
+    this.currentAmbienceLounge = null
+    setTimeout(() => {
+      try {
+        noise?.stop()
+        drone?.stop()
+        lfo?.stop()
+      } catch {
+        // already stopped
+      }
+    }, 180)
   }
 }
 
