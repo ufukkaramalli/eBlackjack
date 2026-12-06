@@ -239,7 +239,7 @@ export const useGameStore = defineStore('blackjack', () => {
   })
 
   const activeHintAction = computed<StrategyAction | null>(() => {
-    if (!isCoachActive.value || !hintPeeked.value) return null
+    if (!isCoachActive.value || (!settings.value.showMoveHints && !hintPeeked.value)) return null
     return currentAdvice.value?.action ?? null
   })
 
@@ -1193,6 +1193,15 @@ export const useGameStore = defineStore('blackjack', () => {
     hintPeeked.value = !hintPeeked.value
   }
 
+  function toggleAutoHints(): void {
+    if (!isCoachActive.value) return
+    const next = !settings.value.showMoveHints
+    updateSettings({ showMoveHints: next })
+    if (!next) {
+      hintPeeked.value = false
+    }
+  }
+
   function refillBankroll(): void {
     if (isDealerAnimating.value) return
     const target = settings.value.startingBankroll
@@ -1303,6 +1312,7 @@ export const useGameStore = defineStore('blackjack', () => {
     toggleCoach,
     toggleHideCountValues,
     toggleHintPeek,
+    toggleAutoHints,
     toggleAmbience,
     toggleAiTablemates,
     enterLounge,

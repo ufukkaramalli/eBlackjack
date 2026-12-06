@@ -92,6 +92,8 @@ export const la: TranslationDict = {
   'coach.hiddenCountHint': 'Numeri celati',
   'coach.showCountTitle': 'Numerum Ostende',
   'coach.hideCountTitle': 'Numerum Cela (Probatio)',
+  'coach.autoHintsOnTitle': 'Monita automataria cela (te ipsum proba)',
+  'coach.autoHintsOffTitle': 'Monita automataria omni manu ostende',
   'coach.hideCountAria': 'Numerum Cela',
   'coach.rcTooltip': 'Numerus Currens: Summa Hi-Lo chartarum apertarum',
   'coach.tcTooltip': 'Numerus Verus: RC / Fasces Reliqui — verum mensae commodum ostendit',

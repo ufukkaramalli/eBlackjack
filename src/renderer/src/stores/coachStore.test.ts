@@ -140,11 +140,13 @@ describe('gameStore strategy coach and Hi-Lo card counting', () => {
     await vi.runAllTimersAsync()
   })
 
-  it('exposes activeHintAction in Classic Lounge only while hintPeeked is active and clears after acting', async () => {
+  it('defaults to auto-hints ON in Classic Lounge and lets toggleAutoHints switch between always-on and per-hand peek', async () => {
     vi.useFakeTimers()
     const store = useGameStore()
     await store.init()
     store.updateSettings({ animationSpeed: 'fast', aiTablematesEnabled: false })
+
+    expect(store.settings.showMoveHints).toBe(true)
 
     const filler = Array.from({ length: 100 }, (_, i) => makeCard(`f-${i}`, '7'))
     store.round.shoe = [
@@ -159,11 +161,17 @@ describe('gameStore strategy coach and Hi-Lo card counting', () => {
     await vi.runAllTimersAsync()
     await p
 
+    // Classic Lounge defaults to auto-hints ON: action is highlighted immediately
     expect(store.currentAdvice?.action).toBe('hit')
+    expect(store.activeHintAction).toBe('hit')
+
+    // Single-click CoachHud toggle hides auto-hints for self-testing
+    store.toggleAutoHints()
+    expect(store.settings.showMoveHints).toBe(false)
     expect(store.activeHintAction).toBeNull()
     expect(store.hintPeeked).toBe(false)
 
-    // Per-hand peek exposes the advice + button highlight and resets after the player acts
+    // Per-hand peek temporarily exposes advice + highlight and clears after acting
     store.toggleHintPeek()
     expect(store.hintPeeked).toBe(true)
     expect(store.activeHintAction).toBe('hit')
@@ -290,9 +298,11 @@ describe('gameStore strategy coach and Hi-Lo card counting', () => {
     expect(store.isCoachActive).toBe(false)
     expect(store.isCardCountingActive).toBe(false)
 
-    // Hint peek stays locked off and no pre-move hints or toast feedback are emitted
+    // Hint peek and auto-hint toggle stay locked off and no pre-move hints or toast feedback are emitted
     store.toggleHintPeek()
     expect(store.hintPeeked).toBe(false)
+    store.toggleAutoHints()
+    expect(store.settings.showMoveHints).toBe(true)
 
     const filler = Array.from({ length: 100 }, (_, i) => makeCard(`mc-${i}`, '7'))
     store.round.shoe = [

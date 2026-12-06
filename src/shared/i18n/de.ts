@@ -92,6 +92,8 @@ export const de: TranslationDict = {
   'coach.hiddenCountHint': 'Werte verborgen',
   'coach.showCountTitle': 'Zählung anzeigen',
   'coach.hideCountTitle': 'Zählung verbergen (Prüfmodus)',
+  'coach.autoHintsOnTitle': 'Automatische Zug-Hinweise ausblenden (selbst testen)',
+  'coach.autoHintsOffTitle': 'Automatische Zug-Hinweise jede Hand anzeigen',
   'coach.hideCountAria': 'Zählung verbergen',
   'coach.rcTooltip': 'Running Count: Laufende Hi-Lo-Summe offener Karten',
   'coach.tcTooltip': 'True Count: RC / Restdecks — zeigt den wahren Tischvorteil',

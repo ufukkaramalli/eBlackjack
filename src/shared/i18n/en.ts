@@ -91,6 +91,8 @@ export const en: TranslationDict = {
   'coach.hiddenCountHint': 'Values hidden',
   'coach.showCountTitle': 'Show Count',
   'coach.hideCountTitle': 'Hide Count (Test Mode)',
+  'coach.autoHintsOnTitle': 'Hide automatic move hints (test yourself)',
+  'coach.autoHintsOffTitle': 'Show automatic move hints every hand',
   'coach.hideCountAria': 'Hide Count',
   'coach.rcTooltip': 'Running Count: Live Hi-Lo sum of exposed cards',
   'coach.tcTooltip': 'True Count: RC / Remaining Decks — shows true table edge',
