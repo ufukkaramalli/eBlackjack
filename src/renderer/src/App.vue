@@ -103,8 +103,6 @@ onUnmounted(() => {
     <TopBar
       v-if="store.currentView === 'table'"
       class="shrink-0"
-      @open-stats="statsOpen = true"
-      @open-settings="settingsOpen = true"
     />
 
     <!-- Non-intrusive Update Banner -->
