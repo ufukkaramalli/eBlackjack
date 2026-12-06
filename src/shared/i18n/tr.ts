@@ -8,6 +8,9 @@ export const tr = {
   'topbar.coachDisableTitle': 'Strateji Koçunu Kapat',
   'topbar.coachEnableTitle': 'Strateji Koçunu Aç',
   'topbar.coachToggleAria': 'Strateji ve Sayma Koçunu Aç/Kapat',
+  'topbar.tablemates': 'Masadaş',
+  'topbar.tablematesEnableTitle': 'Yapay Zekâ Masadaşlarını Aç',
+  'topbar.tablematesDisableTitle': 'Yapay Zekâ Masadaşlarını Kapat',
   'topbar.languageAria': 'Dil seçimi',
   'topbar.mute': 'Sesi Kapat',
   'topbar.unmute': 'Sesi Aç',
@@ -257,6 +260,8 @@ export const tr = {
   'settings.soundOff': 'Kapalı',
   'settings.ambience': 'Salon Ambiyansı',
   'settings.ambienceDesc': 'Hafif casino lounge arka plan sesi',
+  'settings.tablemates': 'Yapay Zekâ Masadaşları',
+  'settings.tablematesDesc': 'Yan koltuklarda 2 AI oyuncu (açılan kartlar Hi-Lo sayımına dahildir)',
   'settings.coachSection': 'Strateji & Kart Sayma Koçu',
   'settings.coachEnabled': 'Strateji Koçu',
   'settings.countingEnabled': 'Hi-Lo Kart Sayacı',
@@ -389,7 +394,18 @@ export const tr = {
   'badge.high-roller-unlock.title': 'High Roller Üyesi',
   'badge.high-roller-unlock.desc': 'High Roller salonunun kilidini aç.',
   'badge.vip-privet-unlock.title': 'Özel Oda Müdavimi',
-  'badge.vip-privet-unlock.desc': 'VIP Özel Oda salonunun kilidini aç.'
+  'badge.vip-privet-unlock.desc': 'VIP Özel Oda salonunun kilidini aç.',
+
+  // AI Tablemates
+  'ai.style.conservative': 'Temkinli',
+  'ai.style.balanced': 'Dengeli',
+  'ai.style.aggressive': 'Agresif',
+  'ai.action.hit': 'Kart Çekti',
+  'ai.action.stand': 'Kaldı',
+  'ai.action.double': 'İkiye Katladı',
+  'ai.action.bust': 'Yandı (Bust)',
+  'ai.action.blackjack': 'Blackjack!',
+  'ai.action.waiting': 'Sırasını bekliyor'
 } as const
 
 export type TranslationKey = keyof typeof tr

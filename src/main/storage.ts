@@ -53,6 +53,9 @@ function sanitizeState(raw: unknown): PersistedState {
   if (typeof settings.ambienceEnabled !== 'boolean') {
     settings.ambienceEnabled = DEFAULT_SETTINGS.ambienceEnabled
   }
+  if (typeof settings.aiTablematesEnabled !== 'boolean') {
+    settings.aiTablematesEnabled = DEFAULT_SETTINGS.aiTablematesEnabled
+  }
 
   if (typeof settings.coachEnabled !== 'boolean') {
     settings.coachEnabled = DEFAULT_SETTINGS.coachEnabled

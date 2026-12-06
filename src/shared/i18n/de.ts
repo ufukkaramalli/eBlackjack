@@ -10,6 +10,9 @@ export const de: TranslationDict = {
   'topbar.coachDisableTitle': 'Strategie-Coach ausschalten',
   'topbar.coachEnableTitle': 'Strategie-Coach einschalten',
   'topbar.coachToggleAria': 'Strategie- und Zähl-Coach ein-/ausschalten',
+  'topbar.tablemates': 'Mitspieler',
+  'topbar.tablematesEnableTitle': 'KI-Mitspieler aktivieren',
+  'topbar.tablematesDisableTitle': 'KI-Mitspieler deaktivieren',
   'topbar.languageAria': 'Sprache wählen',
   'topbar.mute': 'Ton aus',
   'topbar.unmute': 'Ton an',
@@ -261,6 +264,8 @@ export const de: TranslationDict = {
   'settings.soundOff': 'Aus',
   'settings.ambience': 'Salon-Ambiente',
   'settings.ambienceDesc': 'Dezente Casino-Lounge-Hintergrundatmosphäre',
+  'settings.tablemates': 'KI-Tischnachbarn',
+  'settings.tablematesDesc': '2 KI-Spieler neben dir (offene Karten zählen zum Hi-Lo-Count)',
   'settings.coachSection': 'Strategie- & Zähl-Coach',
   'settings.coachEnabled': 'Strategie-Coach',
   'settings.countingEnabled': 'Hi-Lo Kartenzähler',
@@ -393,5 +398,16 @@ export const de: TranslationDict = {
   'badge.high-roller-unlock.title': 'High-Roller-Club',
   'badge.high-roller-unlock.desc': 'Schalte den High-Roller-Salon frei.',
   'badge.vip-privet-unlock.title': 'Privatzimmer-Elite',
-  'badge.vip-privet-unlock.desc': 'Schalte das VIP-Privatzimmer frei.'
+  'badge.vip-privet-unlock.desc': 'Schalte das VIP-Privatzimmer frei.',
+
+  // AI Tablemates
+  'ai.style.conservative': 'Vorsichtig',
+  'ai.style.balanced': 'Ausgewogen',
+  'ai.style.aggressive': 'Aggressiv',
+  'ai.action.hit': 'Gezogen',
+  'ai.action.stand': 'Gehalten',
+  'ai.action.double': 'Verdoppelt',
+  'ai.action.bust': 'Überkauft',
+  'ai.action.blackjack': 'Blackjack!',
+  'ai.action.waiting': 'Wartet'
 }

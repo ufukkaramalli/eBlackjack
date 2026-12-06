@@ -95,6 +95,30 @@ export interface SideBetSettlement {
   won: boolean
 }
 
+export type AiSeatPosition = 'left' | 'right'
+
+export type AiPlayStyle = 'conservative' | 'balanced' | 'aggressive'
+
+export interface AiProfile {
+  id: string
+  name: string
+  initials: string
+  accent: string
+  style: AiPlayStyle
+  betFactor: number
+}
+
+export interface AiSeatState {
+  seat: AiSeatPosition
+  profile: AiProfile
+  bet: number
+  cards: Card[]
+  isDoubled: boolean
+  isActive: boolean
+  outcome: HandOutcome
+  lastActionKey: TranslationKey | null
+}
+
 export interface GameSettings {
   locale: Locale
   loungeId: LoungeId
@@ -104,6 +128,7 @@ export interface GameSettings {
   theme: TableTheme
   soundEnabled: boolean
   ambienceEnabled: boolean
+  aiTablematesEnabled: boolean
   animationSpeed: 'normal' | 'fast'
   coachEnabled: boolean
   cardCountingEnabled: boolean
@@ -195,6 +220,7 @@ export const DEFAULT_SETTINGS: GameSettings = {
   theme: 'emerald',
   soundEnabled: true,
   ambienceEnabled: true,
+  aiTablematesEnabled: true,
   animationSpeed: 'normal',
   coachEnabled: true,
   cardCountingEnabled: true,
