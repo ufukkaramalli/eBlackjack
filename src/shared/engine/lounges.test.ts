@@ -34,6 +34,10 @@ describe('VIP lounges progression engine', () => {
       expect(curr.chips).toHaveLength(4)
     }
     expect(LOUNGES['vip-privet'].recommendedTheme).toBe('obsidian')
+    expect(LOUNGES.lounge.defaultDealerHitsSoft17).toBe(true)
+    expect(LOUNGES['monte-carlo'].defaultDealerHitsSoft17).toBe(false)
+    expect(LOUNGES['high-roller'].defaultDealerHitsSoft17).toBe(false)
+    expect(LOUNGES['vip-privet'].defaultDealerHitsSoft17).toBe(false)
   })
 
   it('validates lounge IDs and keeps unlocked lounges permanent', () => {

@@ -35,7 +35,7 @@ export const LOUNGES: Record<LoungeId, LoungeDefinition> = {
     unlockHands: 0,
     recommendedTheme: 'emerald',
     defaultDeckCount: 6,
-    defaultDealerHitsSoft17: false,
+    defaultDealerHitsSoft17: true,
     chips: [5, 25, 50, 100]
   },
   'monte-carlo': {

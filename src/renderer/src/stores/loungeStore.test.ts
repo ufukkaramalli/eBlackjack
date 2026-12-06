@@ -105,6 +105,8 @@ describe('gameStore VIP lounges, side bets, and badges progression', () => {
     const store = useGameStore()
     await store.init()
 
+    expect(store.settings.dealerHitsSoft17).toBe(true)
+
     // Monte Carlo is initially locked at $1000 bankroll & 0 hands
     store.selectLounge('monte-carlo')
     expect(store.settings.loungeId).toBe('lounge')
@@ -116,6 +118,7 @@ describe('gameStore VIP lounges, side bets, and badges progression', () => {
     store.selectLounge('monte-carlo')
     expect(store.settings.loungeId).toBe('monte-carlo')
     expect(store.settings.theme).toBe('midnight')
+    expect(store.settings.dealerHitsSoft17).toBe(false)
     expect(store.activeLounge.minBet).toBe(25)
     expect(store.loungeChips).toEqual([25, 50, 100, 500])
 
