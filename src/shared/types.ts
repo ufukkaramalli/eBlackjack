@@ -215,7 +215,7 @@ export const DEFAULT_SETTINGS: GameSettings = {
   locale: 'tr',
   loungeId: 'lounge',
   deckCount: 6,
-  dealerHitsSoft17: false,
+  dealerHitsSoft17: true,
   startingBankroll: 1000,
   theme: 'emerald',
   soundEnabled: true,

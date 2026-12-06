@@ -66,33 +66,6 @@ const BANKROLL_PRESETS = [500, 1000, 2500, 5000]
             </div>
           </div>
 
-          <!-- Soft 17 Rule -->
-          <div class="flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3">
-            <div>
-              <div class="text-sm font-medium text-white">{{ t('settings.dealerRule') }}</div>
-              <div class="text-xs text-white/55">
-                {{
-                  store.settings.dealerHitsSoft17
-                    ? t('settings.dealerRule.hitSoft17')
-                    : t('settings.dealerRule.standSoft17')
-                }}
-              </div>
-            </div>
-            <button
-              id="btn-toggle-s17"
-              type="button"
-              class="rounded-lg border px-3 py-1.5 text-xs font-bold transition cursor-pointer"
-              :class="
-                store.settings.dealerHitsSoft17
-                  ? 'border-amber-400/50 bg-amber-400/15 text-amber-200'
-                  : 'border-emerald-400/40 bg-emerald-500/15 text-emerald-200'
-              "
-              @click="store.updateSettings({ dealerHitsSoft17: !store.settings.dealerHitsSoft17 })"
-            >
-              {{ store.settings.dealerHitsSoft17 ? 'H17' : 'S17' }}
-            </button>
-          </div>
-
           <!-- Speed & Sound -->
           <div class="grid grid-cols-2 gap-3">
             <div class="rounded-xl border border-white/10 bg-white/[0.03] p-3">
