@@ -1,17 +1,74 @@
-# eBlackjack
+**English** | [Türkçe](README.tr.md)
 
-Windows, macOS ve Linux için Vue 3, TypeScript, Pinia ve Tailwind CSS ile geliştirilen masaüstü Blackjack oyunu.
+<p align="center">
+  <img src="src/renderer/src/assets/logo-mark.png" alt="eBlackjack e21 Logo" width="84" />
+</p>
 
-## Özellikler
+<h1 align="center">eBlackjack (e21)</h1>
 
-- **Tam Blackjack Kuralları:** Hit (Kart Çek), Stand (Kal), Double Down (İkiye Katla), Split (4 ele kadar bölme, Split As kuralı), Insurance (2:1 sigorta), doğal Blackjack 3:2 ödeme
-- **Özelleştirilebilir Masa Kuralları:** 1 / 4 / 6 / 8 destelik shoe (cut card ile otomatik yeniden karıştırma), Krupiye S17 / H17 seçimi, animasyon hızı
-- **3 Masa Teması:** Zümrüt Masa, Bordo Kadife, Gece Mavisi
-- **3D Kartlar, Masa Fişleri & Akustik Sesler:** 3D kart açılma (flip) animasyonu, masa üstü 3D fiş yığınları ve Web Audio API akustik ses motoru
-- **Yerel Kayıt & İstatistikler:** Bakiye, ayarlar, kazanma oranı, en iyi seri ve son 30 tur geçmişi uygulama veri dizininde yerel olarak saklanır
-- **Klavye Kısayolları:** `Space` / `Enter` (Dağıt), `H` (Kart Çek), `S` (Kal), `D` (İkiye Katla), `P` (Böl), `Esc` (Pencereyi kapat)
+<p align="center">
+  A multi-platform desktop Blackjack &amp; Basic Strategy trainer built with <strong>Electron</strong>, <strong>Vue 3</strong>, <strong>TypeScript</strong>, <strong>Pinia</strong>, and <strong>Tailwind CSS</strong> for Windows, macOS, and Linux.
+</p>
 
-## Kurulum ve Çalıştırma
+---
+
+## Features
+
+### Full Casino Rules & Side Bets
+- **Complete Blackjack Engine:** Hit, Stand, Double Down, Split (up to 4 hands, with Split Aces rule), 2:1 Insurance vs. Dealer Ace, and 3:2 natural Blackjack payouts.
+- **Side Bets:**
+  - **Perfect Pairs** (up to `25:1`): Mixed Pair (`5:1`), Colored Pair (`12:1`), and Perfect Pair (`25:1`).
+  - **21+3** (up to `100:1`): Flush (`5:1`), Straight (`10:1`), Three of a Kind (`30:1`), Straight Flush (`40:1`), and Suited Trips (`100:1`).
+
+### Progressive VIP Lounges & Table Rules
+- Starts in a full-screen **Lounge Lobby** where you pick a table matched to your bankroll and skill tier (`← Leave Table` returns to the lobby between hands).
+- Each lounge owns its own felt theme, shoe depth, Soft 17 rule, chip denominations, betting limits, AI tablemates, and training availability:
+
+| Lounge | Felt Theme | Shoe & Rule | Table Limits | Chips | AI Tablemates | Coach & Hi-Lo | Unlock Requirement |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| **Classic Lounge** | Emerald | `6D · H17` | `$5 – $500` | `$5, $25, $50, $100` | Clara & Marco | Active (Training Mode) | Unlocked by default |
+| **Monte Carlo** | Midnight | `6D · S17` | `$25 – $1,500` | `$25, $50, $100, $500` | Vesper & Julian | Unassisted | `$1,500` bankroll or `6` hands |
+| **High Roller** | Burgundy | `8D · S17` | `$100 – $5,000` | `$100, $250, $500, $1K` | Elena & Viktor | Unassisted | `$3,500` bankroll or `15` hands |
+| **VIP Private Room** | Obsidian | `4D · S17` | `$250 – $25,000` | `$250, $500, $1K, $2.5K` | Aurelia & Maximus | Unassisted | `$7,500` bankroll or `30` hands |
+
+### Classic Lounge Strategy Coach & Honest Hi-Lo Counter
+- **Fixed Beginner Training Mode:** Active exclusively in **Classic Lounge** so new players learn optimal decisions before advancing to unassisted upper lounges.
+- **Live Move Advice (`💡` Toggle & Button Highlight):** Enabled by default in Classic Lounge with `★` action-button highlighting and plain-language explanations; toggle automatic hints off anytime right from the `CoachHud` for self-testing or peek per hand.
+- **Honest Hi-Lo Running & True Count:** Only exposed face-up cards (including dealer upcard and exposed AI tablemate cards) update the Running Count (`2–6: +1`, `7–9: 0`, `10–A: -1`), True Count, remaining decks, and bet spread hints. Includes an eye-mask self-test toggle and a quick `?` Hi-Lo guide popover.
+- **Post-Decision Feedback:** Immediate feedback toast after each move while silent strategy accuracy continues tracking across all lounges.
+
+### AI Tablemates
+- Two distinct AI companions sit beside your spot in every lounge (configurable in Settings), playing their own hands (`Hit`, `Stand`, `Double`) before the dealer reveals the hole card.
+- All exposed AI cards count honestly into the shoe depletion and Hi-Lo card count.
+
+### Architectural Chrome Visuals & Acoustic Audio
+- **Custom Card & Chip Craft:** Frameless `Architectural Chrome` playing cards with bespoke full-bleed `J / Q / K` court portraits, authentic 2–10 pip geometry, smooth GPU-composited deal glides and 3D card flips, plus a riffle-animated dealer shoe.
+- **Lounge-Tailored Casino Chips:** Vector clay-ceramic and brushed-metal chips (`$1` to `$2.5K`) with per-theme edge patterns (`classic-bars`, `monte-carlo-notches`, `royal-chevrons`, `obsidian-vault`) and stacked 3D felt chip columns.
+- **Procedural Web Audio Engine:** Realistic card flick/flip, ceramic chip clinks, wooden table knock-knock sound on Stand, riffle shuffle audio, win/blackjack/side-bet chimes, and optional lounge ambience — generated completely offline with the Web Audio API.
+
+### 3-Tab Analytics & Achievements
+- **Overview Tab:** Win Rate, Net Profit & ROI %, Peak Bankroll & Biggest Win, Best & Active Streak, visual Outcome Distribution bar, Side Bets & Collection progress, Per-Lounge performance breakdown (`hands`, `win %`, `net`), and an interactive **SVG Bankroll Chart** with baseline/peak markers and hover step inspection.
+- **Strategy Tab:** Circular SVG accuracy ring, `S / A / B / C / D` grade, optimal decision count, horizontal mistake bars (`Hard`, `Soft`, `Pair`, `Insurance`), and a personalized Focus Recommendation.
+- **Round History Tab:** Filterable last-30-rounds log (`All`, `Wins`, `Losses`, `Blackjack`) with lounge badges, dealer total, wager, post-round bankroll, and net result, plus a 2-click confirmed stats reset.
+- **8 Unlockable Badges:** Tracked milestones from first round and Hot Streak (`3+` wins) to Side Bet jackpots and VIP Private Room progression.
+
+### 4-Language Interface
+Switchable live in Turkish (**TR**), English (**EN**), German (**DE**), and Latin (**LA**) with full dictionary parity and automatic HTML `lang` updates.
+
+### Keyboard Shortcuts
+
+| Shortcut | Action |
+| --- | --- |
+| `Space` / `Enter` | Deal / Re-bet |
+| `H` | Hit |
+| `S` | Stand |
+| `D` | Double Down |
+| `P` | Split |
+| `Esc` | Close open modal |
+
+---
+
+## Installation & Running
 
 ```bash
 git clone https://github.com/ufukkaramalli/eBlackjack.git
@@ -20,27 +77,41 @@ npm install
 npm run dev
 ```
 
-## Komutlar
+## Available Scripts
 
-| Komut | Açıklama |
+| Script | Description |
 | --- | --- |
-| `npm run dev` | Geliştirme modunda (HMR ile) masaüstü uygulamasını başlatır |
-| `npm run test` | Blackjack oyun motoru birim testlerini (Vitest) çalıştırır |
-| `npm run typecheck` | TypeScript tip kontrolü yapar |
-| `npm run build` | Tip kontrolü ve üretim derlemesini (`out/`) oluşturur |
-| `npm run release:dry` | Semantic Release simülasyonunu (dry-run) yerelde çalıştırır |
-| `npm run build:win` | Windows kurulum (`.exe` NSIS & portable) paketi üretir |
-| `npm run build:mac` | macOS (`.dmg` & `.zip`) paketi üretir |
-| `npm run build:linux` | Linux (`.AppImage` & `.deb`) paketi üretir |
+| `npm run dev` | Starts Electron + Vite renderer in development mode with HMR |
+| `npm run test` | Runs the full Vitest unit test suite |
+| `npm run test:watch` | Runs Vitest in watch mode |
+| `npm run typecheck` | Runs TypeScript checks (`tsc` for node + `vue-tsc` for web) |
+| `npm run build` | Type-checks and builds production bundles into `out/` |
+| `npm run start` | Previews the built Electron application (`electron-vite preview`) |
+| `npm run release:dry` | Runs `semantic-release` locally in dry-run mode |
+| `npm run build:unpack` | Builds unpacked app directory via `electron-builder --dir` |
+| `npm run build:win` | Packages Windows installers (`.exe` NSIS & portable) |
+| `npm run build:mac` | Packages macOS builds (`.dmg` & `.zip`) |
+| `npm run build:linux` | Packages Linux builds (`.AppImage` & `.deb`) |
 
-## Sürümleme (Semantic Release) & Dal Koruması
+## Project Structure
 
-- **`main` Dal Koruması:** Doğrudan push ve force-push kapalıdır; değişiklikler Pull Request + başarılı `CI` kontrolü ile birleştirilir.
-- **Otomatik Sürümleme:** `main` dalına birleştirilen [Conventional Commits](https://www.conventionalcommits.org/) biçimindeki commit'lere göre GitHub Actions üzerinden otomatik Git etiketi (`vX.Y.Z`), GitHub Release ve `package.json` / `CHANGELOG.md` senkronizasyon PR'ı oluşturulur:
-  - `fix:`, `perf:`, `refactor:` → **Patch** (`1.0.x`)
-  - `feat:` → **Minor** (`1.x.0`)
-  - `feat!:` veya gövdede `BREAKING CHANGE:` → **Major** (`x.0.0`)
-  - `docs:`, `chore:`, `ci:`, `test:` → Yeni sürüm tetiklemez
-- **Otomatik Çoklu Platform Kurulum Paketleri (`build-release.yml`):** `semantic-release` yeni bir sürüm yayınladığında `.github/workflows/build-release.yml` otomatik tetiklenerek Windows (`.exe` NSIS & portable), macOS (`arm64` & `x64` `.dmg`/`.zip`) ve Linux (`.AppImage` & `.deb`) paketlerini imzasız (unsigned) olarak üretip ilgili GitHub Release'in **Assets** bölümüne yükler. Aynı workflow GitHub Actions üzerinden herhangi bir tag için manuel de çalıştırılabilir.
-- **Uygulama İçi Güncelleme Kontrolü:** eBlackjack açılışta ve **Ayarlar** ekranından GitHub Releases'i kontrol ederek daha yeni bir sürüm varsa indirme bağlantısıyla bildirim gösterir.
-elcin 
+```text
+src/
+├── main/        # Electron main process, atomic JSON persistence, auto-updater
+├── preload/     # Context-isolated window.blackjackAPI bridge
+├── renderer/    # Vue 3 + Pinia UI, Lobby, Felt Table, Stitch-derived Chips, WebAudio
+└── shared/      # Pure Blackjack, Strategy, Hi-Lo Counting, Lounges, Side Bets, Stats & i18n
+```
+
+---
+
+## Versioning, Updates & CI/CD
+
+- **Branch Protection (`main`):** Direct pushes and force-pushes are disabled; changes land via Pull Requests after passing CI checks (`typecheck`, `test`, `build`).
+- **Automated Releases (`semantic-release`):** Merging [Conventional Commits](https://www.conventionalcommits.org/) into `main` calculates the next version (`fix:`/`perf:`/`refactor:` → Patch, `feat:` → Minor, `feat!:`/`BREAKING CHANGE:` → Major), creates the GitHub Release + `vX.Y.Z` tag, and updates `package.json` & `CHANGELOG.md`.
+- **Multi-Platform Installers (`build-release.yml`):** Automatically builds unsigned Windows (`.exe` NSIS & portable), macOS (`arm64` & `x64` `.dmg`/`.zip`), and Linux (`.AppImage` & `.deb`) artifacts and attaches them to the corresponding GitHub Release.
+- **In-App Auto-Updater:** Checks GitHub Releases on launch and inside **Settings**, supporting in-app download progress, one-click restart & install (`electron-updater`), or browser download fallback.
+
+## License
+
+[MIT](package.json)
