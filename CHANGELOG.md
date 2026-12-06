@@ -1,3 +1,17 @@
+## [1.5.0](https://github.com/ufukkaramalli/eBlackjack/compare/v1.4.0...v1.5.0) (2026-12-06)
+
+### Yeni Özellikler
+
+* **coach:** explain move reasoning with table cards live and after decisions ([260d3de](https://github.com/ufukkaramalli/eBlackjack/commit/260d3dead32f6a0c056ceaa238d627989b064834))
+* **engine:** add Basic Strategy advisor and face-up Hi-Lo card counter ([3c41abf](https://github.com/ufukkaramalli/eBlackjack/commit/3c41abf5a8dff9db34ec794723c3f88c0d63dd1d))
+* **i18n:** add typed tr/en/de/la dictionaries and parity tests ([0d4ffcc](https://github.com/ufukkaramalli/eBlackjack/commit/0d4ffccff1173a32db44ab778faa5264c58cdec5))
+* **i18n:** localize UI components and add TR/EN/DE/LA language selector ([08c767d](https://github.com/ufukkaramalli/eBlackjack/commit/08c767d4b48cc7e3745faa07afa8c6a1a68dfd5b))
+* **i18n:** persist locale setting and localize game, counting, and strategy engines ([ea70866](https://github.com/ufukkaramalli/eBlackjack/commit/ea708663807e56e2f27b0ef9e8c4e232a59b3727))
+* **stats:** add coach settings, strategy metrics, and bankroll history points ([05d2715](https://github.com/ufukkaramalli/eBlackjack/commit/05d27152c646f8a00530ce7ec489e1956776dcf4))
+* **store:** integrate live strategy coaching and honest Hi-Lo card counting ([43addc7](https://github.com/ufukkaramalli/eBlackjack/commit/43addc74b4bb132cb195cd9d36a29811065a49e8))
+* **ui:** add CoachHud, pre-move hint badges, settings toggles, and stats chart ([58f6bb8](https://github.com/ufukkaramalli/eBlackjack/commit/58f6bb86412cb0b0c83ec5069ce4712cbf8481e8))
+* **ui:** add Hi-Lo RC/TC quick info popover to CoachHud ([20b957c](https://github.com/ufukkaramalli/eBlackjack/commit/20b957cca349108916a298edac6f4bed61abc07d))
+
 ## [1.4.0](https://github.com/ufukkaramalli/eBlackjack/compare/v1.3.1...v1.4.0) (2026-12-05)
 
 ### Yeni Özellikler
