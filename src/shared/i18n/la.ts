@@ -268,6 +268,8 @@ export const la: TranslationDict = {
   'settings.tablemates': 'Sodales Mensae (AI)',
   'settings.tablematesDesc': 'Duo lusores AI ad latus (chartae apertae ad Hi-Lo numerantur)',
   'settings.coachSection': 'Magister Artis et Numerandi',
+  'settings.coachBasicOnlyNote':
+    'In solo Classic Lounge viget; mensae superiores sine auxilio luduntur.',
   'settings.coachEnabled': 'Magister Artis',
   'settings.countingEnabled': 'Numeratio Hi-Lo',
   'settings.showMoveHints': 'Monita Ante Consilium',
@@ -360,6 +362,8 @@ export const la: TranslationDict = {
   'lounge.sideBetLimit': 'Max. sors lateralis: ${max}',
   'lounge.unlockCondition': 'Aperitur: ${bankroll} arca aut {hands} manus',
   'lounge.unlockedToast': 'Nova Aula Aperta: {name}!',
+  'lounge.coachBadgeOn': 'Magister & Hi-Lo',
+  'lounge.coachBadgeOff': 'Sine Auxilio',
   'lounge.lounge.name': 'Classic Lounge',
   'lounge.lounge.tagline': 'Mensa pacata finibus aequis',
   'lounge.monte-carlo.name': 'Monte Carlo',

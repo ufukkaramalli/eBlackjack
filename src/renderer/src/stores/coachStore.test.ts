@@ -282,4 +282,59 @@ describe('gameStore strategy coach and Hi-Lo card counting', () => {
       dealerLabel: 'As'
     })
   })
+
+  it('restricts Strategy Coach, hints, peek, and counting HUD strictly to Classic Lounge while preserving settings', async () => {
+    vi.useFakeTimers()
+    const store = useGameStore()
+    await store.init()
+    store.updateSettings({
+      animationSpeed: 'fast',
+      coachEnabled: true,
+      showMoveHints: true,
+      cardCountingEnabled: true,
+      aiTablematesEnabled: false
+    })
+
+    // Entry Classic Lounge supports Coach & Hi-Lo
+    expect(store.isCoachSupported).toBe(true)
+    expect(store.isCoachActive).toBe(true)
+    expect(store.isCardCountingActive).toBe(true)
+
+    // Unlock and enter Monte Carlo
+    store.round.bankroll = 5000
+    store.selectLounge('monte-carlo')
+    expect(store.settings.loungeId).toBe('monte-carlo')
+    expect(store.settings.coachEnabled).toBe(true)
+    expect(store.isCoachSupported).toBe(false)
+    expect(store.isCoachActive).toBe(false)
+    expect(store.isCardCountingActive).toBe(false)
+
+    // Hint peek stays locked off and no pre-move hints or toast feedback are emitted
+    store.toggleHintPeek()
+    expect(store.hintPeeked).toBe(false)
+
+    const filler = Array.from({ length: 100 }, (_, i) => makeCard(`mc-${i}`, '7'))
+    store.round.shoe = [
+      makeCard('mp1', '10'),
+      makeCard('md1', '10'),
+      makeCard('mp2', '6'),
+      makeCard('md2', '7'),
+      ...filler
+    ]
+    store.setBet(100)
+    const p = store.deal()
+    await vi.runAllTimersAsync()
+    await p
+
+    expect(store.activeHintAction).toBeNull()
+    store.stand()
+    expect(store.coachFeedback).toBeNull()
+    await vi.runAllTimersAsync()
+
+    // Returning to Classic Lounge automatically restores Coach features
+    store.selectLounge('lounge')
+    expect(store.isCoachSupported).toBe(true)
+    expect(store.isCoachActive).toBe(true)
+    expect(store.isCardCountingActive).toBe(true)
+  })
 })

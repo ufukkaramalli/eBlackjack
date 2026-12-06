@@ -269,6 +269,8 @@ export const de: TranslationDict = {
   'settings.tablemates': 'KI-Tischnachbarn',
   'settings.tablematesDesc': '2 KI-Spieler neben dir (offene Karten zählen zum Hi-Lo-Count)',
   'settings.coachSection': 'Strategie- & Zähl-Coach',
+  'settings.coachBasicOnlyNote':
+    'Nur in der Classic Lounge aktiv; höhere Salons werden ohne Hilfen gespielt.',
   'settings.coachEnabled': 'Strategie-Coach',
   'settings.countingEnabled': 'Hi-Lo Kartenzähler',
   'settings.showMoveHints': 'Zug-Hinweis vorab',
@@ -361,6 +363,8 @@ export const de: TranslationDict = {
   'lounge.sideBetLimit': 'Max. Nebenwette: ${max}',
   'lounge.unlockCondition': 'Freischaltung: ${bankroll} Guthaben oder {hands} Hände',
   'lounge.unlockedToast': 'Neuer Salon freigeschaltet: {name}!',
+  'lounge.coachBadgeOn': 'Coach & Hi-Lo',
+  'lounge.coachBadgeOff': 'Ohne Hilfen',
   'lounge.lounge.name': 'Classic Lounge',
   'lounge.lounge.tagline': 'Entspannter Einstiegstisch mit ausgewogenen Limits',
   'lounge.monte-carlo.name': 'Monte Carlo',

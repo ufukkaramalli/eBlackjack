@@ -38,6 +38,10 @@ describe('VIP lounges progression engine', () => {
     expect(LOUNGES['monte-carlo'].defaultDealerHitsSoft17).toBe(false)
     expect(LOUNGES['high-roller'].defaultDealerHitsSoft17).toBe(false)
     expect(LOUNGES['vip-privet'].defaultDealerHitsSoft17).toBe(false)
+    expect(LOUNGES.lounge.coachAllowed).toBe(true)
+    expect(LOUNGES['monte-carlo'].coachAllowed).toBe(false)
+    expect(LOUNGES['high-roller'].coachAllowed).toBe(false)
+    expect(LOUNGES['vip-privet'].coachAllowed).toBe(false)
   })
 
   it('validates lounge IDs and keeps unlocked lounges permanent', () => {

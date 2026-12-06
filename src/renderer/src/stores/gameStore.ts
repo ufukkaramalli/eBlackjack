@@ -140,6 +140,13 @@ export const useGameStore = defineStore('blackjack', () => {
   const shufflePauseMs = computed(() => (settings.value.animationSpeed === 'fast' ? 260 : 580))
 
   const activeLounge = computed(() => getLoungeDefinition(settings.value.loungeId))
+  const isCoachSupported = computed(() => activeLounge.value.coachAllowed)
+  const isCoachActive = computed(
+    () => activeLounge.value.coachAllowed && settings.value.coachEnabled
+  )
+  const isCardCountingActive = computed(
+    () => isCoachActive.value && settings.value.cardCountingEnabled
+  )
   const canLeaveTable = computed(
     () =>
       !isDealerAnimating.value &&
@@ -213,7 +220,7 @@ export const useGameStore = defineStore('blackjack', () => {
     if (isDealerAnimating.value) return null
     if (round.value.phase === 'insurance') {
       return getInsuranceAdvice({
-        cardCountingEnabled: settings.value.cardCountingEnabled,
+        cardCountingEnabled: isCardCountingActive.value,
         trueCount: hiLo.value.trueCount,
         locale: settings.value.locale
       })
@@ -236,7 +243,7 @@ export const useGameStore = defineStore('blackjack', () => {
   })
 
   const activeHintAction = computed<StrategyAction | null>(() => {
-    if (!settings.value.coachEnabled || !settings.value.showMoveHints) return null
+    if (!isCoachActive.value || !settings.value.showMoveHints) return null
     return currentAdvice.value?.action ?? null
   })
 
@@ -316,7 +323,7 @@ export const useGameStore = defineStore('blackjack', () => {
 
     refreshProgression(round.value.bankroll)
 
-    if (!settings.value.coachEnabled) return
+    if (!isCoachActive.value) return
 
     coachFeedbackUid += 1
     coachFeedback.value = {
@@ -1147,6 +1154,7 @@ export const useGameStore = defineStore('blackjack', () => {
       deckCount: def.defaultDeckCount,
       dealerHitsSoft17: def.defaultDealerHitsSoft17
     })
+    clearCoachFeedback()
     resetAiSeats()
   }
 
@@ -1185,6 +1193,7 @@ export const useGameStore = defineStore('blackjack', () => {
   }
 
   function toggleHintPeek(): void {
+    if (!isCoachActive.value) return
     hintPeeked.value = !hintPeeked.value
   }
 
@@ -1258,6 +1267,9 @@ export const useGameStore = defineStore('blackjack', () => {
     shuffleNotice,
     unlockNotice,
     activeLounge,
+    isCoachSupported,
+    isCoachActive,
+    isCardCountingActive,
     unlockedLounges,
     loungeChips,
     totalStagedSideBets,

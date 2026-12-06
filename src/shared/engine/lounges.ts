@@ -13,6 +13,7 @@ export interface LoungeDefinition {
   recommendedTheme: TableTheme
   defaultDeckCount: 1 | 4 | 6 | 8
   defaultDealerHitsSoft17: boolean
+  coachAllowed: boolean
   chips: readonly number[]
 }
 
@@ -36,6 +37,7 @@ export const LOUNGES: Record<LoungeId, LoungeDefinition> = {
     recommendedTheme: 'emerald',
     defaultDeckCount: 6,
     defaultDealerHitsSoft17: true,
+    coachAllowed: true,
     chips: [5, 25, 50, 100]
   },
   'monte-carlo': {
@@ -50,6 +52,7 @@ export const LOUNGES: Record<LoungeId, LoungeDefinition> = {
     recommendedTheme: 'midnight',
     defaultDeckCount: 6,
     defaultDealerHitsSoft17: false,
+    coachAllowed: false,
     chips: [25, 50, 100, 500]
   },
   'high-roller': {
@@ -64,6 +67,7 @@ export const LOUNGES: Record<LoungeId, LoungeDefinition> = {
     recommendedTheme: 'burgundy',
     defaultDeckCount: 8,
     defaultDealerHitsSoft17: false,
+    coachAllowed: false,
     chips: [100, 250, 500, 1000]
   },
   'vip-privet': {
@@ -78,6 +82,7 @@ export const LOUNGES: Record<LoungeId, LoungeDefinition> = {
     recommendedTheme: 'obsidian',
     defaultDeckCount: 4,
     defaultDealerHitsSoft17: false,
+    coachAllowed: false,
     chips: [250, 500, 1000, 2500]
   }
 }

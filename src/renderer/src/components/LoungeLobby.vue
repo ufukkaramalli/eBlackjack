@@ -315,10 +315,10 @@ function toggleSound(): void {
                 </div>
               </div>
 
-              <!-- Seated AI Tablemates Preview -->
-              <div class="mt-3 flex items-center justify-between text-[11px] text-white/65">
-                <span>{{ t('lobby.tablematesLabel') }}</span>
+              <!-- Seated AI Tablemates & Coach Availability -->
+              <div class="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-white/65">
                 <div class="flex items-center gap-1.5">
+                  <span>{{ t('lobby.tablematesLabel') }}</span>
                   <span
                     v-for="mate in getLoungeAiProfiles(id)"
                     :key="mate.id"
@@ -327,6 +327,17 @@ function toggleSound(): void {
                     {{ mate.name }}
                   </span>
                 </div>
+                <span
+                  :id="`lounge-coach-badge-${id}`"
+                  class="rounded-full border px-2 py-0.5 text-[10px] font-semibold"
+                  :class="
+                    LOUNGES[id].coachAllowed
+                      ? 'border-emerald-400/35 bg-emerald-500/15 text-emerald-200'
+                      : 'border-white/15 bg-white/[0.04] text-white/55'
+                  "
+                >
+                  {{ LOUNGES[id].coachAllowed ? t('lounge.coachBadgeOn') : t('lounge.coachBadgeOff') }}
+                </span>
               </div>
             </div>
 

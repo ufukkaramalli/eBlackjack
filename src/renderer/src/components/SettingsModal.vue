@@ -163,9 +163,12 @@ const BANKROLL_PRESETS = [500, 1000, 2500, 5000]
 
           <!-- Strategy & Card Counting Coach -->
           <div>
-            <label class="mb-2 block text-xs font-semibold uppercase tracking-wider text-white/65">
+            <label class="mb-1 block text-xs font-semibold uppercase tracking-wider text-white/65">
               {{ t('settings.coachSection') }}
             </label>
+            <p class="mb-2.5 text-[11px] text-white/50">
+              {{ t('settings.coachBasicOnlyNote') }}
+            </p>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               <div class="rounded-xl border border-white/10 bg-white/[0.03] p-3">
                 <div class="mb-2 text-xs font-medium text-white/75">{{ t('settings.coachEnabled') }}</div>
