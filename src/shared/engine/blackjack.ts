@@ -4,6 +4,8 @@ import type {
   GameSettings,
   GameStats,
   HandOutcome,
+  LoungeId,
+  LoungeStatsSummary,
   PlayerHand,
   RoundHistoryItem,
   RoundState,
@@ -622,7 +624,11 @@ function summarizeRoundMessage(
   return msgFields('engine.splitSummary', { wins, pushes, losses })
 }
 
-export function applyRoundToStats(stats: GameStats, settledState: RoundState): GameStats {
+export function applyRoundToStats(
+  stats: GameStats,
+  settledState: RoundState,
+  loungeId?: LoungeId
+): GameStats {
   if (settledState.phase !== 'round-over' || settledState.playerHands.length === 0) {
     return stats
   }
@@ -643,13 +649,16 @@ export function applyRoundToStats(stats: GameStats, settledState: RoundState): G
   let losses = stats.losses
   let pushes = stats.pushes
   let blackjacks = stats.blackjacks
+  let roundWins = 0
 
   for (const hand of settledState.playerHands) {
     if (hand.outcome === 'blackjack') {
       wins += 1
       blackjacks += 1
+      roundWins += 1
     } else if (hand.outcome === 'win') {
       wins += 1
+      roundWins += 1
     } else if (hand.outcome === 'push') {
       pushes += 1
     } else if (hand.outcome === 'lose' || hand.outcome === 'bust') {
@@ -676,7 +685,25 @@ export function applyRoundToStats(stats: GameStats, settledState: RoundState): G
     net,
     outcomes: settledState.playerHands.map((h) => h.outcome),
     dealerTotal,
-    bankrollAfter: settledState.bankroll
+    bankrollAfter: settledState.bankroll,
+    ...(loungeId ? { loungeId } : {})
+  }
+
+  const nextByLounge: Partial<Record<LoungeId, LoungeStatsSummary>> = {}
+  if (stats.byLounge) {
+    for (const [key, summary] of Object.entries(stats.byLounge)) {
+      if (summary) {
+        nextByLounge[key as LoungeId] = { ...summary }
+      }
+    }
+  }
+  if (loungeId) {
+    const prevLounge = nextByLounge[loungeId] ?? { hands: 0, wins: 0, net: 0 }
+    nextByLounge[loungeId] = {
+      hands: prevLounge.hands + settledState.playerHands.length,
+      wins: prevLounge.wins + roundWins,
+      net: prevLounge.net + net
+    }
   }
 
   const maxSideWinPayout = wonSideBets.reduce((max, s) => Math.max(max, s.payout), 0)
@@ -700,6 +727,7 @@ export function applyRoundToStats(stats: GameStats, settledState: RoundState): G
     sideBetWins: (stats.sideBetWins ?? 0) + wonSideBets.length,
     biggestSideBetWin: Math.max(stats.biggestSideBetWin ?? 0, maxSideWinPayout),
     biggestSideBetMultiplier: Math.max(stats.biggestSideBetMultiplier ?? 0, maxSideWinMult),
+    byLounge: nextByLounge,
     history: [historyItem, ...stats.history].slice(0, MAX_HISTORY_ITEMS),
     strategy: {
       ...stats.strategy,

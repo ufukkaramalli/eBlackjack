@@ -430,6 +430,7 @@ export const useGameStore = defineStore('blackjack', () => {
       settings: { ...settings.value },
       stats: {
         ...stats.value,
+        byLounge: { ...(stats.value.byLounge ?? {}) },
         history: stats.value.history.map((item) => ({
           ...item,
           outcomes: [...item.outcomes]
@@ -462,6 +463,7 @@ export const useGameStore = defineStore('blackjack', () => {
     settings.value = { ...loaded.settings }
     stats.value = {
       ...loaded.stats,
+      byLounge: { ...(loaded.stats.byLounge ?? {}) },
       history: [...loaded.stats.history],
       strategy: {
         ...DEFAULT_STRATEGY_STATS,
@@ -625,7 +627,7 @@ export const useGameStore = defineStore('blackjack', () => {
       )
     }
     round.value = settled
-    stats.value = applyRoundToStats(stats.value, settled)
+    stats.value = applyRoundToStats(stats.value, settled, settings.value.loungeId)
     refreshProgression(settled.bankroll)
     playRoundResultSound(settled)
     void persist()
@@ -1221,6 +1223,7 @@ export const useGameStore = defineStore('blackjack', () => {
   function resetStats(): void {
     stats.value = {
       ...DEFAULT_STATS,
+      byLounge: {},
       history: [],
       strategy: {
         ...DEFAULT_STRATEGY_STATS,
@@ -1238,6 +1241,7 @@ export const useGameStore = defineStore('blackjack', () => {
     settings.value = { ...fresh.settings }
     stats.value = {
       ...fresh.stats,
+      byLounge: { ...(fresh.stats.byLounge ?? {}) },
       history: [],
       strategy: {
         ...DEFAULT_STRATEGY_STATS,

@@ -145,6 +145,13 @@ export interface RoundHistoryItem {
   outcomes: HandOutcome[]
   dealerTotal: number
   bankrollAfter?: number
+  loungeId?: LoungeId
+}
+
+export interface LoungeStatsSummary {
+  hands: number
+  wins: number
+  net: number
 }
 
 export interface StrategyMistakeCounts {
@@ -180,6 +187,7 @@ export interface GameStats {
   sideBetWins: number
   biggestSideBetWin: number
   biggestSideBetMultiplier: number
+  byLounge?: Partial<Record<LoungeId, LoungeStatsSummary>>
   history: RoundHistoryItem[]
   strategy: StrategyStats
 }
@@ -259,6 +267,7 @@ export const DEFAULT_STATS: GameStats = {
   sideBetWins: 0,
   biggestSideBetWin: 0,
   biggestSideBetMultiplier: 0,
+  byLounge: {},
   history: [],
   strategy: {
     ...DEFAULT_STRATEGY_STATS,
@@ -274,6 +283,7 @@ export function createDefaultPersistedState(): PersistedState {
       ...DEFAULT_STATS,
       unlockedLounges: [...DEFAULT_STATS.unlockedLounges],
       unlockedBadges: [...DEFAULT_STATS.unlockedBadges],
+      byLounge: {},
       history: [],
       strategy: {
         ...DEFAULT_STRATEGY_STATS,
