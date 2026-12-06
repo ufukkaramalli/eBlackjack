@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { useI18n } from '@renderer/composables/useI18n'
+
+const { t } = useI18n()
 
 const props = defineProps<{
   remaining: number
@@ -19,6 +22,7 @@ const cardLayerCount = computed(() => Math.max(2, Math.round(fillRatio.value * 8
   <div
     class="pointer-events-none hidden md:flex flex-col items-end gap-1.5 select-none opacity-90"
     :class="{ 'animate-pulse': shuffling }"
+    :title="t('shoe.title', { remaining, total })"
   >
     <!-- Smoked-obsidian & brushed-chrome architectural dealer shoe -->
     <div
@@ -49,7 +53,7 @@ const cardLayerCount = computed(() => Math.max(2, Math.round(fillRatio.value * 8
     </div>
 
     <div class="flex items-center gap-1.5 pr-1 text-[10px] uppercase tracking-[0.14em] text-white/45">
-      <span>Shoe</span>
+      <span>{{ t('shoe.label') }}</span>
       <span class="tabular-nums font-semibold text-[#c4ccd6]/85">{{ remaining }}</span>
     </div>
   </div>

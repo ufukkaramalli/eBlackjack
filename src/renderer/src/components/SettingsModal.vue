@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useGameStore } from '@renderer/stores/gameStore'
+import { useI18n } from '@renderer/composables/useI18n'
 import type { GameSettings, TableTheme } from '@shared/types'
 
 defineProps<{
@@ -11,14 +13,15 @@ const emit = defineEmits<{
 }>()
 
 const store = useGameStore()
+const { locale, locales, localeMeta, t, setLocale } = useI18n()
 
 const DECK_OPTIONS: GameSettings['deckCount'][] = [1, 4, 6, 8]
 
-const THEMES: { id: TableTheme; name: string; swatch: string }[] = [
-  { id: 'emerald', name: 'Zümrüt Masa', swatch: 'bg-[#165239]' },
-  { id: 'burgundy', name: 'Bordo Kadife', swatch: 'bg-[#5d1924]' },
-  { id: 'midnight', name: 'Gece Mavisi', swatch: 'bg-[#17314a]' }
-]
+const themes = computed<{ id: TableTheme; name: string; swatch: string }[]>(() => [
+  { id: 'emerald', name: t('settings.theme.emerald'), swatch: 'bg-[#165239]' },
+  { id: 'burgundy', name: t('settings.theme.burgundy'), swatch: 'bg-[#5d1924]' },
+  { id: 'midnight', name: t('settings.theme.midnight'), swatch: 'bg-[#17314a]' }
+])
 
 const BANKROLL_PRESETS = [500, 1000, 2500, 5000]
 </script>
@@ -33,13 +36,14 @@ const BANKROLL_PRESETS = [500, 1000, 2500, 5000]
       <div class="modal-panel max-h-[calc(100vh-2rem)] w-full max-w-lg overflow-y-auto rounded-2xl p-6 text-white">
         <div class="mb-5 flex items-center justify-between border-b border-white/10 pb-3.5">
           <div>
-            <h2 class="font-casino text-xl font-bold text-[#f7f2e7]">Masa Ayarları</h2>
-            <p class="text-xs text-white/55">Kurallar, tema ve ses tercihleri</p>
+            <h2 class="font-casino text-xl font-bold text-[#f7f2e7]">{{ t('settings.title') }}</h2>
+            <p class="text-xs text-white/55">{{ t('settings.subtitle') }}</p>
           </div>
           <button
             id="btn-close-settings"
             type="button"
             class="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 text-white/70 transition hover:bg-white/10 hover:text-white cursor-pointer"
+            :aria-label="t('settings.close')"
             @click="emit('close')"
           >
             ✕
@@ -47,27 +51,52 @@ const BANKROLL_PRESETS = [500, 1000, 2500, 5000]
         </div>
 
         <div class="space-y-5">
-          <!-- Table Theme -->
+          <!-- Language Selector -->
           <div>
             <label class="mb-2 block text-xs font-semibold uppercase tracking-wider text-white/65">
-              Masa Teması
+              {{ t('settings.language') }}
             </label>
-            <div class="grid grid-cols-3 gap-2.5">
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
               <button
-                v-for="t in THEMES"
-                :key="t.id"
-                :id="`btn-theme-${t.id}`"
+                v-for="code in locales"
+                :key="code"
+                :id="`btn-locale-${code}`"
                 type="button"
-                class="flex items-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-medium transition cursor-pointer"
+                class="flex items-center justify-between rounded-xl border px-3 py-2 text-xs font-medium transition cursor-pointer"
                 :class="
-                  store.settings.theme === t.id
+                  locale === code
                     ? 'border-[#d9b466] bg-[#d9b466]/15 text-[#f7e7ba]'
                     : 'border-white/10 bg-white/[0.03] text-white/75 hover:bg-white/[0.07]'
                 "
-                @click="store.updateSettings({ theme: t.id })"
+                @click="setLocale(code)"
               >
-                <span class="h-4 w-4 rounded-full border border-white/30 shrink-0" :class="t.swatch" />
-                <span>{{ t.name }}</span>
+                <span>{{ localeMeta[code].nativeName }}</span>
+                <span class="text-[10px] opacity-65">{{ localeMeta[code].shortCode }}</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Table Theme -->
+          <div>
+            <label class="mb-2 block text-xs font-semibold uppercase tracking-wider text-white/65">
+              {{ t('settings.theme') }}
+            </label>
+            <div class="grid grid-cols-3 gap-2.5">
+              <button
+                v-for="themeOption in themes"
+                :key="themeOption.id"
+                :id="`btn-theme-${themeOption.id}`"
+                type="button"
+                class="flex items-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-medium transition cursor-pointer"
+                :class="
+                  store.settings.theme === themeOption.id
+                    ? 'border-[#d9b466] bg-[#d9b466]/15 text-[#f7e7ba]'
+                    : 'border-white/10 bg-white/[0.03] text-white/75 hover:bg-white/[0.07]'
+                "
+                @click="store.updateSettings({ theme: themeOption.id })"
+              >
+                <span class="h-4 w-4 rounded-full border border-white/30 shrink-0" :class="themeOption.swatch" />
+                <span>{{ themeOption.name }}</span>
               </button>
             </div>
           </div>
@@ -75,7 +104,7 @@ const BANKROLL_PRESETS = [500, 1000, 2500, 5000]
           <!-- Deck Count -->
           <div>
             <label class="mb-2 block text-xs font-semibold uppercase tracking-wider text-white/65">
-              Deste Sayısı (Shoe)
+              {{ t('settings.deckCount') }}
             </label>
             <div class="grid grid-cols-4 gap-2">
               <button
@@ -90,7 +119,7 @@ const BANKROLL_PRESETS = [500, 1000, 2500, 5000]
                 "
                 @click="store.updateSettings({ deckCount: count })"
               >
-                {{ count }} Deste
+                {{ t('settings.deckCountOption', { count }) }}
               </button>
             </div>
           </div>
@@ -98,12 +127,12 @@ const BANKROLL_PRESETS = [500, 1000, 2500, 5000]
           <!-- Soft 17 Rule -->
           <div class="flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3">
             <div>
-              <div class="text-sm font-medium text-white">Krupiye Soft 17 Kuralı</div>
+              <div class="text-sm font-medium text-white">{{ t('settings.dealerRule') }}</div>
               <div class="text-xs text-white/55">
                 {{
                   store.settings.dealerHitsSoft17
-                    ? 'H17 — Krupiye Soft 17\'de kart çeker'
-                    : 'S17 — Krupiye tüm 17\'lerde kalır (Standart)'
+                    ? t('settings.dealerRule.hitSoft17')
+                    : t('settings.dealerRule.standSoft17')
                 }}
               </div>
             </div>
@@ -125,7 +154,7 @@ const BANKROLL_PRESETS = [500, 1000, 2500, 5000]
           <!-- Speed & Sound -->
           <div class="grid grid-cols-2 gap-3">
             <div class="rounded-xl border border-white/10 bg-white/[0.03] p-3">
-              <div class="mb-2 text-xs font-medium text-white/70">Krupiye Hızı</div>
+              <div class="mb-2 text-xs font-medium text-white/70">{{ t('settings.animationSpeed') }}</div>
               <div class="grid grid-cols-2 gap-1.5">
                 <button
                   type="button"
@@ -137,7 +166,7 @@ const BANKROLL_PRESETS = [500, 1000, 2500, 5000]
                   "
                   @click="store.updateSettings({ animationSpeed: 'normal' })"
                 >
-                  Normal
+                  {{ t('settings.speed.normal') }}
                 </button>
                 <button
                   type="button"
@@ -149,13 +178,13 @@ const BANKROLL_PRESETS = [500, 1000, 2500, 5000]
                   "
                   @click="store.updateSettings({ animationSpeed: 'fast' })"
                 >
-                  Hızlı
+                  {{ t('settings.speed.fast') }}
                 </button>
               </div>
             </div>
 
             <div class="rounded-xl border border-white/10 bg-white/[0.03] p-3">
-              <div class="mb-2 text-xs font-medium text-white/70">Ses Efektleri</div>
+              <div class="mb-2 text-xs font-medium text-white/70">{{ t('settings.sound') }}</div>
               <button
                 type="button"
                 class="w-full rounded-lg py-1.5 text-xs font-semibold transition cursor-pointer"
@@ -166,7 +195,7 @@ const BANKROLL_PRESETS = [500, 1000, 2500, 5000]
                 "
                 @click="store.updateSettings({ soundEnabled: !store.settings.soundEnabled })"
               >
-                {{ store.settings.soundEnabled ? 'Açık' : 'Kapalı' }}
+                {{ store.settings.soundEnabled ? t('settings.soundOn') : t('settings.soundOff') }}
               </button>
             </div>
           </div>
@@ -174,11 +203,11 @@ const BANKROLL_PRESETS = [500, 1000, 2500, 5000]
           <!-- Strategy & Card Counting Coach -->
           <div>
             <label class="mb-2 block text-xs font-semibold uppercase tracking-wider text-white/65">
-              Strateji &amp; Kart Sayma Koçu
+              {{ t('settings.coachSection') }}
             </label>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               <div class="rounded-xl border border-white/10 bg-white/[0.03] p-3">
-                <div class="mb-2 text-xs font-medium text-white/75">Strateji Koçu</div>
+                <div class="mb-2 text-xs font-medium text-white/75">{{ t('settings.coachEnabled') }}</div>
                 <button
                   id="btn-setting-coach"
                   type="button"
@@ -190,7 +219,7 @@ const BANKROLL_PRESETS = [500, 1000, 2500, 5000]
                   "
                   @click="store.updateSettings({ coachEnabled: !store.settings.coachEnabled })"
                 >
-                  {{ store.settings.coachEnabled ? 'Açık' : 'Kapalı' }}
+                  {{ store.settings.coachEnabled ? t('settings.soundOn') : t('settings.soundOff') }}
                 </button>
               </div>
 
@@ -198,7 +227,7 @@ const BANKROLL_PRESETS = [500, 1000, 2500, 5000]
                 class="rounded-xl border border-white/10 bg-white/[0.03] p-3 transition"
                 :class="{ 'opacity-45': !store.settings.coachEnabled }"
               >
-                <div class="mb-2 text-xs font-medium text-white/75">Hamle Öncesi İpucu</div>
+                <div class="mb-2 text-xs font-medium text-white/75">{{ t('settings.showMoveHints') }}</div>
                 <button
                   id="btn-setting-hints"
                   type="button"
@@ -211,7 +240,7 @@ const BANKROLL_PRESETS = [500, 1000, 2500, 5000]
                   "
                   @click="store.updateSettings({ showMoveHints: !store.settings.showMoveHints })"
                 >
-                  {{ store.settings.showMoveHints ? 'Açık' : 'Kapalı' }}
+                  {{ store.settings.showMoveHints ? t('settings.soundOn') : t('settings.soundOff') }}
                 </button>
               </div>
 
@@ -219,7 +248,7 @@ const BANKROLL_PRESETS = [500, 1000, 2500, 5000]
                 class="rounded-xl border border-white/10 bg-white/[0.03] p-3 transition"
                 :class="{ 'opacity-45': !store.settings.coachEnabled }"
               >
-                <div class="mb-2 text-xs font-medium text-white/75">Hi-Lo Kart Sayacı</div>
+                <div class="mb-2 text-xs font-medium text-white/75">{{ t('settings.countingEnabled') }}</div>
                 <button
                   id="btn-setting-counting"
                   type="button"
@@ -234,7 +263,7 @@ const BANKROLL_PRESETS = [500, 1000, 2500, 5000]
                     store.updateSettings({ cardCountingEnabled: !store.settings.cardCountingEnabled })
                   "
                 >
-                  {{ store.settings.cardCountingEnabled ? 'Açık' : 'Kapalı' }}
+                  {{ store.settings.cardCountingEnabled ? t('settings.soundOn') : t('settings.soundOff') }}
                 </button>
               </div>
             </div>
@@ -244,7 +273,7 @@ const BANKROLL_PRESETS = [500, 1000, 2500, 5000]
           <div>
             <div class="mb-2 flex items-center justify-between">
               <label class="text-xs font-semibold uppercase tracking-wider text-white/65">
-                Başlangıç Kasası
+                {{ t('settings.startingBankroll') }}
               </label>
               <button
                 id="btn-refill-now"
@@ -252,7 +281,7 @@ const BANKROLL_PRESETS = [500, 1000, 2500, 5000]
                 class="text-xs font-medium text-[#f0d28c] hover:underline cursor-pointer"
                 @click="store.refillBankroll()"
               >
-                Kasayı Şimdi Yenile
+                {{ t('settings.refillNow') }}
               </button>
             </div>
             <div class="grid grid-cols-4 gap-2">
@@ -276,19 +305,24 @@ const BANKROLL_PRESETS = [500, 1000, 2500, 5000]
           <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3">
             <div class="min-w-0 flex-1">
               <div class="text-sm font-medium text-white">
-                Uygulama Sürümü
+                {{ t('settings.versionLabel') }}
                 <span v-if="store.appVersion" class="ml-1.5 tabular-nums text-xs font-semibold text-slate-300">
                   v{{ store.appVersion }}
                 </span>
               </div>
               <div class="text-xs text-white/55">
                 <template v-if="store.updateChecking">
-                  Güncellemeler kontrol ediliyor...
+                  {{ t('settings.checkingUpdates') }}
                 </template>
                 <template v-else-if="store.isUpdateDownloading">
                   <div class="mt-1 flex items-center gap-2.5">
                     <span class="tabular-nums text-emerald-300 font-medium">
-                      v{{ store.updateState?.latestVersion }} indiriliyor... %{{ store.updateState?.downloadPercent ?? 0 }}
+                      {{
+                        t('update.downloading', {
+                          version: store.updateState?.latestVersion ?? '',
+                          progress: store.updateState?.downloadPercent ?? 0
+                        })
+                      }}
                     </span>
                     <div
                       class="h-1.5 w-24 overflow-hidden rounded-full bg-white/15"
@@ -306,27 +340,27 @@ const BANKROLL_PRESETS = [500, 1000, 2500, 5000]
                 </template>
                 <template v-else-if="store.isUpdateDownloaded">
                   <span class="text-emerald-300 font-medium">
-                    v{{ store.updateState?.latestVersion }} kurulum için hazır
+                    {{ t('update.ready', { version: store.updateState?.latestVersion ?? '' }) }}
                   </span>
                 </template>
                 <template v-else-if="store.hasUpdateDownloadError">
                   <span class="text-amber-300 font-medium">
-                    İndirme başarısız oldu
+                    {{ t('update.downloadFailed') }}
                   </span>
                 </template>
                 <template v-else-if="store.hasAvailableUpdate">
                   <span class="text-emerald-300 font-medium">
-                    Yeni sürüm mevcut: v{{ store.updateState?.latestVersion }}
+                    {{ t('update.available', { version: store.updateState?.latestVersion ?? '' }) }}
                   </span>
                 </template>
                 <template v-else-if="store.updateState?.status === 'up-to-date'">
-                  En güncel sürümü kullanıyorsun
+                  {{ t('update.upToDate') }}
                 </template>
                 <template v-else-if="store.updateState?.status === 'error'">
-                  Güncelleme sunucusuna ulaşılamadı
+                  {{ t('update.error', { message: '' }) }}
                 </template>
                 <template v-else>
-                  GitHub Releases üzerinden kontrol edilir
+                  {{ t('update.releaseSource') }}
                 </template>
               </div>
             </div>
@@ -339,7 +373,7 @@ const BANKROLL_PRESETS = [500, 1000, 2500, 5000]
                 class="rounded-lg border border-emerald-400/45 bg-emerald-500/20 px-3 py-1.5 text-xs font-semibold text-emerald-200 transition hover:bg-emerald-500/30 cursor-pointer"
                 @click="store.installUpdateNow()"
               >
-                Yeniden Başlat ve Güncelle
+                {{ t('settings.installUpdate') }}
               </button>
               <template v-else-if="store.hasUpdateDownloadError">
                 <button
@@ -348,7 +382,7 @@ const BANKROLL_PRESETS = [500, 1000, 2500, 5000]
                   class="rounded-lg border border-emerald-400/45 bg-emerald-500/20 px-3 py-1.5 text-xs font-semibold text-emerald-200 transition hover:bg-emerald-500/30 cursor-pointer"
                   @click="store.startUpdateDownload()"
                 >
-                  Tekrar Dene
+                  {{ t('update.retry') }}
                 </button>
                 <button
                   id="btn-settings-fallback-download"
@@ -356,7 +390,7 @@ const BANKROLL_PRESETS = [500, 1000, 2500, 5000]
                   class="rounded-lg border border-white/15 bg-white/[0.06] px-3 py-1.5 text-xs font-medium text-white/80 transition hover:bg-white/15 hover:text-white cursor-pointer"
                   @click="store.openUpdateDownload()"
                 >
-                  Tarayıcıda İndir
+                  {{ t('update.downloadInBrowser') }}
                 </button>
               </template>
               <template v-else-if="store.hasAvailableUpdate">
@@ -367,7 +401,7 @@ const BANKROLL_PRESETS = [500, 1000, 2500, 5000]
                   class="rounded-lg border border-emerald-400/45 bg-emerald-500/20 px-3 py-1.5 text-xs font-semibold text-emerald-200 transition hover:bg-emerald-500/30 cursor-pointer"
                   @click="store.startUpdateDownload()"
                 >
-                  Güncelle
+                  {{ t('update.updateNow') }}
                 </button>
                 <button
                   v-else
@@ -376,7 +410,7 @@ const BANKROLL_PRESETS = [500, 1000, 2500, 5000]
                   class="rounded-lg border border-emerald-400/45 bg-emerald-500/20 px-3 py-1.5 text-xs font-semibold text-emerald-200 transition hover:bg-emerald-500/30 cursor-pointer"
                   @click="store.openUpdateDownload()"
                 >
-                  İndir
+                  {{ t('settings.downloadUpdate') }}
                 </button>
               </template>
               <button
@@ -386,7 +420,7 @@ const BANKROLL_PRESETS = [500, 1000, 2500, 5000]
                 class="rounded-lg border border-white/15 bg-white/[0.06] px-3 py-1.5 text-xs font-semibold text-white/85 transition hover:bg-white/15 hover:text-white disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
                 @click="store.checkForUpdates({ resetDismiss: true })"
               >
-                {{ store.updateChecking ? 'Kontrol...' : 'Kontrol Et' }}
+                {{ store.updateChecking ? t('settings.checkingShort') : t('settings.checkShort') }}
               </button>
             </div>
           </div>
@@ -400,7 +434,7 @@ const BANKROLL_PRESETS = [500, 1000, 2500, 5000]
             class="rounded-lg border border-red-400/30 bg-red-500/10 px-3 py-1.5 text-xs font-medium text-red-300 transition hover:bg-red-500/20 cursor-pointer"
             @click="store.resetAll()"
           >
-            Her Şeyi Sıfırla
+            {{ t('settings.resetAll') }}
           </button>
 
           <button
@@ -408,7 +442,7 @@ const BANKROLL_PRESETS = [500, 1000, 2500, 5000]
             class="rounded-lg bg-white/10 px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-white/20 cursor-pointer"
             @click="emit('close')"
           >
-            Tamam
+            {{ t('settings.ok') }}
           </button>
         </div>
       </div>

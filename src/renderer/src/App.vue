@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useGameStore } from '@renderer/stores/gameStore'
+import { useI18n } from '@renderer/composables/useI18n'
 import TopBar from '@renderer/components/TopBar.vue'
 import HandArea from '@renderer/components/HandArea.vue'
 import ChipTray from '@renderer/components/ChipTray.vue'
@@ -13,6 +14,7 @@ import SettingsModal from '@renderer/components/SettingsModal.vue'
 import logoMark from '@renderer/assets/logo-mark.png'
 
 const store = useGameStore()
+const { t } = useI18n()
 
 const statsOpen = ref(false)
 const settingsOpen = ref(false)
@@ -23,9 +25,11 @@ const showChipTray = computed(
 )
 
 const ruleInscription = computed(() =>
-  store.settings.dealerHitsSoft17
-    ? 'BLACKJACK PAYS 3 TO 2 · INSURANCE PAYS 2 TO 1 · DEALER HITS SOFT 17'
-    : 'BLACKJACK PAYS 3 TO 2 · INSURANCE PAYS 2 TO 1 · DEALER STANDS ON ALL 17s'
+  t('table.rulesLine', {
+    dealerRule: store.settings.dealerHitsSoft17
+      ? t('table.dealerHitsSoft17')
+      : t('table.dealerStands17')
+  }).toUpperCase()
 )
 
 function handleKeyDown(e: KeyboardEvent): void {
@@ -87,8 +91,12 @@ onUnmounted(() => {
         <!-- Downloading -->
         <template v-if="store.isUpdateDownloading">
           <span class="tabular-nums">
-            <strong class="font-semibold text-white">v{{ store.updateState?.latestVersion }}</strong>
-            indiriliyor... %{{ store.updateState?.downloadPercent ?? 0 }}
+            {{
+              t('update.downloading', {
+                version: store.updateState?.latestVersion ?? '',
+                progress: store.updateState?.downloadPercent ?? 0
+              })
+            }}
           </span>
           <div
             class="h-1.5 w-24 overflow-hidden rounded-full bg-white/15 sm:w-32"
@@ -107,8 +115,7 @@ onUnmounted(() => {
         <!-- Downloaded / Ready to install -->
         <template v-else-if="store.isUpdateDownloaded">
           <span>
-            <strong class="font-semibold text-white">v{{ store.updateState?.latestVersion }}</strong>
-            kurulum için hazır
+            {{ t('update.ready', { version: store.updateState?.latestVersion ?? '' }) }}
           </span>
           <button
             id="btn-install-update"
@@ -116,14 +123,14 @@ onUnmounted(() => {
             class="rounded-md border border-emerald-400/50 bg-emerald-500/20 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-100 transition hover:bg-emerald-500/30 cursor-pointer"
             @click="store.installUpdateNow()"
           >
-            Yeniden Başlat ve Güncelle
+            {{ t('settings.installUpdate') }}
           </button>
           <button
             id="btn-dismiss-update"
             type="button"
             class="ml-1 flex h-5 w-5 items-center justify-center rounded text-white/55 transition hover:bg-white/10 hover:text-white cursor-pointer"
-            title="Kapat"
-            aria-label="Güncelleme uyarısını kapat"
+            :title="t('settings.close')"
+            :aria-label="t('update.dismissAria')"
             @click="store.dismissUpdate()"
           >
             ✕
@@ -132,14 +139,14 @@ onUnmounted(() => {
 
         <!-- Download error -->
         <template v-else-if="store.hasUpdateDownloadError">
-          <span>İndirme başarısız oldu</span>
+          <span>{{ t('update.downloadFailed') }}</span>
           <button
             id="btn-retry-update"
             type="button"
             class="rounded-md border border-slate-200/35 bg-white/10 px-2.5 py-0.5 text-[11px] font-semibold text-white transition hover:border-slate-200/60 hover:bg-white/20 cursor-pointer"
             @click="store.startUpdateDownload()"
           >
-            Tekrar Dene
+            {{ t('update.retry') }}
           </button>
           <button
             id="btn-fallback-download"
@@ -147,14 +154,14 @@ onUnmounted(() => {
             class="rounded-md border border-white/15 bg-white/5 px-2.5 py-0.5 text-[11px] font-medium text-white/80 transition hover:bg-white/15 hover:text-white cursor-pointer"
             @click="store.openUpdateDownload()"
           >
-            Tarayıcıda İndir
+            {{ t('update.downloadInBrowser') }}
           </button>
           <button
             id="btn-dismiss-update"
             type="button"
             class="ml-1 flex h-5 w-5 items-center justify-center rounded text-white/55 transition hover:bg-white/10 hover:text-white cursor-pointer"
-            title="Kapat"
-            aria-label="Güncelleme uyarısını kapat"
+            :title="t('settings.close')"
+            :aria-label="t('update.dismissAria')"
             @click="store.dismissUpdate()"
           >
             ✕
@@ -164,10 +171,9 @@ onUnmounted(() => {
         <!-- Update available (auto or manual fallback) -->
         <template v-else-if="store.hasAvailableUpdate">
           <span>
-            Yeni sürüm mevcut:
-            <strong class="font-semibold text-white">v{{ store.updateState?.latestVersion }}</strong>
+            {{ t('update.available', { version: store.updateState?.latestVersion ?? '' }) }}
             <span v-if="store.appVersion" class="ml-1 text-white/50">
-              (mevcut: v{{ store.appVersion }})
+              {{ t('update.currentVersion', { version: store.appVersion }) }}
             </span>
           </span>
           <button
@@ -177,7 +183,7 @@ onUnmounted(() => {
             class="rounded-md border border-emerald-400/50 bg-emerald-500/20 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-100 transition hover:bg-emerald-500/30 cursor-pointer"
             @click="store.startUpdateDownload()"
           >
-            Güncelle
+            {{ t('update.updateNow') }}
           </button>
           <button
             v-else
@@ -186,14 +192,14 @@ onUnmounted(() => {
             class="rounded-md border border-slate-200/35 bg-white/10 px-2.5 py-0.5 text-[11px] font-semibold text-white transition hover:border-slate-200/60 hover:bg-white/20 cursor-pointer"
             @click="store.openUpdateDownload()"
           >
-            İndir
+            {{ t('settings.downloadUpdate') }}
           </button>
           <button
             id="btn-dismiss-update"
             type="button"
             class="ml-1 flex h-5 w-5 items-center justify-center rounded text-white/55 transition hover:bg-white/10 hover:text-white cursor-pointer"
-            title="Kapat"
-            aria-label="Güncelleme uyarısını kapat"
+            :title="t('settings.close')"
+            :aria-label="t('update.dismissAria')"
             @click="store.dismissUpdate()"
           >
             ✕
@@ -208,7 +214,7 @@ onUnmounted(() => {
         v-if="store.shuffleNotice"
         class="pointer-events-none fixed top-16 left-1/2 z-40 -translate-x-1/2 rounded-full border border-[#d9b466]/50 bg-black/75 px-4 py-1.5 text-xs font-medium text-[#f0d28c] shadow-xl backdrop-blur"
       >
-        Deste yeniden karıştırıldı ({{ store.settings.deckCount }} deste)
+        {{ t('table.reshuffledNotice', { count: store.settings.deckCount }) }}
       </div>
     </Transition>
 
@@ -272,7 +278,7 @@ onUnmounted(() => {
       <!-- Dealer Zone -->
       <section class="relative z-10 flex w-full justify-center">
         <HandArea
-          label="Krupiye"
+          :label="t('table.dealer')"
           :cards="store.round.dealerCards"
           :is-dealer="true"
           :compact="false"
@@ -285,7 +291,7 @@ onUnmounted(() => {
           id="table-status-message"
           class="rounded-full border border-[#d9b466]/20 bg-black/40 px-4 py-1 text-xs sm:text-sm font-medium text-[#f7f2e7] shadow-md backdrop-blur-sm"
         >
-          {{ store.round.message }}
+          {{ store.tableStatusMessage }}
         </div>
 
         <Transition name="fade">
@@ -300,12 +306,12 @@ onUnmounted(() => {
               :show-label="false"
             />
             <span class="text-xs text-[#f0d28c]">
-              Sigorta ${{ store.round.insuranceBet.toLocaleString('en-US') }}
+              {{ t('table.insuranceChipLabel', { amount: store.round.insuranceBet.toLocaleString('en-US') }) }}
               <span v-if="store.round.insuranceOutcome === 'won'" class="ml-1 text-emerald-300 font-semibold">
-                (Kazandı · 2:1)
+                {{ t('table.insuranceWonBadge') }}
               </span>
               <span v-else-if="store.round.insuranceOutcome === 'lost'" class="ml-1 text-red-300">
-                (Kaybedildi)
+                {{ t('table.insuranceLostBadge') }}
               </span>
             </span>
           </div>
@@ -318,7 +324,7 @@ onUnmounted(() => {
           <HandArea
             v-for="(hand, idx) in store.round.playerHands"
             :key="hand.id"
-            :label="isSplitMode ? `El ${idx + 1}` : 'Oyuncu'"
+            :label="isSplitMode ? t('table.handNumber', { index: idx + 1 }) : t('table.player')"
             :cards="hand.cards"
             :bet="hand.bet"
             :is-split="hand.isSplit"
@@ -333,7 +339,7 @@ onUnmounted(() => {
 
         <HandArea
           v-else
-          label="Oyuncu"
+          :label="t('table.player')"
           :cards="[]"
           :bet="store.round.stagedBet"
         />

@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { useGameStore } from '@renderer/stores/gameStore'
+import { useI18n } from '@renderer/composables/useI18n'
 
 const store = useGameStore()
+const { t } = useI18n()
 </script>
 
 <template>
@@ -11,7 +13,7 @@ const store = useGameStore()
     class="flex flex-nowrap items-center justify-center gap-3 w-full max-w-4xl mx-auto"
   >
     <div class="mr-2 text-sm text-white/85 whitespace-nowrap">
-      Sigorta (2:1 ödeme) —
+      {{ t('action.insurancePrompt') }} —
       <span class="tabular-nums font-bold text-[#f0d28c]">
         ${{ store.insuranceCost.toLocaleString('en-US') }}
       </span>
@@ -25,7 +27,7 @@ const store = useGameStore()
       @click="store.chooseInsurance(true)"
     >
       <span v-if="store.activeHintAction === 'take-insurance'" class="mr-1 text-emerald-950">★</span>
-      Sigorta Al
+      {{ t('action.takeInsurance') }}
     </button>
 
     <button
@@ -36,7 +38,7 @@ const store = useGameStore()
       @click="store.chooseInsurance(false)"
     >
       <span v-if="store.activeHintAction === 'decline-insurance'" class="mr-1 text-emerald-300">★</span>
-      Hayır, Devam Et
+      {{ t('action.declineInsurance') }}
     </button>
   </div>
 
@@ -54,7 +56,7 @@ const store = useGameStore()
       @click="store.hit()"
     >
       <span v-if="store.activeHintAction === 'hit'" class="text-emerald-200">★</span>
-      <span>Kart Çek</span>
+      <span>{{ t('action.hit') }}</span>
       <kbd class="rounded bg-black/25 px-1.5 py-0.5 text-[10px] font-semibold text-white/90">H</kbd>
     </button>
 
@@ -67,7 +69,7 @@ const store = useGameStore()
       @click="store.stand()"
     >
       <span v-if="store.activeHintAction === 'stand'" class="text-emerald-700">★</span>
-      <span>Kal</span>
+      <span>{{ t('action.stand') }}</span>
       <kbd class="rounded bg-black/15 px-1.5 py-0.5 text-[10px] font-semibold text-stone-800">S</kbd>
     </button>
 
@@ -80,7 +82,7 @@ const store = useGameStore()
       @click="store.doubleDown()"
     >
       <span v-if="store.activeHintAction === 'double'" class="text-emerald-300">★</span>
-      <span>İkiye Katla</span>
+      <span>{{ t('action.double') }}</span>
       <kbd class="rounded bg-black/30 px-1.5 py-0.5 text-[10px] font-semibold text-[#f4da9c]/90">D</kbd>
     </button>
 
@@ -93,7 +95,7 @@ const store = useGameStore()
       @click="store.split()"
     >
       <span v-if="store.activeHintAction === 'split'" class="text-emerald-300">★</span>
-      <span>Böl</span>
+      <span>{{ t('action.split') }}</span>
       <kbd class="rounded bg-black/30 px-1.5 py-0.5 text-[10px] font-semibold text-white/80">P</kbd>
     </button>
   </div>
@@ -104,6 +106,6 @@ const store = useGameStore()
     class="flex items-center justify-center gap-2.5 w-full text-sm font-medium tracking-wide text-[#f0d28c]"
   >
     <span class="inline-block h-2 w-2 rounded-full bg-[#d9b466] animate-pulse" />
-    <span>Krupiye kart çekiyor...</span>
+    <span>{{ t('action.dealerDrawing') }}</span>
   </div>
 </template>

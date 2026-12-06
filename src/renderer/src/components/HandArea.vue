@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import type { Card, HandOutcome } from '@shared/types'
 import { evaluateHand, formatHandScore } from '@shared/engine/hand'
+import { useI18n } from '@renderer/composables/useI18n'
 import PlayingCard from './PlayingCard.vue'
 import ChipStack from './ChipStack.vue'
 import logoMark from '@renderer/assets/logo-mark.png'
@@ -33,6 +34,8 @@ const props = withDefaults(
   }
 )
 
+const { t } = useI18n()
+
 const evaluation = computed(() =>
   evaluateHand(props.cards, {
     countHidden: false,
@@ -52,27 +55,27 @@ const outcomeBadge = computed(() => {
   switch (props.outcome) {
     case 'blackjack':
       return {
-        text: 'BLACKJACK!',
+        text: t('hand.outcome.blackjack'),
         classes: 'bg-[#d9b466] text-[#171207] font-bold shadow-lg'
       }
     case 'win':
       return {
-        text: 'KAZANDIN',
+        text: t('hand.outcome.win'),
         classes: 'bg-emerald-500 text-emerald-950 font-bold shadow-lg'
       }
     case 'push':
       return {
-        text: 'BERABERE',
+        text: t('hand.outcome.push'),
         classes: 'bg-stone-200 text-stone-900 font-semibold shadow-md'
       }
     case 'bust':
       return {
-        text: 'BUST',
+        text: t('hand.outcome.bust'),
         classes: 'bg-red-600 text-white font-bold shadow-lg'
       }
     case 'lose':
       return {
-        text: 'KAYIP',
+        text: t('hand.outcome.lose'),
         classes: 'bg-red-900/90 text-red-100 border border-red-400/30 font-semibold'
       }
     default:
@@ -210,7 +213,7 @@ const showTableBetChip = computed(() => {
             v-else
             class="mb-[38px] text-[10px] font-medium uppercase tracking-[0.16em] text-[#d9b466]/40"
           >
-            {{ outcome === 'lose' || outcome === 'bust' ? '—' : 'Bahis' }}
+            {{ outcome === 'lose' || outcome === 'bust' ? '—' : t('hand.bet') }}
           </span>
         </div>
       </div>

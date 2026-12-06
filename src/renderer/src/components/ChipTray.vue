@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useGameStore } from '@renderer/stores/gameStore'
+import { useI18n } from '@renderer/composables/useI18n'
 
 const store = useGameStore()
+const { t } = useI18n()
 
 interface ChipDef {
   value: number
@@ -59,9 +61,9 @@ const canAddChip = (val: number): boolean => {
 
 const dealLabel = computed(() => {
   if (isRoundOver.value && store.round.lastBet > 0 && store.round.bankroll >= store.round.lastBet) {
-    return `Tekrar Dağıt ($${store.round.lastBet.toLocaleString('en-US')})`
+    return t('bet.redeal', { amount: store.round.lastBet.toLocaleString('en-US') })
   }
-  return 'Dağıt'
+  return t('bet.deal')
 })
 </script>
 
@@ -71,7 +73,7 @@ const dealLabel = computed(() => {
     <div class="flex items-center gap-2.5 shrink-0">
       <div class="rounded-xl border border-white/10 bg-black/30 px-3.5 py-1.5 text-left min-w-[104px]">
         <div class="text-[10px] uppercase tracking-[0.14em] text-white/50">
-          {{ isRoundOver ? 'Son Bahis' : 'Bahis' }}
+          {{ isRoundOver ? t('bet.lastBet') : t('bet.currentBet') }}
         </div>
         <div class="tabular-nums text-base font-bold text-[#f0d28c] leading-tight">
           ${{ displayBet.toLocaleString('en-US') }}
@@ -86,7 +88,7 @@ const dealLabel = computed(() => {
           :disabled="!isRoundOver && store.round.stagedBet === 0"
           @click="store.clearStagedBet()"
         >
-          Temizle
+          {{ t('bet.clear') }}
         </button>
 
         <button
@@ -97,7 +99,7 @@ const dealLabel = computed(() => {
           :disabled="store.round.bankroll <= 0"
           @click="store.rebet()"
         >
-          Tekrar
+          {{ t('bet.repeat') }}
         </button>
 
         <button
@@ -107,7 +109,7 @@ const dealLabel = computed(() => {
           :disabled="displayBet === 0 || store.round.bankroll <= 0"
           @click="store.doubleStagedBet()"
         >
-          2x
+          {{ t('bet.doubleBet') }}
         </button>
 
         <button
@@ -117,7 +119,7 @@ const dealLabel = computed(() => {
           :disabled="store.round.bankroll <= 0"
           @click="store.allIn()"
         >
-          All-In
+          {{ t('bet.allIn') }}
         </button>
       </div>
     </div>
@@ -155,7 +157,7 @@ const dealLabel = computed(() => {
         <kbd
           class="hidden sm:inline-block rounded bg-black/20 px-1.5 py-0.5 text-[10px] font-semibold text-[#1a1306]/80"
         >
-          Space
+          {{ t('bet.spaceHint') }}
         </kbd>
       </button>
     </div>
