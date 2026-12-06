@@ -109,4 +109,12 @@ describe('Hi-Lo card counting engine', () => {
     expect(nearEnd.advantage).toBe('house')
     expect(nearEnd.betMultiplierHint).toBe('1x minimum')
   })
+
+  it('localizes betMultiplierHint across tr, en, de, and la', () => {
+    expect(computeHiLoSnapshot(0, 260, 'en').betMultiplierHint).toBe('1x standard')
+    expect(computeHiLoSnapshot(4, 104, 'en').betMultiplierHint).toBe('2x–3x bet')
+    expect(computeHiLoSnapshot(6, 52, 'de').betMultiplierHint).toBe('4x Einsatz')
+    expect(computeHiLoSnapshot(-2, 10, 'la').betMultiplierHint).toBe('1x minima')
+    expect(computeHiLoSnapshot(4, 104, 'la').betMultiplierHint).toBe('2x–3x sors')
+  })
 })

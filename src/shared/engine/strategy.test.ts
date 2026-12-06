@@ -342,4 +342,40 @@ describe('Basic Strategy advisor', () => {
     expect(ins.dealerLabel).toBe('As')
     expect(ins.reason).toContain('As')
   })
+
+  it('localizes strategy advice labels and reasons across en, de, and la', () => {
+    const enAdvice = getBasicStrategyAdvice({
+      playerCards: [card('8'), card('8', 'hearts')],
+      dealerUpcard: card('A'),
+      canDouble: true,
+      canSplit: true,
+      dealerHitsSoft17: false,
+      deckCount: 6,
+      locale: 'en'
+    })
+    expect(enAdvice.label).toBe('Split')
+    expect(enAdvice.handLabel).toBe('8,8 pair')
+    expect(enAdvice.dealerLabel).toBe('Ace')
+
+    const deAdvice = getBasicStrategyAdvice({
+      playerCards: [card('10'), card('6')],
+      dealerUpcard: card('10'),
+      canDouble: true,
+      canSplit: false,
+      dealerHitsSoft17: false,
+      deckCount: 6,
+      locale: 'de'
+    })
+    expect(deAdvice.label).toBe('Ziehen')
+    expect(deAdvice.reason).toContain('10')
+
+    const laIns = getInsuranceAdvice({
+      cardCountingEnabled: true,
+      trueCount: 4,
+      locale: 'la'
+    })
+    expect(laIns.label).toBe('Cautionem Sume')
+    expect(laIns.handLabel).toBe('Cautio')
+    expect(laIns.dealerLabel).toBe('As')
+  })
 })

@@ -59,6 +59,10 @@ export const en: TranslationDict = {
   'counting.advantage.player': 'Player Advantage',
   'counting.advantage.neutral': 'Neutral',
   'counting.advantage.dealer': 'House Advantage',
+  'counting.betHint.standard': '1x standard',
+  'counting.betHint.min': '1x minimum',
+  'counting.betHint.medium': '2x–3x bet',
+  'counting.betHint.high': '4x bet',
   'counting.summary.player':
     'Rich shoe (+TC): Favors the player over the house; good spot for higher bets.',
   'counting.summary.neutral':
@@ -91,79 +95,129 @@ export const en: TranslationDict = {
   'coach.feedback.goodDetail': '{chosen} matches basic strategy.',
   'coach.feedback.mistakeDetail': '{recommended} is recommended instead of {chosen}.',
 
-  // Strategy Actions & Reasons
+  // Strategy Labels & Reasons
   'strategy.action.hit': 'Hit',
   'strategy.action.stand': 'Stand',
   'strategy.action.double': 'Double',
   'strategy.action.split': 'Split',
   'strategy.action.insurance': 'Take Insurance',
   'strategy.action.decline_insurance': 'Decline Insurance',
+  'strategy.ace': 'Ace',
+  'strategy.pairHand': '{rank1},{rank2} pair',
+  'strategy.softHand': '{cards} (Soft {total})',
+  'strategy.insuranceHand': 'Insurance',
   'strategy.dealerHas': 'Dealer shows {upcard}',
-  'strategy.reason.blackjack':
-    'Dealer shows {upcard}; you hold a natural 21 (Blackjack), so stand immediately.',
-  'strategy.reason.insuranceTake':
-    'Dealer shows Ace (A) and True Count is {tc} (+3 or higher); insurance is mathematically profitable.',
-  'strategy.reason.insuranceDeclineWithCount':
-    'Dealer shows Ace (A) but True Count is {tc} (below +3); insurance loses money long term in basic strategy.',
-  'strategy.reason.insuranceDeclineBasic':
-    'Dealer shows Ace (A); taking insurance increases the house edge over the long run.',
-  'strategy.reason.pairSplit':
-    'Dealer shows {upcard} and you hold a pair of {pair}; splitting into two hands maximizes expected value.',
-  'strategy.reason.pairDoubleTens':
-    'Dealer shows {upcard} and you hold paired 5s (10); doubling on 10 is much stronger than splitting.',
-  'strategy.reason.pairStandTens':
-    'Dealer shows {upcard} and you hold {pair} (total 20); no reason to split a made 20, stand.',
-  'strategy.reason.softDouble':
-    'Dealer shows {upcard} and you hold {hand} (Ace flexibility); double down safely with zero bust risk.',
-  'strategy.reason.softStand':
-    'Dealer shows {upcard} and you hold {hand}; this total is strong enough to stand without risk.',
-  'strategy.reason.softHit':
-    'Dealer shows {upcard} and you hold {hand}; with an Ace you cannot bust, so hit to improve.',
+  'strategy.reason.pairAces':
+    'With {cards}, splitting Aces gives two strong 11 starts with massive winning potential.',
+  'strategy.reason.pair8s':
+    'With {cards} (hard 16, the toughest hand), splitting gives you two 18 opportunities against dealer {upcard}.',
+  'strategy.reason.pair9sStand':
+    'With {cards} (18) vs dealer {upcard}, your hand is already strong — stand instead of splitting into two weaker hands.',
+  'strategy.reason.pair9sSplit':
+    'Against dealer {upcard}, split {cards} to take advantage of two potential 19+ hands.',
+  'strategy.reason.pair7sSplit':
+    'Against a weak {upcard}, split {cards} (14) to build two separate 17s rather than playing a poor 14.',
+  'strategy.reason.pair6sSplit':
+    'With dealer {upcard} at high risk of busting, split {cards} (12) to press your edge on two hands.',
+  'strategy.reason.pair4sSplit':
+    'Against one of the weakest upcards ({upcard}), split {cards} to set up strong doubles or totals.',
+  'strategy.reason.pair23sSplit':
+    'Against dealer {upcard}, splitting {cards} increases pressure from a low starting pair.',
+  'strategy.reason.soft20Plus':
+    'You already hold {cards} (Soft {total}), an almost unbeatable hand — stand even against dealer {upcard}.',
+  'strategy.reason.soft19Double':
+    'Under H17 rules vs a bust-prone 6, Soft 19 ({cards}) doubles down profitably with zero bust risk.',
+  'strategy.reason.soft19Stand':
+    'Soft 19 ({cards}) is a powerhouse total — keep it intact and stand against dealer {upcard}.',
+  'strategy.reason.soft18Double':
+    'Against a weak {upcard}, double Soft 18 ({cards}) for extra value without risking a bust.',
+  'strategy.reason.soft18StandFromDouble':
+    'With doubling unavailable, standing on Soft 18 ({cards}) against {upcard} is the safest play.',
+  'strategy.reason.soft18Stand':
+    'Dealer {upcard} often lands on 17–18 — stand with your solid Soft 18 ({cards}).',
+  'strategy.reason.soft18Hit':
+    'Against a strong {upcard}, 18 trails too often — your Ace keeps {cards} (Soft 18) safe from busting, so hit.',
+  'strategy.reason.soft17Double':
+    'Against a weak {upcard}, double Soft 17 ({cards}) safely to improve a middling hand.',
+  'strategy.reason.soft17HitFromDouble':
+    'Never stop on Soft 17 ({cards}); hit while the Ace protects you and aim for 18–21.',
+  'strategy.reason.soft17Hit':
+    '17 won’t beat dealer {upcard} often enough — hit {cards} (Soft 17) with zero bust risk.',
+  'strategy.reason.soft1516Double':
+    'Dealer {upcard} carries high bust risk — double Soft {total} ({cards}) to press your advantage.',
+  'strategy.reason.soft1516HitFromDouble':
+    'With Soft {total} ({cards}), hit safely with no risk of busting.',
+  'strategy.reason.soft1516Hit':
+    'With Soft {total} ({cards}), your Ace prevents busting — hit to grow your total.',
+  'strategy.reason.soft1314Double':
+    'Against a weak {upcard}, double Soft {total} ({cards}) safely without bust risk.',
+  'strategy.reason.softLowHit':
+    'You cannot bust on the next draw with Soft {total} ({cards}) — hit against {upcard}.',
   'strategy.reason.hard17Plus':
-    'Dealer shows {upcard} and you hold hard {total}; hitting on 17+ carries high bust risk, so stand.',
-  'strategy.reason.hardPatVsWeak':
-    'Dealer shows a weak {upcard} and you hold {total}; the dealer is likely to bust, so stand.',
-  'strategy.reason.hardHitVsStrong':
-    'Dealer shows a strong {upcard} and you hold {total}; standing is too passive, hit to improve.',
-  'strategy.reason.hardDouble11':
-    'Dealer shows {upcard} and you hold {total}; high chance of drawing a 10 or Ace makes doubling most profitable.',
-  'strategy.reason.hardDouble10':
-    'Dealer shows {upcard} and you hold 10; strong odds of making 20 on one card justify doubling.',
-  'strategy.reason.hardDouble9':
-    'Dealer shows a weak {upcard} and you hold 9; doubling with one card exploits the dealer’s weak spot.',
-  'strategy.reason.hardHitLow':
-    'Dealer shows {upcard} and you hold {total}; you cannot bust on the next card, so hit to build your hand.',
-  'strategy.reason.hardHitDefault':
-    'Dealer shows {upcard} and you hold {total}; hit to raise your total.',
+    'Hitting {cards} ({total}) carries extreme bust risk — always stand even vs {upcard}.',
+  'strategy.reason.hard1316Stand':
+    'Dealer showing {upcard} must draw to 17 and often busts — stand with {total} ({cards}) instead of risking a bust.',
+  'strategy.reason.hard1316Hit':
+    'Against a strong {upcard}, the dealer likely finishes with 17+ — standing on {total} ({cards}) loses long term, so hit.',
+  'strategy.reason.hard12Stand':
+    'Dealer {upcard} has high bust probability — stand on 12 ({cards}) and avoid busting on a 10.',
+  'strategy.reason.hard12Hit':
+    'Dealer {upcard} busts less often than 4–6 — hit 12 ({cards}) rather than sitting on a weak total.',
+  'strategy.reason.hard11Double':
+    'With {cards} (11) vs {upcard}, abundant 10-value cards make doubling for 21 the top play.',
+  'strategy.reason.hard11Hit':
+    'In multi-deck S17 against an Ace, take a regular hit on 11 ({cards}) instead of doubling.',
+  'strategy.reason.hard10Double':
+    'Against {upcard}, {cards} (10) has great odds of hitting 20 — double down.',
+  'strategy.reason.hard10HitStrong':
+    'Your {cards} (10) is a strong start — hit against dealer {upcard}.',
+  'strategy.reason.hard10HitVsHigh':
+    'Against a strong {upcard}, don’t cap 10 ({cards}) at one card — take a regular hit.',
+  'strategy.reason.hard9Double':
+    'Against a weak {upcard}, doubling 9 ({cards}) for a shot at 19 is profitable.',
+  'strategy.reason.hard9HitFromDouble':
+    'With {cards} (9), hit to build a stronger total.',
+  'strategy.reason.hard9Hit':
+    'Against {upcard}, there is no doubling edge on 9 ({cards}) — take a normal hit.',
+  'strategy.reason.hardLowHit':
+    'No card can bust {cards} ({total}) — hit against dealer {upcard}.',
+  'strategy.reason.insuranceTake':
+    'Dealer shows Ace and Hi-Lo True Count is +3 or higher — the shoe is rich in 10s, making insurance profitable.',
+  'strategy.reason.insuranceDecline':
+    'Even against an Ace, the hole card is a 10 only ~30% of the time long term — insurance increases the house edge.',
 
   // Engine Round Messages
-  'engine.readyToBet': 'Place your bet and deal the cards',
-  'engine.placeBetFirst': 'Place a bet first',
-  'engine.insufficientBankroll': 'Insufficient bankroll',
-  'engine.bankrollRefilled': 'Bankroll refilled! Place your bet to play',
-  'engine.insurancePrompt': 'Dealer shows an Ace — Would you like insurance?',
-  'engine.dealerBlackjackWinInsurance': 'Dealer Blackjack! Insurance pays 2:1',
-  'engine.dealerBlackjackPush': 'Dealer Blackjack — Push!',
-  'engine.dealerBlackjack': 'Dealer Blackjack!',
-  'engine.playerBlackjack': 'Blackjack! Paid 3:2!',
-  'engine.turnActive': 'Choose your move',
-  'engine.handBust': 'Bust! Over 21',
-  'engine.nextHand': 'Moved to next hand',
-  'engine.dealerDrawing': 'Dealer is drawing...',
-  'engine.splitLimit': 'Maximum split limit reached',
+  'engine.betPlacePrompt': 'Place a bet and press Deal',
+  'engine.betReady': 'Bet ready — press Deal',
+  'engine.dealing': 'Dealing cards...',
+  'engine.yourTurn': 'Your turn',
+  'engine.insuranceOffer': 'Dealer shows an Ace — Would you like Insurance?',
+  'engine.noDealerBlackjackTurn': 'No dealer Blackjack — Your turn',
+  'engine.handTurn': 'Your turn for hand {index}',
+  'engine.dealerTurn': 'Dealer is playing...',
+  'engine.splitAces': 'Aces split — one card drawn per hand',
+  'engine.handSplit': 'Hand split — playing hand 1',
+  'engine.roundBlackjack': 'BLACKJACK! Paid 3:2!',
+  'engine.roundDealerBustWin': 'Dealer busted — You win!',
   'engine.roundWin': 'Congratulations, you win!',
+  'engine.roundBothBlackjack': 'Both have Blackjack — Push',
   'engine.roundPush': 'Push — Bet returned',
-  'engine.roundLose': 'Dealer wins',
-  'engine.roundMixed': 'Split hands settled',
+  'engine.roundBust': 'Over 21 (Bust)',
+  'engine.roundDealerBlackjack': 'Dealer has Blackjack',
+  'engine.roundDealerWin': 'Dealer wins',
+  'engine.roundFinished': 'Round complete',
+  'engine.splitAllWin': 'Won all {wins} hands!',
+  'engine.splitAllLose': 'Dealer won all hands',
+  'engine.splitSummary': 'Result: {wins} Win · {pushes} Push · {losses} Loss',
+  'engine.bankrollRefilled': 'Bankroll refilled to ${amount}',
 
   // Settings Modal
   'settings.title': 'Settings',
   'settings.language': 'Language',
   'settings.theme': 'Table Theme',
-  'settings.theme.emerald': 'Emerald',
-  'settings.theme.navy': 'Navy',
-  'settings.theme.burgundy': 'Burgundy',
-  'settings.theme.obsidian': 'Obsidian',
+  'settings.theme.emerald': 'Emerald Table',
+  'settings.theme.burgundy': 'Burgundy Velvet',
+  'settings.theme.midnight': 'Midnight Blue',
   'settings.deckCount': 'Deck Count',
   'settings.deckCountOption': '{count} Decks',
   'settings.dealerRule': 'Dealer Rule',
@@ -197,8 +251,8 @@ export const en: TranslationDict = {
 
   // Updates
   'update.available': 'New version available: v{version}',
-  'update.downloading': 'Downloading update... {progress}%',
-  'update.ready': 'v{version} downloaded and ready to install.',
+  'update.downloading': 'Downloading v{version}... {progress}%',
+  'update.ready': 'v{version} is ready to install.',
   'update.upToDate': 'You are up to date.',
   'update.checking': 'Checking for updates...',
   'update.error': 'Update error: {message}',
