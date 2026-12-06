@@ -71,7 +71,7 @@ function toggleSound(): void {
       </div>
     </div>
 
-    <!-- Right: Bankroll & Play Controls -->
+    <!-- Right: Bankroll & Sound -->
     <div class="flex items-center gap-2.5 sm:gap-3">
       <!-- Bankroll pill -->
       <div
@@ -91,51 +91,6 @@ function toggleSound(): void {
           {{ t('topbar.refill') }}
         </button>
       </div>
-
-      <!-- Coach Mode Quick Toggle -->
-      <button
-        id="btn-toggle-coach"
-        type="button"
-        class="flex h-9 items-center gap-1.5 rounded-xl border px-3 text-xs font-medium transition cursor-pointer"
-        :class="
-          store.settings.coachEnabled
-            ? 'border-emerald-400/40 bg-emerald-500/15 text-emerald-100 hover:bg-emerald-500/25'
-            : 'border-white/10 bg-white/[0.04] text-white/65 hover:border-white/25 hover:text-white'
-        "
-        :title="store.settings.coachEnabled ? t('topbar.coachDisableTitle') : t('topbar.coachEnableTitle')"
-        :aria-label="t('topbar.coachToggleAria')"
-        @click="store.toggleCoach()"
-      >
-        <span
-          class="inline-block h-1.5 w-1.5 rounded-full"
-          :class="store.settings.coachEnabled ? 'bg-emerald-400' : 'bg-white/35'"
-        />
-        <span>{{ t('topbar.coach') }}</span>
-      </button>
-
-      <!-- AI Tablemates Quick Toggle -->
-      <button
-        id="btn-toggle-ai-seats"
-        type="button"
-        class="hidden sm:flex h-9 items-center gap-1.5 rounded-xl border px-3 text-xs font-medium transition cursor-pointer"
-        :class="
-          store.settings.aiTablematesEnabled
-            ? 'border-[#d9b466]/45 bg-[#d9b466]/14 text-[#f5dea4] hover:bg-[#d9b466]/22'
-            : 'border-white/10 bg-white/[0.04] text-white/65 hover:border-white/25 hover:text-white'
-        "
-        :title="
-          store.settings.aiTablematesEnabled
-            ? t('topbar.tablematesDisableTitle')
-            : t('topbar.tablematesEnableTitle')
-        "
-        @click="store.toggleAiTablemates()"
-      >
-        <span
-          class="inline-block h-1.5 w-1.5 rounded-full"
-          :class="store.settings.aiTablematesEnabled ? 'bg-[#d9b466]' : 'bg-white/35'"
-        />
-        <span>{{ t('topbar.tablemates') }}</span>
-      </button>
 
       <!-- Sound Toggle -->
       <button

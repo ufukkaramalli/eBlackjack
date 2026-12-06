@@ -135,8 +135,9 @@ export const useGameStore = defineStore('blackjack', () => {
         hasUpdateDownloadError.value)
   )
 
-  const dealerDelayMs = computed(() => (settings.value.animationSpeed === 'fast' ? 240 : 520))
-  const dealStepMs = computed(() => (settings.value.animationSpeed === 'fast' ? 65 : 135))
+  const dealerDelayMs = computed(() => (settings.value.animationSpeed === 'fast' ? 380 : 920))
+  const dealStepMs = computed(() => (settings.value.animationSpeed === 'fast' ? 120 : 280))
+  const shufflePauseMs = computed(() => (settings.value.animationSpeed === 'fast' ? 420 : 950))
 
   const activeLounge = computed(() => getLoungeDefinition(settings.value.loungeId))
   const canLeaveTable = computed(
@@ -656,7 +657,7 @@ export const useGameStore = defineStore('blackjack', () => {
 
         if (action === 'stand') {
           aiSeats.value[idx] = { ...cur, lastActionKey: 'ai.action.stand' }
-          await delay(Math.floor(dealerDelayMs.value * 0.45))
+          await delay(Math.floor(dealerDelayMs.value * 0.55))
           break
         }
 
@@ -683,7 +684,7 @@ export const useGameStore = defineStore('blackjack', () => {
           }
           soundManager.playCard()
           syncCountFromState(round.value)
-          await delay(Math.floor(dealerDelayMs.value * 0.65))
+          await delay(Math.floor(dealerDelayMs.value * 0.75))
           break
         }
 
@@ -694,7 +695,7 @@ export const useGameStore = defineStore('blackjack', () => {
         }
         soundManager.playCard()
         syncCountFromState(round.value)
-        await delay(Math.floor(dealerDelayMs.value * 0.65))
+        await delay(Math.floor(dealerDelayMs.value * 0.75))
       }
 
       aiSeats.value[idx] = { ...aiSeats.value[idx], isActive: false }
@@ -705,9 +706,10 @@ export const useGameStore = defineStore('blackjack', () => {
     if (round.value.phase !== 'dealer-turn' || isDealerAnimating.value) return
     isDealerAnimating.value = true
     try {
+      await delay(Math.floor(dealerDelayMs.value * 0.45))
       await runAiTablemateTurns()
 
-      await delay(Math.floor(dealerDelayMs.value * 0.65))
+      await delay(Math.floor(dealerDelayMs.value * 0.75))
       round.value = revealDealerHoleCard(round.value)
       syncCountFromState(round.value)
       soundManager.playFlip()
@@ -724,7 +726,7 @@ export const useGameStore = defineStore('blackjack', () => {
         soundManager.playCard()
       }
 
-      await delay(Math.floor(dealerDelayMs.value * 0.6))
+      await delay(Math.floor(dealerDelayMs.value * 0.7))
       const settled = settleRound(round.value)
       finalizeSettledRound(settled)
     } finally {
@@ -855,7 +857,7 @@ export const useGameStore = defineStore('blackjack', () => {
       if (next.reshuffledThisRound) {
         resetCardCount()
         triggerShuffleNotice()
-        await delay(dealStepMs.value * 2)
+        await delay(shufflePauseMs.value)
       }
 
       const finalHand = next.playerHands[0]
@@ -936,7 +938,7 @@ export const useGameStore = defineStore('blackjack', () => {
         for (let idx = 0; idx < aiSeats.value.length; idx++) {
           const cardsDrawn: typeof finalHand.cards = []
           for (let c = 0; c < 2; c++) {
-            await delay(Math.floor(dealStepMs.value * 0.65))
+            await delay(Math.floor(dealStepMs.value * 0.8))
             const drawRes = drawFromShoe(activeShoe, settings.value.deckCount, true)
             activeShoe = drawRes.shoe
             if (drawRes.reshuffled) {
