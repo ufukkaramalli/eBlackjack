@@ -1,8 +1,6 @@
 <script setup lang="ts">
-import { computed } from 'vue'
 import { useGameStore } from '@renderer/stores/gameStore'
 import { useI18n } from '@renderer/composables/useI18n'
-import type { GameSettings, TableTheme } from '@shared/types'
 
 defineProps<{
   open: boolean
@@ -14,15 +12,6 @@ const emit = defineEmits<{
 
 const store = useGameStore()
 const { locale, locales, localeMeta, t, setLocale } = useI18n()
-
-const DECK_OPTIONS: GameSettings['deckCount'][] = [1, 4, 6, 8]
-
-const themes = computed<{ id: TableTheme; name: string; swatch: string }[]>(() => [
-  { id: 'emerald', name: t('settings.theme.emerald'), swatch: 'bg-[#165239]' },
-  { id: 'burgundy', name: t('settings.theme.burgundy'), swatch: 'bg-[#5d1924]' },
-  { id: 'midnight', name: t('settings.theme.midnight'), swatch: 'bg-[#17314a]' },
-  { id: 'obsidian', name: t('settings.theme.obsidian'), swatch: 'bg-[#161a20]' }
-])
 
 const BANKROLL_PRESETS = [500, 1000, 2500, 5000]
 </script>
@@ -73,54 +62,6 @@ const BANKROLL_PRESETS = [500, 1000, 2500, 5000]
               >
                 <span>{{ localeMeta[code].nativeName }}</span>
                 <span class="text-[10px] opacity-65">{{ localeMeta[code].shortCode }}</span>
-              </button>
-            </div>
-          </div>
-
-          <!-- Table Theme -->
-          <div>
-            <label class="mb-2 block text-xs font-semibold uppercase tracking-wider text-white/65">
-              {{ t('settings.theme') }}
-            </label>
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-              <button
-                v-for="themeOption in themes"
-                :key="themeOption.id"
-                :id="`btn-theme-${themeOption.id}`"
-                type="button"
-                class="flex items-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-medium transition cursor-pointer"
-                :class="
-                  store.settings.theme === themeOption.id
-                    ? 'border-[#d9b466] bg-[#d9b466]/15 text-[#f7e7ba]'
-                    : 'border-white/10 bg-white/[0.03] text-white/75 hover:bg-white/[0.07]'
-                "
-                @click="store.updateSettings({ theme: themeOption.id })"
-              >
-                <span class="h-4 w-4 rounded-full border border-white/30 shrink-0" :class="themeOption.swatch" />
-                <span>{{ themeOption.name }}</span>
-              </button>
-            </div>
-          </div>
-
-          <!-- Deck Count -->
-          <div>
-            <label class="mb-2 block text-xs font-semibold uppercase tracking-wider text-white/65">
-              {{ t('settings.deckCount') }}
-            </label>
-            <div class="grid grid-cols-4 gap-2">
-              <button
-                v-for="count in DECK_OPTIONS"
-                :key="count"
-                type="button"
-                class="rounded-xl border py-2 text-xs font-semibold transition cursor-pointer"
-                :class="
-                  store.settings.deckCount === count
-                    ? 'border-[#d9b466] bg-[#d9b466]/15 text-[#f7e7ba]'
-                    : 'border-white/10 bg-white/[0.03] text-white/75 hover:bg-white/[0.07]'
-                "
-                @click="store.updateSettings({ deckCount: count })"
-              >
-                {{ t('settings.deckCountOption', { count }) }}
               </button>
             </div>
           </div>
