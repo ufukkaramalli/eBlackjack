@@ -141,12 +141,8 @@ export const useGameStore = defineStore('blackjack', () => {
 
   const activeLounge = computed(() => getLoungeDefinition(settings.value.loungeId))
   const isCoachSupported = computed(() => activeLounge.value.coachAllowed)
-  const isCoachActive = computed(
-    () => activeLounge.value.coachAllowed && settings.value.coachEnabled
-  )
-  const isCardCountingActive = computed(
-    () => isCoachActive.value && settings.value.cardCountingEnabled
-  )
+  const isCoachActive = computed(() => activeLounge.value.coachAllowed)
+  const isCardCountingActive = computed(() => activeLounge.value.coachAllowed)
   const canLeaveTable = computed(
     () =>
       !isDealerAnimating.value &&
@@ -243,7 +239,7 @@ export const useGameStore = defineStore('blackjack', () => {
   })
 
   const activeHintAction = computed<StrategyAction | null>(() => {
-    if (!isCoachActive.value || !settings.value.showMoveHints) return null
+    if (!isCoachActive.value || !hintPeeked.value) return null
     return currentAdvice.value?.action ?? null
   })
 

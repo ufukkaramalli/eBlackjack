@@ -269,8 +269,6 @@ export const de: TranslationDict = {
   'settings.tablemates': 'KI-Tischnachbarn',
   'settings.tablematesDesc': '2 KI-Spieler neben dir (offene Karten zählen zum Hi-Lo-Count)',
   'settings.coachSection': 'Strategie- & Zähl-Coach',
-  'settings.coachBasicOnlyNote':
-    'Nur in der Classic Lounge aktiv; höhere Salons werden ohne Hilfen gespielt.',
   'settings.coachEnabled': 'Strategie-Coach',
   'settings.countingEnabled': 'Hi-Lo Kartenzähler',
   'settings.showMoveHints': 'Zug-Hinweis vorab',

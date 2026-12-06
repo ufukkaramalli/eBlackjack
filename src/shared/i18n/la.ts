@@ -268,8 +268,6 @@ export const la: TranslationDict = {
   'settings.tablemates': 'Sodales Mensae (AI)',
   'settings.tablematesDesc': 'Duo lusores AI ad latus (chartae apertae ad Hi-Lo numerantur)',
   'settings.coachSection': 'Magister Artis et Numerandi',
-  'settings.coachBasicOnlyNote':
-    'In solo Classic Lounge viget; mensae superiores sine auxilio luduntur.',
   'settings.coachEnabled': 'Magister Artis',
   'settings.countingEnabled': 'Numeratio Hi-Lo',
   'settings.showMoveHints': 'Monita Ante Consilium',
