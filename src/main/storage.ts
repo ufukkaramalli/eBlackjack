@@ -1,6 +1,7 @@
 import { app } from 'electron'
 import { promises as fs } from 'fs'
 import { join } from 'path'
+import { isLocale } from '@shared/i18n'
 import {
   createDefaultPersistedState,
   DEFAULT_SETTINGS,
@@ -36,6 +37,10 @@ function sanitizeState(raw: unknown): PersistedState {
   const validThemes = ['emerald', 'burgundy', 'midnight'] as const
   if (!validThemes.includes(settings.theme)) {
     settings.theme = DEFAULT_SETTINGS.theme
+  }
+
+  if (!isLocale(settings.locale)) {
+    settings.locale = DEFAULT_SETTINGS.locale
   }
 
   if (typeof settings.coachEnabled !== 'boolean') {

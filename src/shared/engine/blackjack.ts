@@ -1,3 +1,4 @@
+import { t, type TranslationKey } from '../i18n'
 import type {
   Card,
   GameSettings,
@@ -9,6 +10,17 @@ import type {
 } from '../types'
 import { createShoe, drawFromShoe, getCutCardThreshold } from './deck'
 import { evaluateHand } from './hand'
+
+function msgFields(
+  key: TranslationKey,
+  params?: Record<string, string | number>
+): Pick<RoundState, 'message' | 'messageKey' | 'messageParams'> {
+  return {
+    message: t('tr', key, params),
+    messageKey: key,
+    messageParams: params
+  }
+}
 
 const MAX_SPLIT_HANDS = 4
 const MAX_HISTORY_ITEMS = 30
@@ -45,7 +57,7 @@ export function createInitialRoundState(
     activeHandIndex: 0,
     insuranceBet: 0,
     insuranceOutcome: 'none',
-    message: 'Bahis koyup Dağıt tuşuna basın'
+    ...msgFields('engine.betPlacePrompt')
   }
 }
 
@@ -60,7 +72,7 @@ export function addBetChip(state: RoundState, chipValue: number): RoundState {
   return {
     ...baseState,
     stagedBet: baseState.stagedBet + chipValue,
-    message: 'Bahis hazır — Dağıt tuşuna basın'
+    ...msgFields('engine.betReady')
   }
 }
 
@@ -71,7 +83,7 @@ export function setBetAmount(state: RoundState, amount: number): RoundState {
   return {
     ...baseState,
     stagedBet: clamped,
-    message: clamped > 0 ? 'Bahis hazır — Dağıt tuşuna basın' : 'Bahis koyup Dağıt tuşuna basın'
+    ...msgFields(clamped > 0 ? 'engine.betReady' : 'engine.betPlacePrompt')
   }
 }
 
@@ -80,7 +92,7 @@ export function clearBet(state: RoundState): RoundState {
   return {
     ...state,
     stagedBet: 0,
-    message: 'Bahis koyup Dağıt tuşuna basın'
+    ...msgFields('engine.betPlacePrompt')
   }
 }
 
@@ -96,7 +108,7 @@ export function prepareNextBettingPhase(state: RoundState, keepLastBet = false):
     insuranceOutcome: 'none',
     reshuffledThisRound: false,
     stagedBet: nextBet,
-    message: nextBet > 0 ? 'Bahis hazır — Dağıt tuşuna basın' : 'Bahis koyup Dağıt tuşuna basın'
+    ...msgFields(nextBet > 0 ? 'engine.betReady' : 'engine.betPlacePrompt')
   }
 }
 
@@ -157,7 +169,7 @@ export function startDeal(
     insuranceBet: 0,
     insuranceOutcome: 'none',
     phase: 'player-turn',
-    message: 'Sıra sizde'
+    ...msgFields('engine.yourTurn')
   }
 
   const playerEval = evaluateHand(playerHand.cards, { countHidden: true })
@@ -169,7 +181,7 @@ export function startDeal(
     return {
       ...nextState,
       phase: 'insurance',
-      message: 'Krupiye As açtı — Sigorta (Insurance) ister misiniz?'
+      ...msgFields('engine.insuranceOffer')
     }
   }
 
@@ -216,7 +228,7 @@ export function resolveInsurance(state: RoundState, takeInsurance: boolean): Rou
     insuranceBet,
     insuranceOutcome: insuranceBet > 0 ? 'lost' : 'none',
     phase: 'player-turn',
-    message: insuranceBet > 0 ? 'Krupiyede Blackjack yok — Sıra sizde' : 'Sıra sizde'
+    ...msgFields(insuranceBet > 0 ? 'engine.noDealerBlackjackTurn' : 'engine.yourTurn')
   }
 
   if (playerEval.isBlackjack) {
@@ -266,7 +278,7 @@ function advanceTurn(state: RoundState): RoundState {
         ...state,
         activeHandIndex: i,
         phase: 'player-turn',
-        message: `${i + 1}. el için sıranız`
+        ...msgFields('engine.handTurn', { index: i + 1 })
       }
     }
   }
@@ -283,7 +295,7 @@ function advanceTurn(state: RoundState): RoundState {
   return {
     ...state,
     phase: 'dealer-turn',
-    message: 'Krupiye oynuyor...'
+    ...msgFields('engine.dealerTurn')
   }
 }
 
@@ -433,7 +445,7 @@ export function playerSplit(
     reshuffledThisRound: reshuffled,
     bankroll: state.bankroll - active.bet,
     playerHands: hands,
-    message: splittingAces ? 'Aslar bölündü — tek kart çekildi' : 'El bölündü — 1. el oynanıyor'
+    ...msgFields(splittingAces ? 'engine.splitAces' : 'engine.handSplit')
   }
 
   if (handA.isStood) {
@@ -540,14 +552,14 @@ export function settleRound(state: RoundState): RoundState {
     }
   })
 
-  const message = summarizeRoundMessage(settledHands, dealerEval.isBlackjack, dealerEval.isBust)
+  const roundMsg = summarizeRoundMessage(settledHands, dealerEval.isBlackjack, dealerEval.isBust)
 
   return {
     ...revealed,
     bankroll,
     playerHands: settledHands,
     phase: 'round-over',
-    message
+    ...roundMsg
   }
 }
 
@@ -555,22 +567,22 @@ function summarizeRoundMessage(
   hands: PlayerHand[],
   dealerBlackjack: boolean,
   dealerBust: boolean
-): string {
+): Pick<RoundState, 'message' | 'messageKey' | 'messageParams'> {
   if (hands.length === 1) {
     const outcome = hands[0].outcome
     switch (outcome) {
       case 'blackjack':
-        return 'BLACKJACK! 3:2 ödeme kazandınız!'
+        return msgFields('engine.roundBlackjack')
       case 'win':
-        return dealerBust ? 'Krupiye 21\'i aştı — Kazandınız!' : 'Tebrikler, kazandınız!'
+        return msgFields(dealerBust ? 'engine.roundDealerBustWin' : 'engine.roundWin')
       case 'push':
-        return dealerBlackjack ? 'İki taraf da Blackjack — Berabere' : 'Berabere (Push) — Bahis iade edildi'
+        return msgFields(dealerBlackjack ? 'engine.roundBothBlackjack' : 'engine.roundPush')
       case 'bust':
-        return '21\'i aştınız (Bust)'
+        return msgFields('engine.roundBust')
       case 'lose':
-        return dealerBlackjack ? 'Krupiye Blackjack yaptı' : 'Krupiye kazandı'
+        return msgFields(dealerBlackjack ? 'engine.roundDealerBlackjack' : 'engine.roundDealerWin')
       default:
-        return 'El tamamlandı'
+        return msgFields('engine.roundFinished')
     }
   }
 
@@ -578,9 +590,9 @@ function summarizeRoundMessage(
   const pushes = hands.filter((h) => h.outcome === 'push').length
   const losses = hands.length - wins - pushes
 
-  if (wins === hands.length) return `${wins} elin tamamını kazandınız!`
-  if (losses === hands.length) return 'Krupiye tüm elleri kazandı'
-  return `Sonuç: ${wins} Kazanç · ${pushes} Berabere · ${losses} Kayıp`
+  if (wins === hands.length) return msgFields('engine.splitAllWin', { wins })
+  if (losses === hands.length) return msgFields('engine.splitAllLose')
+  return msgFields('engine.splitSummary', { wins, pushes, losses })
 }
 
 export function applyRoundToStats(stats: GameStats, settledState: RoundState): GameStats {

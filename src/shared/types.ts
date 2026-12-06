@@ -1,3 +1,5 @@
+import type { Locale, TranslationKey } from './i18n'
+
 export type Suit = 'spades' | 'hearts' | 'diamonds' | 'clubs'
 
 export type Rank =
@@ -55,6 +57,7 @@ export type GamePhase =
 export type TableTheme = 'emerald' | 'burgundy' | 'midnight'
 
 export interface GameSettings {
+  locale: Locale
   deckCount: 1 | 4 | 6 | 8
   dealerHitsSoft17: boolean
   startingBankroll: number
@@ -129,9 +132,12 @@ export interface RoundState {
   insuranceBet: number
   insuranceOutcome: 'none' | 'won' | 'lost'
   message: string
+  messageKey?: TranslationKey
+  messageParams?: Record<string, string | number>
 }
 
 export const DEFAULT_SETTINGS: GameSettings = {
+  locale: 'tr',
   deckCount: 6,
   dealerHitsSoft17: false,
   startingBankroll: 1000,

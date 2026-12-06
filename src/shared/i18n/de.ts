@@ -60,6 +60,10 @@ export const de: TranslationDict = {
   'counting.advantage.player': 'Spielervorteil',
   'counting.advantage.neutral': 'Neutral',
   'counting.advantage.dealer': 'Hausvorteil',
+  'counting.betHint.standard': '1x Standard',
+  'counting.betHint.min': '1x Minimum',
+  'counting.betHint.medium': '2x–3x Einsatz',
+  'counting.betHint.high': '4x Einsatz',
   'counting.summary.player':
     'Hoher Schuh (+TC): Vorteil für den Spieler; geeignet für höhere Einsätze.',
   'counting.summary.neutral':
@@ -92,79 +96,130 @@ export const de: TranslationDict = {
   'coach.feedback.goodDetail': '{chosen} entspricht der Basisstrategie.',
   'coach.feedback.mistakeDetail': 'Statt {chosen} wird {recommended} empfohlen.',
 
-  // Strategy Actions & Reasons
+  // Strategy Labels & Reasons
   'strategy.action.hit': 'Ziehen',
   'strategy.action.stand': 'Halten',
   'strategy.action.double': 'Verdoppeln',
   'strategy.action.split': 'Teilen',
   'strategy.action.insurance': 'Versichern',
   'strategy.action.decline_insurance': 'Keine Versicherung',
+  'strategy.ace': 'Ass',
+  'strategy.pairHand': '{rank1},{rank2} Paar',
+  'strategy.softHand': '{cards} (Soft {total})',
+  'strategy.insuranceHand': 'Versicherung',
   'strategy.dealerHas': 'Dealer zeigt {upcard}',
-  'strategy.reason.blackjack':
-    'Dealer zeigt {upcard}; du hältst einen natürlichen Blackjack (21), also sofort halten.',
-  'strategy.reason.insuranceTake':
-    'Dealer zeigt Ass (A) und True Count ist {tc} (+3 oder höher); Versicherung ist mathematisch profitabel.',
-  'strategy.reason.insuranceDeclineWithCount':
-    'Dealer zeigt Ass (A), aber True Count ist {tc} (unter +3); Versicherung kostet langfristig Geld.',
-  'strategy.reason.insuranceDeclineBasic':
-    'Dealer zeigt Ass (A); Versicherung erhöht langfristig den Hausvorteil.',
-  'strategy.reason.pairSplit':
-    'Dealer zeigt {upcard} und du hast ein Paar {pair}; Teilen in zwei Hände erhöht den Erwartungswert.',
-  'strategy.reason.pairDoubleTens':
-    'Dealer zeigt {upcard} und du hast ein Paar 5er (10); 10 zu verdoppeln ist stärker als zu teilen.',
-  'strategy.reason.pairStandTens':
-    'Dealer zeigt {upcard} und du hast {pair} (Summe 20); eine starke 20 nicht teilen, sondern halten.',
-  'strategy.reason.softDouble':
-    'Dealer zeigt {upcard} und du hast {hand} (Ass-Flexibilität); ohne Überkauf-Risiko verdoppeln.',
-  'strategy.reason.softStand':
-    'Dealer zeigt {upcard} und du hast {hand}; stark genug, um ohne Risiko zu halten.',
-  'strategy.reason.softHit':
-    'Dealer zeigt {upcard} und du hast {hand}; mit einem Ass kannst du nicht überkaufen, also ziehen.',
+  'strategy.reason.pairAces':
+    'Mit {cards} eröffnet das Teilen von Assen zwei starke 11er-Starts mit maximaler Gewinnchance.',
+  'strategy.reason.pair8s':
+    'Mit {cards} (Summe 16, die schwächste Hand) schaffst du durch Teilen zwei 18er-Chancen gegen {upcard}.',
+  'strategy.reason.pair9sStand':
+    'Gegen {upcard} ist {cards} (18) bereits stark — halten, statt in zwei schwächere Hände zu teilen.',
+  'strategy.reason.pair9sSplit':
+    'Gegen {upcard} solltest du {cards} teilen, um zwei Hände mit 19+ anzupeilen.',
+  'strategy.reason.pair7sSplit':
+    'Gegen schwache {upcard} lohnt sich das Teilen von {cards} (14) auf zwei 17er-Starts.',
+  'strategy.reason.pair6sSplit':
+    'Da Dealer {upcard} stark überkaufgefährdet ist, teile {cards} (12) für zwei Gewinnchancen.',
+  'strategy.reason.pair4sSplit':
+    'Gegen eine der schwächsten Karten ({upcard}) {cards} teilen und auf Verdoppeln spielen.',
+  'strategy.reason.pair23sSplit':
+    'Gegen {upcard} erhöht das Teilen von {cards} den Druck trotz niedriger Ausgangssumme.',
+  'strategy.reason.soft20Plus':
+    'Du hältst {cards} (Soft {total}), eine kaum schlagbare Hand — auch gegen {upcard} ruhig halten.',
+  'strategy.reason.soft19Double':
+    'Bei H17 gegen eine überkaufgefährdete 6 wird Soft 19 ({cards}) ohne Risiko verdoppelt.',
+  'strategy.reason.soft19Stand':
+    'Soft 19 ({cards}) ist extrem stark — gegen {upcard} nicht verändern und halten.',
+  'strategy.reason.soft18Double':
+    'Gegen schwache {upcard} verdopple Soft 18 ({cards}) für höheren Gewinn ohne Überkauf-Risiko.',
+  'strategy.reason.soft18StandFromDouble':
+    'Wenn Verdoppeln nicht möglich ist, ist Halten mit Soft 18 ({cards}) gegen {upcard} am sichersten.',
+  'strategy.reason.soft18Stand':
+    'Dealer {upcard} landet oft bei 17–18 — halte mit deiner soliden Soft 18 ({cards}).',
+  'strategy.reason.soft18Hit':
+    'Gegen starke {upcard} reicht 18 oft nicht — dein Ass schützt {cards} (Soft 18), also ziehen.',
+  'strategy.reason.soft17Double':
+    'Gegen schwache {upcard} verdopple Soft 17 ({cards}) gefahrlos zur Verbesserung.',
+  'strategy.reason.soft17HitFromDouble':
+    'Bei Soft 17 ({cards}) nicht stehen bleiben — das Ass schützt dich, ziehe Richtung 18–21.',
+  'strategy.reason.soft17Hit':
+    '17 reicht gegen {upcard} selten — ziehe mit {cards} (Soft 17) ohne Überkauf-Risiko.',
+  'strategy.reason.soft1516Double':
+    'Dealer {upcard} überkauft oft — verdopple Soft {total} ({cards}), um den Vorteil zu nutzen.',
+  'strategy.reason.soft1516HitFromDouble':
+    'Ziehe mit Soft {total} ({cards}) gefahrlos ohne Risiko des Überkaufens.',
+  'strategy.reason.soft1516Hit':
+    'Mit Soft {total} ({cards}) verhindert das Ass ein Überkaufen — ziehe für eine stärkere Summe.',
+  'strategy.reason.soft1314Double':
+    'Gegen schwache {upcard} verdopple Soft {total} ({cards}) sicher ohne Überkauf-Risiko.',
+  'strategy.reason.softLowHit':
+    'Mit Soft {total} ({cards}) kannst du mit der nächsten Karte nicht überkaufen — ziehe gegen {upcard}.',
   'strategy.reason.hard17Plus':
-    'Dealer zeigt {upcard} und du hast harte {total}; ab 17 ist das Überkauf-Risiko hoch, also halten.',
-  'strategy.reason.hardPatVsWeak':
-    'Dealer zeigt schwache {upcard} und du hast {total}; der Dealer überkauft oft, also halten.',
-  'strategy.reason.hardHitVsStrong':
-    'Dealer zeigt starke {upcard} und du hast {total}; Halten reicht nicht, ziehe zur Verbesserung.',
-  'strategy.reason.hardDouble11':
-    'Dealer zeigt {upcard} und du hast {total}; hohe Chance auf 10 oder Ass macht Verdoppeln optimal.',
-  'strategy.reason.hardDouble10':
-    'Dealer zeigt {upcard} und du hast 10; gute Chance auf 20 mit einer Karte spricht fürs Verdoppeln.',
-  'strategy.reason.hardDouble9':
-    'Dealer zeigt schwache {upcard} und du hast 9; Verdoppeln nutzt die schwache Dealerkarte aus.',
-  'strategy.reason.hardHitLow':
-    'Dealer zeigt {upcard} und du hast {total}; du kannst mit der nächsten Karte nicht überkaufen, also ziehen.',
-  'strategy.reason.hardHitDefault':
-    'Dealer zeigt {upcard} und du hast {total}; ziehe, um deine Summe zu erhöhen.',
+    'Bei {cards} ({total}) bringt Ziehen hohes Überkauf-Risiko — auch gegen {upcard} immer halten.',
+  'strategy.reason.hard1316Stand':
+    'Dealer {upcard} muss bis 17 ziehen und überkauft oft — halte {total} ({cards}) ohne Risiko.',
+  'strategy.reason.hard1316Hit':
+    'Gegen starke {upcard} erreicht der Dealer meist 17+ — mit {total} ({cards}) zu halten verliert, also ziehen.',
+  'strategy.reason.hard12Stand':
+    'Dealer {upcard} überkauft häufig — halte 12 ({cards}) und riskiere kein Überkaufen mit einer 10.',
+  'strategy.reason.hard12Hit':
+    'Dealer {upcard} überkauft seltener als 4–6 — ziehe auf 12 ({cards}), statt abzuwarten.',
+  'strategy.reason.hard11Double':
+    'Mit {cards} (11) gegen {upcard} macht die Fülle an 10er-Karten das Verdoppeln auf 21 optimal.',
+  'strategy.reason.hard11Hit':
+    'Bei S17 mit mehreren Decks gegen Ass mit 11 ({cards}) normal ziehen statt verdoppeln.',
+  'strategy.reason.hard10Double':
+    'Gegen {upcard} hat {cards} (10) beste Chancen auf 20 — verdopple jetzt.',
+  'strategy.reason.hard10HitStrong':
+    'Deine {cards} (10) ist ein starker Start — ziehe gegen Dealer {upcard}.',
+  'strategy.reason.hard10HitVsHigh':
+    'Gegen starke {upcard} 10 ({cards}) nicht auf eine Karte begrenzen — normal ziehen.',
+  'strategy.reason.hard9Double':
+    'Gegen schwache {upcard} lohnt sich das Verdoppeln von 9 ({cards}) für die Chance auf 19.',
+  'strategy.reason.hard9HitFromDouble':
+    'Ziehe mit {cards} (9), um deine Summe zu vergrößern.',
+  'strategy.reason.hard9Hit':
+    'Gegen {upcard} bietet 9 ({cards}) keinen Verdopplungsvorteil — normal ziehen.',
+  'strategy.reason.hardLowHit':
+    'Keine Karte kann {cards} ({total}) überkaufen — ziehe gegen {upcard}.',
+  'strategy.reason.insuranceTake':
+    'Dealer zeigt Ass und True Count liegt bei +3 oder höher — viele 10er im Schuh machen die Versicherung profitabel.',
+  'strategy.reason.insuranceDecline':
+    'Selbst bei einem Ass liegt nur in ~30 % der Fälle eine 10 verdeckt — Versicherung erhöht langfristig den Hausvorteil.',
 
   // Engine Round Messages
-  'engine.readyToBet': 'Einsatz platzieren und Karten geben',
-  'engine.placeBetFirst': 'Bitte zuerst einen Einsatz platzieren',
-  'engine.insufficientBankroll': 'Unzureichendes Guthaben',
-  'engine.bankrollRefilled': 'Guthaben aufgefüllt! Einsatz platzieren und spielen',
-  'engine.insurancePrompt': 'Dealer zeigt Ass — Versicherung abschließen?',
-  'engine.dealerBlackjackWinInsurance': 'Dealer Blackjack! Versicherung zahlt 2:1',
-  'engine.dealerBlackjackPush': 'Dealer Blackjack — Unentschieden!',
-  'engine.dealerBlackjack': 'Dealer Blackjack!',
-  'engine.playerBlackjack': 'Blackjack! 3:2 gewonnen!',
-  'engine.turnActive': 'Zug wählen',
-  'engine.handBust': 'Überkauft! Über 21',
-  'engine.nextHand': 'Weiter zur nächsten Hand',
-  'engine.dealerDrawing': 'Dealer zieht...',
-  'engine.splitLimit': 'Maximale Anzahl an Teilungen erreicht',
+  'engine.betPlacePrompt': 'Einsatz platzieren und auf Geben drücken',
+  'engine.betReady': 'Einsatz bereit — auf Geben drücken',
+  'engine.dealing': 'Karten werden ausgeteilt...',
+  'engine.yourTurn': 'Du bist am Zug',
+  'engine.insuranceOffer': 'Dealer zeigt Ass — Versicherung abschließen?',
+  'engine.noDealerBlackjackTurn': 'Kein Dealer Blackjack — Du bist am Zug',
+  'engine.handTurn': 'Dein Zug für Hand {index}',
+  'engine.dealerTurn': 'Dealer spielt...',
+  'engine.splitAces': 'Asse geteilt — je eine Karte gezogen',
+  'engine.handSplit': 'Hand geteilt — Hand 1 wird gespielt',
+  'engine.roundBlackjack': 'BLACKJACK! 3:2 Auszahlung gewonnen!',
+  'engine.roundDealerBustWin': 'Dealer überkauft — Gewonnen!',
   'engine.roundWin': 'Glückwunsch, gewonnen!',
-  'engine.roundPush': 'Unentschieden — Einsatz zurückerstattet',
-  'engine.roundLose': 'Bank gewinnt',
-  'engine.roundMixed': 'Geteilte Hände abgeschlossen',
+  'engine.roundBothBlackjack': 'Beide Blackjack — Unentschieden',
+  'engine.roundPush': 'Unentschieden (Push) — Einsatz zurückerstattet',
+  'engine.roundBust': 'Über 21 (Überkauft)',
+  'engine.roundDealerBlackjack': 'Dealer hat Blackjack',
+  'engine.roundDealerWin': 'Bank gewinnt',
+  'engine.roundFinished': 'Runde beendet',
+  'engine.splitAllWin': 'Alle {wins} Hände gewonnen!',
+  'engine.splitAllLose': 'Bank hat alle Hände gewonnen',
+  'engine.splitSummary':
+    'Ergebnis: {wins} Siege · {pushes} Unentschieden · {losses} Niederlagen',
+  'engine.bankrollRefilled': 'Guthaben auf ${amount} aufgefüllt',
 
   // Settings Modal
   'settings.title': 'Einstellungen',
   'settings.language': 'Sprache',
   'settings.theme': 'Tisch-Design',
-  'settings.theme.emerald': 'Smaragd',
-  'settings.theme.navy': 'Marineblau',
-  'settings.theme.burgundy': 'Burgunder',
-  'settings.theme.obsidian': 'Obsidian',
+  'settings.theme.emerald': 'Smaragd-Tisch',
+  'settings.theme.burgundy': 'Burgunder-Samt',
+  'settings.theme.midnight': 'Mitternachtsblau',
   'settings.deckCount': 'Anzahl der Decks',
   'settings.deckCountOption': '{count} Decks',
   'settings.dealerRule': 'Dealer-Regel',
@@ -198,8 +253,8 @@ export const de: TranslationDict = {
 
   // Updates
   'update.available': 'Neue Version verfügbar: v{version}',
-  'update.downloading': 'Update wird heruntergeladen... {progress}%',
-  'update.ready': 'v{version} heruntergeladen und bereit zur Installation.',
+  'update.downloading': 'v{version} wird heruntergeladen... {progress}%',
+  'update.ready': 'v{version} ist zur Installation bereit.',
   'update.upToDate': 'Die App ist aktuell.',
   'update.checking': 'Suche nach Updates...',
   'update.error': 'Update-Fehler: {message}',

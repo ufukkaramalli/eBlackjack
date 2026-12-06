@@ -1,3 +1,4 @@
+import { t, type Locale } from '../i18n'
 import type { Card, Rank } from '../types'
 
 export type CountAdvantage = 'player' | 'house' | 'neutral'
@@ -24,7 +25,11 @@ function normalizeZero(value: number): number {
   return Object.is(value, -0) || value === 0 ? 0 : value
 }
 
-export function computeHiLoSnapshot(runningCount: number, remainingCards: number): HiLoSnapshot {
+export function computeHiLoSnapshot(
+  runningCount: number,
+  remainingCards: number,
+  locale: Locale = 'tr'
+): HiLoSnapshot {
   const safeRemainingCards = Math.max(0, remainingCards)
   const rawDecks = Math.max(0.5, safeRemainingCards / 52)
   const remainingDecks = Math.round(rawDecks * 10) / 10
@@ -32,14 +37,15 @@ export function computeHiLoSnapshot(runningCount: number, remainingCards: number
   const normalizedRunning = normalizeZero(runningCount)
 
   let advantage: CountAdvantage = 'neutral'
-  let betMultiplierHint = '1x standart'
+  let betMultiplierHint = t(locale, 'counting.betHint.standard')
 
   if (trueCount >= 2) {
     advantage = 'player'
-    betMultiplierHint = trueCount >= 4 ? '4x bahis' : '2x–3x bahis'
+    betMultiplierHint =
+      trueCount >= 4 ? t(locale, 'counting.betHint.high') : t(locale, 'counting.betHint.medium')
   } else if (trueCount <= -1) {
     advantage = 'house'
-    betMultiplierHint = '1x minimum'
+    betMultiplierHint = t(locale, 'counting.betHint.min')
   }
 
   return {

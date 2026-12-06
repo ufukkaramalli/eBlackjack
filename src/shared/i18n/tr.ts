@@ -57,6 +57,10 @@ export const tr = {
   'counting.advantage.player': 'Oyuncu Avantajı',
   'counting.advantage.neutral': 'Nötr',
   'counting.advantage.dealer': 'Kasa Avantajı',
+  'counting.betHint.standard': '1x standart',
+  'counting.betHint.min': '1x minimum',
+  'counting.betHint.medium': '2x–3x bahis',
+  'counting.betHint.high': '4x bahis',
   'counting.summary.player':
     'Deste zengin (+TC): Kasa yerine oyuncuya avantajlı, yüksek bahis için uygun.',
   'counting.summary.neutral':
@@ -89,79 +93,129 @@ export const tr = {
   'coach.feedback.goodDetail': '{chosen} temel stratejiyle uyumlu.',
   'coach.feedback.mistakeDetail': '{chosen} yerine {recommended} önerilir.',
 
-  // Strategy Actions & Reasons
+  // Strategy Labels & Reasons
   'strategy.action.hit': 'Kart Çek',
   'strategy.action.stand': 'Kal',
   'strategy.action.double': 'İkiye Katla',
   'strategy.action.split': 'Böl',
   'strategy.action.insurance': 'Sigorta Al',
   'strategy.action.decline_insurance': 'Sigorta Alma',
+  'strategy.ace': 'As',
+  'strategy.pairHand': '{rank1},{rank2} çifti',
+  'strategy.softHand': '{cards} (Soft {total})',
+  'strategy.insuranceHand': 'Sigorta',
   'strategy.dealerHas': 'Yerde {upcard} var',
-  'strategy.reason.blackjack':
-    'Yerde {upcard} var; elinde doğal 21 (Blackjack) ile doğrudan kalınır.',
-  'strategy.reason.insuranceTake':
-    'Yerde As (A) var ve True Count {tc} (+3 ve üzeri); sigorta matematiksel olarak kârlı.',
-  'strategy.reason.insuranceDeclineWithCount':
-    'Yerde As (A) var ama True Count {tc} (+3 altında); temel stratejide sigorta uzun vadede kaybettirir.',
-  'strategy.reason.insuranceDeclineBasic':
-    'Yerde As (A) var; temel stratejide sigorta uzun vadede kasa avantajını artırır.',
-  'strategy.reason.pairSplit':
-    'Yerde {upcard} var, sende {pair} çifti var; eli iki ayrı el olarak bölmek beklenen değeri artırır.',
-  'strategy.reason.pairDoubleTens':
-    "Yerde {upcard} var, sende 5'li çift (10) var; bölmek yerine 10 toplamını ikiye katlamak çok daha güçlü.",
-  'strategy.reason.pairStandTens':
-    'Yerde {upcard} var, sende {pair} (toplam 20) var; bu güçlü eli bölmeye gerek yok, kal.',
-  'strategy.reason.softDouble':
-    'Yerde {upcard} var, sende {hand} (As esnekliği) var; yakma riskin olmadan güçlü karta ikiye katlanır.',
-  'strategy.reason.softStand':
-    'Yerde {upcard} var, sende {hand} var; yeterince güçlü toplam, risk almadan kal.',
-  'strategy.reason.softHit':
-    'Yerde {upcard} var, sende {hand} var; As sayesinde yakma riski yok, elini geliştirmek için kart çek.',
+  'strategy.reason.pairAces':
+    'Elinde {cards} varken As çiftini bölmek iki ayrı 11 başlangıcı ile çok yüksek kazanç şansı verir.',
+  'strategy.reason.pair8s':
+    'Elinde {cards} toplam 16 ile en zayıf eldir — bölerek yerde {upcard} varken iki ayrı 18 şansı kurarsın.',
+  'strategy.reason.pair9sStand':
+    'Yerde {upcard} varken elindeki {cards} (18) zaten güçlü; bölüp iki zayıf ele düşmek yerine kal.',
+  'strategy.reason.pair9sSplit':
+    'Yerde {upcard} varken {cards} çiftini bölerek iki 19+ el çıkarma avantajını kullan.',
+  'strategy.reason.pair7sSplit':
+    'Yerde zayıf {upcard} varken {cards} (14) ile beklemek yerine bölerek iki ayrı 17 kur.',
+  'strategy.reason.pair6sSplit':
+    'Yerde {upcard} (batma adayı) varken {cards} (12) elini bölerek iki elden kazanç kovala.',
+  'strategy.reason.pair4sSplit':
+    'Yerde en zayıf kartlardan {upcard} varken {cards} çiftini bölüp sonrasında ikiye katlama şansı ara.',
+  'strategy.reason.pair23sSplit':
+    'Yerde {upcard} varken {cards} çiftini bölmek düşük toplamda baskıyı artırır.',
+  'strategy.reason.soft20Plus':
+    'Elinde {cards} (Soft {total}) zaten neredeyse yenilmez bir el — yerde {upcard} olsa da riske atmadan kal.',
+  'strategy.reason.soft19Double':
+    'H17 kuralında yerde 6 (batma adayı) varken Soft 19 ({cards}) batma riski olmadan ikiye katlanır.',
+  'strategy.reason.soft19Stand':
+    'Elinde Soft 19 ({cards}) çok güçlü bir skor — yerde {upcard} varken bozmadan kal.',
+  'strategy.reason.soft18Double':
+    'Yerde zayıf {upcard} varken elindeki Soft 18 ({cards}) batma riski olmadan daha yüksek kazanç için ikiye katlanır.',
+  'strategy.reason.soft18StandFromDouble':
+    'İkiye katlama kapalıyken yerde {upcard} karşısında Soft 18 ({cards}) ile kalmak en güvenli seçim.',
+  'strategy.reason.soft18Stand':
+    'Yerde {upcard} varken krupiyenin 17–18 yapma ihtimali yüksek — elindeki Soft 18 ({cards}) ile kal.',
+  'strategy.reason.soft18Hit':
+    'Yerde güçlü {upcard} varken 18 çoğu elde geride kalır — elindeki {cards} (Soft 18) As sayesinde batmaz, kart çek.',
+  'strategy.reason.soft17Double':
+    'Yerde zayıf {upcard} varken Soft 17 ({cards}) elini iyileştirmek için batma riski olmadan ikiye katlanır.',
+  'strategy.reason.soft17HitFromDouble':
+    'Soft 17 ({cards}) ile durulmaz; As seni korurken kart çekip 18–21 ara.',
+  'strategy.reason.soft17Hit':
+    'Yerde {upcard} varken 17 kazanmaya yetmez — elindeki {cards} (Soft 17) batma riski taşımaz, kart çek.',
+  'strategy.reason.soft1516Double':
+    'Yerde {upcard} (yüksek batma riski) varken Soft {total} ({cards}) ile ikiye katlayıp avantajı büyüt.',
+  'strategy.reason.soft1516HitFromDouble':
+    'Elinde Soft {total} ({cards}) varken batma riski olmadan kart çek.',
+  'strategy.reason.soft1516Hit':
+    "Elinde Soft {total} ({cards}) varken As sayesinde 21'i aşmazsın — elini büyütmek için kart çek.",
+  'strategy.reason.soft1314Double':
+    'Yerde zayıf {upcard} varken Soft {total} ({cards}) elinde batma riski olmadan ikiye katlanır.',
+  'strategy.reason.softLowHit':
+    'Elinde Soft {total} ({cards}) varken sonraki kartta batma ihtimalin yok — yerde {upcard} varken çek.',
   'strategy.reason.hard17Plus':
-    'Yerde {upcard} var, sende sert {total} var; 17 ve üzerinde kart çekmek yüksek yakma riski taşır, kal.',
-  'strategy.reason.hardPatVsWeak':
-    'Yerde zayıf {upcard} var, sende {total} var; krupiyenin yanma ihtimali yüksek, risk almadan kal.',
-  'strategy.reason.hardHitVsStrong':
-    'Yerde güçlü {upcard} var, sende {total} var; pasif kalmak yetmez, elini iyileştirmek için kart çek.',
-  'strategy.reason.hardDouble11':
-    'Yerde {upcard} var, sende {total} var; 10 veya As gelme şansı yüksek olduğundan ikiye katlamak en kârlı hamle.',
-  'strategy.reason.hardDouble10':
-    'Yerde {upcard} var, sende 10 var; tek kartla 20 yapma olasılığı yüksek olduğu için ikiye katla.',
-  'strategy.reason.hardDouble9':
-    'Yerde zayıf {upcard} var, sende 9 var; krupiye baskı altındayken tek kartla ikiye katlamak avantajlı.',
-  'strategy.reason.hardHitLow':
-    'Yerde {upcard} var, sende {total} var; yakma ihtimalin yok, elini güçlendirmek için kart çek.',
-  'strategy.reason.hardHitDefault':
-    'Yerde {upcard} var, sende {total} var; toplamı yükseltmek için kart çek.',
+    'Elinde {cards} ({total}) varken kart çekmek çok yüksek batma riski taşır — yerde {upcard} olsa da kal.',
+  'strategy.reason.hard1316Stand':
+    "Yerde {upcard} varken krupiye 17'ye kadar çekmek zorunda ve batma ihtimali yüksek — {total} ({cards}) ile riske girme, kal.",
+  'strategy.reason.hard1316Hit':
+    'Yerde güçlü {upcard} varken krupiye muhtemelen 17+ yapacak — {total} ({cards}) ile beklemek kaybettirir, kart çek.',
+  'strategy.reason.hard12Stand':
+    'Yerde {upcard} varken krupiyenin batma ihtimali yüksek — 12 ({cards}) üzerinde 10 gelip batma riskini alma, kal.',
+  'strategy.reason.hard12Hit':
+    'Yerde {upcard} varken krupiyenin batma şansı 4–6 kadar yüksek değil — 12 ({cards}) ile kalmak yerine kart çek.',
+  'strategy.reason.hard11Double':
+    "Elinde {cards} (11) ve yerde {upcard} varken 10'luk kartların bolluğu sayesinde 21'e çok yakınsın — ikiye katla.",
+  'strategy.reason.hard11Hit':
+    'S17 çok desteli oyunda yerde As varken 11 ({cards}) ile ikiye katlamak yerine normal kart çek.',
+  'strategy.reason.hard10Double':
+    'Yerde {upcard} varken elindeki {cards} (10) ile 20 yakalama şansın çok yüksek — ikiye katla.',
+  'strategy.reason.hard10HitStrong':
+    'Elinde {cards} (10) güçlü başlangıçtır — yerde {upcard} varken kart çek.',
+  'strategy.reason.hard10HitVsHigh':
+    'Yerde güçlü {upcard} varken 10 ({cards}) ikiye katlanmaz — tek kartla kısıtlamadan kart çek.',
+  'strategy.reason.hard9Double':
+    'Yerde zayıf {upcard} varken 9 ({cards}) elini 19 yapma şansıyla ikiye katlamak kârlıdır.',
+  'strategy.reason.hard9HitFromDouble':
+    'Elinde {cards} (9) varken elini büyütmek için kart çek.',
+  'strategy.reason.hard9Hit':
+    'Yerde {upcard} varken 9 ({cards}) ile ikiye katlama avantajı yoktur — normal kart çek.',
+  'strategy.reason.hardLowHit':
+    "Elinde {cards} ({total}) varken hiçbir kart seni 21'in üstüne atmaz — yerde {upcard} varken kart çek.",
+  'strategy.reason.insuranceTake':
+    'Yerde As var ve Hi-Lo True Count +3 üzerinde — destede bol 10’luk kaldığı için sigorta kârlıdır.',
+  'strategy.reason.insuranceDecline':
+    'Yerde As olsa da uzun vadede krupiyenin kapalı kartının 10 olma ihtimali ~%30’dur — sigorta kasa avantajını artırır.',
 
   // Engine Round Messages
-  'engine.readyToBet': 'Bahis koy ve kartları dağıt',
-  'engine.placeBetFirst': 'Önce bahis koymalısın',
-  'engine.insufficientBankroll': 'Yetersiz kasa',
-  'engine.bankrollRefilled': 'Kasa yenilendi! Bahis koy ve oyna',
-  'engine.insurancePrompt': 'Krupiye As açtı — Sigorta almak ister misin?',
-  'engine.dealerBlackjackWinInsurance': 'Krupiye Blackjack! Sigorta 2:1 ödedi',
-  'engine.dealerBlackjackPush': 'Krupiye Blackjack — Berabere!',
-  'engine.dealerBlackjack': 'Krupiye Blackjack!',
-  'engine.playerBlackjack': 'Blackjack! 3:2 kazandın!',
-  'engine.turnActive': 'Hamleni seç',
-  'engine.handBust': "Bust! 21'i aştın",
-  'engine.nextHand': 'Sonraki ele geçildi',
-  'engine.dealerDrawing': 'Krupiye kart çekiyor...',
-  'engine.splitLimit': 'Maksimum bölme sayısına ulaşıldı',
-  'engine.roundWin': 'Tebrikler, kazandın!',
-  'engine.roundPush': 'Berabere — Bahsin iade edildi',
-  'engine.roundLose': 'Kasa kazandı',
-  'engine.roundMixed': 'Bölünmüş eller tamamlandı',
+  'engine.betPlacePrompt': 'Bahis koyup Dağıt tuşuna basın',
+  'engine.betReady': 'Bahis hazır — Dağıt tuşuna basın',
+  'engine.dealing': 'Kartlar dağıtılıyor...',
+  'engine.yourTurn': 'Sıra sizde',
+  'engine.insuranceOffer': 'Krupiye As açtı — Sigorta (Insurance) ister misiniz?',
+  'engine.noDealerBlackjackTurn': 'Krupiyede Blackjack yok — Sıra sizde',
+  'engine.handTurn': '{index}. el için sıranız',
+  'engine.dealerTurn': 'Krupiye oynuyor...',
+  'engine.splitAces': 'Aslar bölündü — tek kart çekildi',
+  'engine.handSplit': 'El bölündü — 1. el oynanıyor',
+  'engine.roundBlackjack': 'BLACKJACK! 3:2 ödeme kazandınız!',
+  'engine.roundDealerBustWin': "Krupiye 21'i aştı — Kazandınız!",
+  'engine.roundWin': 'Tebrikler, kazandınız!',
+  'engine.roundBothBlackjack': 'İki taraf da Blackjack — Berabere',
+  'engine.roundPush': 'Berabere (Push) — Bahis iade edildi',
+  'engine.roundBust': "21'i aştınız (Bust)",
+  'engine.roundDealerBlackjack': 'Krupiye Blackjack yaptı',
+  'engine.roundDealerWin': 'Krupiye kazandı',
+  'engine.roundFinished': 'El tamamlandı',
+  'engine.splitAllWin': '{wins} elin tamamını kazandınız!',
+  'engine.splitAllLose': 'Krupiye tüm elleri kazandı',
+  'engine.splitSummary': 'Sonuç: {wins} Kazanç · {pushes} Berabere · {losses} Kayıp',
+  'engine.bankrollRefilled': 'Kasa ${amount} olarak yenilendi',
 
   // Settings Modal
   'settings.title': 'Ayarlar',
   'settings.language': 'Dil',
   'settings.theme': 'Masa Teması',
-  'settings.theme.emerald': 'Zümrüt',
-  'settings.theme.navy': 'Lacivert',
-  'settings.theme.burgundy': 'Bordo',
-  'settings.theme.obsidian': 'Obsidyen',
+  'settings.theme.emerald': 'Zümrüt Masa',
+  'settings.theme.burgundy': 'Bordo Kadife',
+  'settings.theme.midnight': 'Gece Mavisi',
   'settings.deckCount': 'Deste Sayısı',
   'settings.deckCountOption': '{count} Deste',
   'settings.dealerRule': 'Krupiye Kuralı',
@@ -195,8 +249,8 @@ export const tr = {
 
   // Updates
   'update.available': 'Yeni sürüm mevcut: v{version}',
-  'update.downloading': 'Güncelleme indiriliyor... %{progress}',
-  'update.ready': 'v{version} indirildi ve kuruluma hazır.',
+  'update.downloading': 'v{version} indiriliyor... %{progress}',
+  'update.ready': 'v{version} kurulum için hazır.',
   'update.upToDate': 'Uygulama güncel.',
   'update.checking': 'Güncelleme kontrol ediliyor...',
   'update.error': 'Güncelleme hatası: {message}',
