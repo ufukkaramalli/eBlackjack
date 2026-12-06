@@ -226,6 +226,27 @@ const BANKROLL_PRESETS = [500, 1000, 2500, 5000]
             </button>
           </div>
 
+          <!-- AI Tablemates Toggle -->
+          <div class="flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3">
+            <div>
+              <div class="text-sm font-medium text-white">{{ t('settings.tablemates') }}</div>
+              <div class="text-xs text-white/55">{{ t('settings.tablematesDesc') }}</div>
+            </div>
+            <button
+              id="btn-setting-ai-seats"
+              type="button"
+              class="rounded-lg border px-3 py-1.5 text-xs font-semibold transition cursor-pointer"
+              :class="
+                store.settings.aiTablematesEnabled
+                  ? 'border-emerald-400/40 bg-emerald-500/20 text-emerald-200'
+                  : 'border-white/10 bg-white/5 text-white/60'
+              "
+              @click="store.toggleAiTablemates()"
+            >
+              {{ store.settings.aiTablematesEnabled ? t('settings.soundOn') : t('settings.soundOff') }}
+            </button>
+          </div>
+
           <!-- Strategy & Card Counting Coach -->
           <div>
             <label class="mb-2 block text-xs font-semibold uppercase tracking-wider text-white/65">
