@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { Card, HandOutcome } from '@shared/types'
+import type { Card, HandOutcome, TableTheme } from '@shared/types'
 import { evaluateHand, formatHandScore } from '@shared/engine/hand'
 import { useI18n } from '@renderer/composables/useI18n'
 import PlayingCard from './PlayingCard.vue'
@@ -20,6 +20,8 @@ const props = withDefaults(
     payout?: number
     compact?: boolean
     showDualSoft?: boolean
+    loungeChips?: readonly number[]
+    theme?: TableTheme
   }>(),
   {
     bet: 0,
@@ -210,6 +212,8 @@ const showTableBetChip = computed(() => {
             :amount="bet"
             variant="bet"
             :size="compact ? 'sm' : 'md'"
+            :lounge-chips="loungeChips"
+            :theme="theme"
           />
           <span
             v-else
@@ -227,6 +231,8 @@ const showTableBetChip = computed(() => {
             :amount="profitAmount"
             variant="payout"
             :size="compact ? 'sm' : 'md'"
+            :lounge-chips="loungeChips"
+            :theme="theme"
           />
         </div>
       </Transition>
