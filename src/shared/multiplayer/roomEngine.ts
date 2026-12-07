@@ -981,7 +981,7 @@ export function joinRoom(
       return fail(state, 'SESSION_EXPIRED', 'Session expired')
     }
 
-    const working = cloneState(state)
+    let working = cloneState(state)
     working.seats = working.seats.map((seat) =>
       seat.seatId === existing.seatId
         ? {
@@ -994,6 +994,9 @@ export function joinRoom(
         : seat
     )
     working.lastActivityMs = params.nowMs
+    if (working.phase === 'betting') {
+      working = updateBettingDeadline(working, params.nowMs)
+    }
     return ok(working, [], { seatId: existing.seatId, sessionToken: existing.sessionToken })
   }
 

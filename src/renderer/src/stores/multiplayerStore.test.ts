@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { soundManager } from '@renderer/audio/sound'
-import { MultiplayerClient } from '@renderer/net/multiplayerClient'
+import { MultiplayerClient, type WebSocketLike } from '@renderer/net/multiplayerClient'
 import { t } from '@shared/i18n'
 import type {
   ClientMessage,
@@ -1152,5 +1152,146 @@ describe('multiplayerStore state isolation and live events', () => {
     ws4.triggerUnexpectedClose()
     expect(mp.reconnecting).toBe(true)
     expect(mp.canDeal).toBe(false)
+  })
+
+  it('skips auto-reconnect on close code 4000, cleans session state, and surfaces SESSION_EXPIRED', () => {
+    vi.useFakeTimers()
+    const game = useGameStore()
+    game.updateSettings({ locale: 'en' })
+    const mp = useMultiplayerStore()
+
+    mp.joinRoom({ roomCode: '7K4A9B', nickname: 'Alice' })
+    const ws1 = MockWebSocket.instances[0]
+    ws1.triggerOpen()
+    ws1.triggerMessage({
+      type: 'welcome',
+      seatId: 's0',
+      sessionToken: 'tok-displaced',
+      serverTime: 1000,
+      snapshot: makeSnapshot({
+        roomCode: '7K4A9B',
+        seats: [makeSeat({ seatId: 's0', nickname: 'Alice' })]
+      })
+    })
+    expect(mp.inRoom).toBe(true)
+
+    ws1.triggerUnexpectedClose(4000, 'Session replaced by new connection')
+
+    expect(mp.reconnecting).toBe(false)
+    expect(mp.connecting).toBe(false)
+    expect(mp.inRoom).toBe(false)
+    expect(mp.localSeatId).toBeNull()
+    expect(mp.sessionToken).toBeNull()
+    expect(mp.snapshot).toBeNull()
+    expect(mp.errorMessage).toBe(t('en', 'mp.err.SESSION_EXPIRED'))
+
+    vi.advanceTimersByTime(60_000)
+    expect(MockWebSocket.instances).toHaveLength(1)
+  })
+
+  it('aborts an in-flight handshake before welcome when cancelConnecting() is called', () => {
+    vi.useFakeTimers()
+    const mp = useMultiplayerStore()
+
+    mp.createRoom({
+      nickname: 'Alice',
+      loungeId: 'lounge',
+      startingBankroll: 1000,
+      maxSeats: 4,
+      fillWithAi: false
+    })
+    expect(mp.connecting).toBe(true)
+    expect(mp.inRoom).toBe(false)
+    expect(MockWebSocket.instances).toHaveLength(1)
+
+    const ws = MockWebSocket.instances[0]
+    ws.triggerOpen()
+
+    mp.cancelConnecting()
+    expect(mp.connecting).toBe(false)
+    expect(mp.reconnecting).toBe(false)
+    expect(mp.inRoom).toBe(false)
+    expect(mp.errorMessage).toBeNull()
+    expect(ws.closedWith).toEqual({ code: 1000, reason: 'Client disconnect' })
+
+    // Late welcome on detached socket must not re-enter room
+    ws.triggerMessage({
+      type: 'welcome',
+      seatId: 's0',
+      sessionToken: 'tok-late',
+      serverTime: 1000,
+      snapshot: makeSnapshot()
+    })
+    expect(mp.inRoom).toBe(false)
+
+    vi.advanceTimersByTime(30_000)
+    expect(MockWebSocket.instances).toHaveLength(1)
+
+    // Safe no-op once already inside a room
+    mp.applyServerMessage({
+      type: 'welcome',
+      seatId: 's0',
+      sessionToken: 'tok-active',
+      serverTime: 2000,
+      snapshot: makeSnapshot()
+    })
+    expect(mp.inRoom).toBe(true)
+    mp.cancelConnecting()
+    expect(mp.inRoom).toBe(true)
+  })
+
+  it('MultiplayerClient stops reconnecting on 4000-4099 codes and resets state on sync createWebSocket throw', () => {
+    vi.useFakeTimers()
+    const onClose = vi.fn()
+    const onError = vi.fn()
+    const onReconnectingChange = vi.fn()
+
+    let attempt = 0
+    const client = new MultiplayerClient(
+      { onClose, onError, onReconnectingChange },
+      {
+        createWebSocket: (url) => {
+          attempt += 1
+          if (attempt === 3) {
+            throw new Error('sync dial failure')
+          }
+          return new MockWebSocket(url) as unknown as WebSocketLike
+        }
+      }
+    )
+
+    client.setReconnectSession({ roomCode: '7K4A9B', nickname: 'Ada', sessionToken: 'tok-1' })
+    client.connect('ws://localhost:3121')
+    const ws1 = MockWebSocket.instances[0]
+    ws1.triggerOpen()
+
+    // Non-retryable app close code 4001 must not schedule reconnect
+    ws1.triggerUnexpectedClose(4001, 'Room idle timeout')
+    expect(client.isReconnecting()).toBe(false)
+    expect(onReconnectingChange).toHaveBeenLastCalledWith(false, 0)
+    expect(onClose).toHaveBeenLastCalledWith({
+      code: 4001,
+      reason: 'Room idle timeout',
+      wasClean: false,
+      intentional: false,
+      willReconnect: false
+    })
+    vi.advanceTimersByTime(10_000)
+    expect(MockWebSocket.instances).toHaveLength(1)
+
+    // Reconnect attempt where createWebSocket throws synchronously cleans reconnecting state
+    client.setReconnectSession({ roomCode: '7K4A9B', nickname: 'Ada', sessionToken: 'tok-2' })
+    client.connect('ws://localhost:3121')
+    const ws2 = MockWebSocket.instances[1]
+    ws2.triggerUnexpectedClose(1006, 'drop')
+    expect(client.isReconnecting()).toBe(true)
+
+    vi.advanceTimersByTime(1000)
+    expect(onError).toHaveBeenCalledTimes(1)
+    expect(client.isReconnecting()).toBe(false)
+    expect(onReconnectingChange).toHaveBeenLastCalledWith(false, 0)
+    expect(onClose).toHaveBeenLastCalledWith(
+      expect.objectContaining({ code: 1006, willReconnect: false })
+    )
   })
 })

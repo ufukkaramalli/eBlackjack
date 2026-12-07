@@ -443,32 +443,32 @@ body,
   animation: shoe-riffle 0.42s cubic-bezier(0.22, 1, 0.36, 1) infinite;
 }
 
-/* Floating multiplayer emote bubble (2.4s lifetime) */
+/* Floating multiplayer emote bubble (2.55s > 2.4s store TTL to prevent end-of-animation snap) */
 @keyframes emote-float-rise {
   0% {
     opacity: 0;
-    transform: translate(-50%, 10px) scale(0.72);
+    transform: translateY(10px) scale(0.72);
   }
   12% {
     opacity: 1;
-    transform: translate(-50%, -2px) scale(1.08);
+    transform: translateY(-2px) scale(1.08);
   }
   24% {
     opacity: 1;
-    transform: translate(-50%, -6px) scale(1);
+    transform: translateY(-6px) scale(1);
   }
   80% {
     opacity: 1;
-    transform: translate(-50%, -14px) scale(1);
+    transform: translateY(-14px) scale(1);
   }
   100% {
     opacity: 0;
-    transform: translate(-50%, -24px) scale(0.92);
+    transform: translateY(-24px) scale(0.92);
   }
 }
 
 .emote-float-enter-active {
-  animation: emote-float-rise 2.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: emote-float-rise 2.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
   will-change: transform, opacity;
 }
 
@@ -480,5 +480,5 @@ body,
 
 .emote-float-leave-to {
   opacity: 0;
-  transform: translate(-50%, -24px) scale(0.9);
+  transform: translateY(-24px) scale(0.9);
 }

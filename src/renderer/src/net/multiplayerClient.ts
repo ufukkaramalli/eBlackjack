@@ -185,6 +185,10 @@ export class MultiplayerClient {
     try {
       socket = this.createWebSocket(this.url)
     } catch (err) {
+      this.reconnecting = false
+      this.reconnectSession = null
+      this.reconnectAttempts = 0
+      this.callbacks.onReconnectingChange?.(false, 0)
       this.callbacks.onError?.(err)
       this.callbacks.onClose?.({
         code: 1006,
@@ -261,9 +265,11 @@ export class MultiplayerClient {
       const reason = typeof ev?.reason === 'string' ? ev.reason : ''
       const wasClean = Boolean(ev?.wasClean)
       const intentional = this.intentionalDisconnect
+      const isNonRetryableAppClose = code >= 4000 && code <= 4099
 
       if (
         !intentional &&
+        !isNonRetryableAppClose &&
         this.reconnectSession &&
         this.reconnectAttempts < this.maxReconnectAttempts
       ) {
@@ -292,12 +298,20 @@ export class MultiplayerClient {
         return
       }
 
-      const wasReconnecting = this.reconnecting
-      this.reconnecting = false
-      this.reconnectAttempts = 0
-      if (!intentional && wasReconnecting) {
+      if (!intentional && isNonRetryableAppClose) {
+        this.clearReconnectTimer()
         this.reconnectSession = null
+        this.reconnecting = false
+        this.reconnectAttempts = 0
         this.callbacks.onReconnectingChange?.(false, 0)
+      } else {
+        const wasReconnecting = this.reconnecting
+        this.reconnecting = false
+        this.reconnectAttempts = 0
+        if (!intentional && wasReconnecting) {
+          this.reconnectSession = null
+          this.callbacks.onReconnectingChange?.(false, 0)
+        }
       }
 
       this.callbacks.onClose?.({

@@ -646,4 +646,40 @@ describe('multiplayer roomEngine', () => {
     expect(guestSeat.stagedBet).toBe(0)
     expect(guestSeat.stagedSideBets).toEqual({ perfectPairs: 0, twentyOnePlusThree: 0 })
   })
+
+  it('re-arms betting phaseDeadlineMs when a disconnected bettor reconnects during betting', () => {
+    const room = createRoomState({
+      roomCode: '7K4A9B',
+      hostNickname: 'Host',
+      loungeId: 'monte-carlo', // minBet = 25
+      startingBankroll: 1000,
+      maxSeats: 2,
+      fillWithAi: false,
+      nowMs: 1000
+    })
+    const hostId = room.seats[0].seatId
+    const hostToken = room.seats[0].sessionToken
+
+    // Host stages a valid bet -> betting timer arms
+    let r = stageBetAction(room, hostId, { type: 'set', amount: 50 }, 1100).state
+    expect(r.phaseDeadlineMs).toBe(1100 + MP_TIMERS.bettingMs)
+
+    // Sole bettor disconnects -> phaseDeadlineMs clears to null
+    r = handleDisconnect(r, hostId, 1200).state
+    expect(r.seats[0].connected).toBe(false)
+    expect(r.phaseDeadlineMs).toBeNull()
+
+    // Bettor reconnects via sessionToken during betting -> phaseDeadlineMs re-arms
+    const rejoined = joinRoom(r, {
+      nickname: 'Host',
+      sessionToken: hostToken,
+      nowMs: 2500
+    })
+    expect(rejoined.ok).toBe(true)
+    if (!rejoined.ok) return
+
+    expect(rejoined.state.seats[0].connected).toBe(true)
+    expect(rejoined.state.phase).toBe('betting')
+    expect(rejoined.state.phaseDeadlineMs).toBe(2500 + MP_TIMERS.bettingMs)
+  })
 })

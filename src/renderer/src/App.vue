@@ -92,14 +92,14 @@ function handleKeyDown(e: KeyboardEvent): void {
 
     if (
       (key === ' ' || key === 'enter') &&
-      document.activeElement?.tagName !== 'BUTTON'
+      (document.activeElement?.tagName ?? '').toUpperCase() !== 'BUTTON'
     ) {
       if (mpStore.canRebuy) {
         e.preventDefault()
         mpStore.rebuy()
       } else if (
         (mpStore.snapshot?.phase === 'betting' || mpStore.snapshot?.phase === 'round-over') &&
-        mpStore.canDeal
+        (mpStore.localSeat?.ready || mpStore.canDeal)
       ) {
         e.preventDefault()
         mpStore.toggleReady()
@@ -290,7 +290,7 @@ onUnmounted(() => {
     <!-- Shuffle toast -->
     <Transition name="fade">
       <div
-        v-if="store.shuffleNotice"
+        v-if="!mpStore.inRoom && store.shuffleNotice"
         class="pointer-events-none fixed top-16 left-1/2 z-40 -translate-x-1/2 rounded-full border border-[#d9b466]/50 bg-black/75 px-4 py-1.5 text-xs font-medium text-[#f0d28c] shadow-xl backdrop-blur"
       >
         {{ t('table.reshuffledNotice', { count: store.settings.deckCount }) }}
@@ -581,7 +581,7 @@ onUnmounted(() => {
     <!-- Lounge / Badge Unlock Toast -->
     <Transition name="fade">
       <div
-        v-if="store.unlockNotice"
+        v-if="!mpStore.inRoom && store.unlockNotice"
         id="unlock-toast"
         role="status"
         class="pointer-events-auto fixed right-5 bottom-26 z-40 flex items-center gap-2.5 rounded-xl border border-[#d9b466]/60 bg-[#0d1015]/95 px-4 py-2.5 text-xs font-semibold text-[#f7e7ba] shadow-2xl backdrop-blur-md"

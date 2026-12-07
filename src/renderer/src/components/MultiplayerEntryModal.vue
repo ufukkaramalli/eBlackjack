@@ -59,6 +59,9 @@ function syncFormFromStore(): void {
 }
 
 function handleClose(): void {
+  if (mp.connecting && !mp.inRoom) {
+    mp.cancelConnecting()
+  }
   localError.value = null
   mp.clearError()
   emit('close')
@@ -222,7 +225,8 @@ onBeforeUnmount(() => {
           <span class="leading-relaxed">{{ displayError }}</span>
         </div>
 
-        <div class="space-y-4">
+        <!-- Create / Join Room Form -->
+        <form class="space-y-4" @submit.prevent="handleSubmit">
           <!-- Nickname -->
           <div>
             <label
@@ -275,9 +279,7 @@ onBeforeUnmount(() => {
             </button>
           </div>
 
-          <!-- Create / Join Room Form -->
-          <form class="space-y-4" @submit.prevent="handleSubmit">
-            <template v-if="activeTab === 'create'">
+          <template v-if="activeTab === 'create'">
               <!-- Lounge Rules -->
               <div>
                 <label class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-white/65">
@@ -459,8 +461,7 @@ onBeforeUnmount(() => {
                 }}
               </span>
             </button>
-          </form>
-        </div>
+        </form>
       </div>
     </div>
   </Transition>

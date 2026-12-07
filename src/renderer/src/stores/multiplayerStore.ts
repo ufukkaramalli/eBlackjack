@@ -439,12 +439,23 @@ export const useMultiplayerStore = defineStore('multiplayer', () => {
       return
     }
 
+    const prevError = errorMessage.value
+    if (info.code === 4000) {
+      $resetSession()
+      errorMessage.value = translateMpError(gameStore.settings.locale, 'SESSION_EXPIRED')
+      return
+    }
+
     connecting.value = false
     reconnecting.value = false
     pendingHandshake = null
+    pendingSessionNickname = null
     clearActiveRoomState()
-    if (!errorMessage.value) {
-      errorMessage.value = translateMpError(gameStore.settings.locale, 'CONNECTION_FAILED')
+    if (!prevError) {
+      errorMessage.value = translateMpError(
+        gameStore.settings.locale,
+        info.code === 4001 ? 'SESSION_EXPIRED' : 'CONNECTION_FAILED'
+      )
     }
   }
 
@@ -637,6 +648,18 @@ export const useMultiplayerStore = defineStore('multiplayer', () => {
       : { type: 'join_room', roomCode, nickname }
 
     connectAndSendHandshake(url, nickname, msg)
+  }
+
+  function cancelConnecting(): void {
+    if (!connecting.value || inRoom.value) return
+    pendingHandshake = null
+    pendingSessionNickname = null
+    connecting.value = false
+    reconnecting.value = false
+    errorMessage.value = null
+    activeServerUrl.value = null
+    client.setReconnectSession(null)
+    client.disconnect()
   }
 
   function leaveRoom(): void {
@@ -855,6 +878,7 @@ export const useMultiplayerStore = defineStore('multiplayer', () => {
     lastBetAmount,
     createRoom,
     joinRoom,
+    cancelConnecting,
     leaveRoom,
     addChip,
     setBet,

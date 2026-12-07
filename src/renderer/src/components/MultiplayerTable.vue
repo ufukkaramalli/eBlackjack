@@ -676,7 +676,7 @@ onBeforeUnmount(() => {
             <div
               v-if="localEmote"
               :key="localEmote"
-              class="pointer-events-none absolute -top-9 left-1/2 z-30 flex items-center justify-center rounded-full border border-[#d9b466]/55 bg-[#0c1016]/95 px-2.5 py-1 text-lg leading-none shadow-[0_8px_18px_rgba(0,0,0,0.6)]"
+              class="pointer-events-none absolute -top-9 left-1/2 -translate-x-1/2 z-30 flex items-center justify-center rounded-full border border-[#d9b466]/55 bg-[#0c1016]/95 px-2.5 py-1 text-lg leading-none shadow-[0_8px_18px_rgba(0,0,0,0.6)]"
             >
               {{ EMOTE_GLYPHS[localEmote] }}
             </div>
@@ -697,17 +697,17 @@ onBeforeUnmount(() => {
           </span>
 
           <span
-            v-if="mp.localSeat?.status === 'spectating' && mp.localSeat.hands.length === 0"
-            class="rounded-full border border-white/15 bg-black/45 px-2.5 py-0.5 text-[11px] font-medium text-white/70"
-          >
-            {{ t('mp.spectating') }}
-          </span>
-
-          <span
-            v-else-if="isBetOrRoundOver && mp.localSeat?.ready"
+            v-if="isBetOrRoundOver && mp.localSeat?.ready"
             class="rounded-full border border-emerald-400/45 bg-emerald-500/20 px-2.5 py-0.5 text-[11px] font-bold text-emerald-200"
           >
             ✓ {{ t('mp.ready') }}
+          </span>
+
+          <span
+            v-else-if="mp.localSeat?.status === 'spectating' && mp.localSeat.hands.length === 0"
+            class="rounded-full border border-white/15 bg-black/45 px-2.5 py-0.5 text-[11px] font-medium text-white/70"
+          >
+            {{ t('mp.spectating') }}
           </span>
         </div>
 
@@ -929,16 +929,16 @@ onBeforeUnmount(() => {
       </div>
 
       <!-- Context-Sensitive Betting / Insurance / Action Rail -->
-      <div class="flex flex-1 min-w-0 items-center justify-end">
+      <div class="flex flex-1 min-w-0 items-center overflow-x-auto">
         <Transition name="rail-swap" mode="out-in">
           <!-- Betting / Round-Over Controls -->
           <div
             v-if="isBetOrRoundOver"
             key="mp-betting"
-            class="flex flex-nowrap items-center justify-end gap-2.5 sm:gap-3.5"
+            class="ml-auto flex flex-nowrap items-center gap-2.5 sm:gap-3.5"
           >
             <!-- Bet Readout + Limits -->
-            <div class="hidden md:block rounded-xl border border-white/10 bg-black/30 px-3 py-1.5 text-left min-w-[100px]">
+            <div class="hidden xl:block rounded-xl border border-white/10 bg-black/30 px-3 py-1.5 text-left min-w-[100px]">
               <div class="text-[10px] uppercase tracking-[0.14em] text-white/50 leading-tight">
                 {{ isRoundOver ? t('bet.lastBet') : t('bet.currentBet') }}
               </div>
@@ -1043,7 +1043,7 @@ onBeforeUnmount(() => {
           <div
             v-else-if="mp.snapshot?.phase === 'insurance'"
             key="mp-insurance"
-            class="flex flex-nowrap items-center justify-end gap-3"
+            class="ml-auto flex flex-nowrap items-center gap-3"
           >
             <template v-if="mp.allowInsurance">
               <div class="text-xs sm:text-sm text-white/85 whitespace-nowrap">
@@ -1082,7 +1082,7 @@ onBeforeUnmount(() => {
           <div
             v-else-if="mp.snapshot?.phase === 'player-turns' && mp.canAct"
             key="mp-actions"
-            class="flex flex-nowrap items-center justify-end gap-2 sm:gap-2.5"
+            class="ml-auto flex flex-nowrap items-center gap-2 sm:gap-2.5"
           >
             <button
               id="btn-mp-hit"
@@ -1141,7 +1141,7 @@ onBeforeUnmount(() => {
           <div
             v-else
             key="mp-waiting"
-            class="flex items-center gap-2.5 text-xs sm:text-sm font-medium tracking-wide text-[#f0d28c]"
+            class="ml-auto flex items-center gap-2.5 whitespace-nowrap text-xs sm:text-sm font-medium tracking-wide text-[#f0d28c]"
           >
             <span class="inline-block h-2 w-2 rounded-full bg-[#d9b466] animate-pulse" />
             <span>{{ statusBannerText }}</span>

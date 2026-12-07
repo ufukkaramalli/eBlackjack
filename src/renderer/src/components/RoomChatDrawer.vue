@@ -70,7 +70,7 @@ watch(
 )
 
 watch(
-  () => messages.value.length,
+  () => messages.value[messages.value.length - 1]?.id ?? null,
   () => {
     if (mp.chatOpen) {
       scrollToBottom()

@@ -132,7 +132,7 @@ const isUrgentTurn = computed(
       <div
         v-if="emote"
         :key="emote"
-        class="pointer-events-none absolute -top-8 left-1/2 z-30 flex items-center justify-center rounded-full border border-[#d9b466]/55 bg-[#0c1016]/95 px-2.5 py-1 text-lg leading-none shadow-[0_8px_18px_rgba(0,0,0,0.6)]"
+        class="pointer-events-none absolute -top-8 left-1/2 -translate-x-1/2 z-30 flex items-center justify-center rounded-full border border-[#d9b466]/55 bg-[#0c1016]/95 px-2.5 py-1 text-lg leading-none shadow-[0_8px_18px_rgba(0,0,0,0.6)]"
       >
         {{ EMOTE_GLYPHS[emote] }}
       </div>
@@ -175,7 +175,7 @@ const isUrgentTurn = computed(
         </div>
       </div>
 
-      <!-- Status Pill (Offline / Turn Countdown / Spectating / Ready) -->
+      <!-- Status Pill (Offline / Turn Countdown / Ready / Spectating) -->
       <span
         v-if="!seat.connected"
         class="shrink-0 rounded-md border border-red-400/35 bg-red-950/80 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-red-200"
@@ -194,16 +194,16 @@ const isUrgentTurn = computed(
         {{ timeLeftSec }}s
       </span>
       <span
-        v-else-if="seat.status === 'spectating' && seat.hands.length === 0"
-        class="shrink-0 rounded-md border border-white/15 bg-white/8 px-1.5 py-0.5 text-[9px] font-medium text-white/65"
-      >
-        {{ t('mp.spectating') }}
-      </span>
-      <span
         v-else-if="(phase === 'betting' || phase === 'round-over') && seat.ready"
         class="shrink-0 rounded-md border border-emerald-400/40 bg-emerald-500/20 px-1.5 py-0.5 text-[9px] font-bold text-emerald-200"
       >
         ✓ {{ t('mp.ready') }}
+      </span>
+      <span
+        v-else-if="seat.status === 'spectating' && seat.hands.length === 0"
+        class="shrink-0 rounded-md border border-white/15 bg-white/8 px-1.5 py-0.5 text-[9px] font-medium text-white/65"
+      >
+        {{ t('mp.spectating') }}
       </span>
     </div>
 

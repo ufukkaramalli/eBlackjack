@@ -72,6 +72,7 @@ export async function createMultiplayerServer(
   server.on('upgrade', (request: IncomingMessage, socket: Socket, head: Buffer) => {
     const pathname = parsePathname(request.url)
     if (pathname !== '/ws' && pathname !== '/') {
+      socket.on('error', () => {})
       socket.write('HTTP/1.1 404 Not Found\r\nConnection: close\r\n\r\n')
       socket.destroy()
       return
@@ -186,8 +187,12 @@ export async function createMultiplayerServer(
 
       if (wss.clients.size > 0) {
         await new Promise<void>((resolve) => {
-          const fallback = setTimeout(resolve, 25)
-          const check = setInterval(() => {
+          let check: ReturnType<typeof setInterval>
+          const fallback: ReturnType<typeof setTimeout> = setTimeout(() => {
+            clearInterval(check)
+            resolve()
+          }, 25)
+          check = setInterval(() => {
             if (wss.clients.size === 0) {
               clearTimeout(fallback)
               clearInterval(check)
