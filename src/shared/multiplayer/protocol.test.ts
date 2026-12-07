@@ -1,5 +1,6 @@
 // src/shared/multiplayer/protocol.test.ts
 import { describe, expect, it } from 'vitest'
+import { createDefaultPersistedState } from '../types'
 import {
   MAX_CHAT_LENGTH,
   MAX_MP_PAYLOAD_BYTES,
@@ -213,5 +214,12 @@ describe('multiplayer wire protocol and validators', () => {
         })
       )
     ).toMatchObject({ ok: false, code: 'INVALID_PAYLOAD' })
+  })
+
+  it('includes default multiplayer settings in createDefaultPersistedState()', () => {
+    const state = createDefaultPersistedState()
+    expect(state.settings.multiplayerNickname).toBe('')
+    expect(state.settings.multiplayerServerUrl).toBe('ws://localhost:3121')
+    expect(isValidWsUrl(state.settings.multiplayerServerUrl)).toBe(true)
   })
 })

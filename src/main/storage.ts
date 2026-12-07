@@ -4,6 +4,7 @@ import { join } from 'path'
 import { isLocale } from '@shared/i18n'
 import { BADGE_DEFINITIONS } from '@shared/engine/challenges'
 import { computeUnlockedLounges, isLoungeId } from '@shared/engine/lounges'
+import { isValidWsUrl, sanitizeNickname } from '../shared/multiplayer/protocol'
 import {
   createDefaultPersistedState,
   DEFAULT_SETTINGS,
@@ -24,7 +25,7 @@ function getStatePath(): string {
   return join(app.getPath('userData'), STATE_FILE)
 }
 
-function sanitizeState(raw: unknown): PersistedState {
+export function sanitizeState(raw: unknown): PersistedState {
   const defaults = createDefaultPersistedState()
   if (!raw || typeof raw !== 'object') return defaults
 
@@ -71,6 +72,16 @@ function sanitizeState(raw: unknown): PersistedState {
   if (typeof settings.hideCountValues !== 'boolean') {
     settings.hideCountValues = DEFAULT_SETTINGS.hideCountValues
   }
+
+  settings.multiplayerNickname =
+    typeof settings.multiplayerNickname === 'string'
+      ? (sanitizeNickname(settings.multiplayerNickname) ?? '')
+      : DEFAULT_SETTINGS.multiplayerNickname
+
+  settings.multiplayerServerUrl =
+    typeof settings.multiplayerServerUrl === 'string' && isValidWsUrl(settings.multiplayerServerUrl)
+      ? settings.multiplayerServerUrl.trim()
+      : DEFAULT_SETTINGS.multiplayerServerUrl
 
   const rawStats: Partial<GameStats> =
     data.stats && typeof data.stats === 'object' ? data.stats : {}

@@ -134,6 +134,8 @@ export interface GameSettings {
   cardCountingEnabled: boolean
   showMoveHints: boolean
   hideCountValues: boolean
+  multiplayerNickname: string
+  multiplayerServerUrl: string
 }
 
 export interface RoundHistoryItem {
@@ -233,7 +235,9 @@ export const DEFAULT_SETTINGS: GameSettings = {
   coachEnabled: true,
   cardCountingEnabled: true,
   showMoveHints: true,
-  hideCountValues: false
+  hideCountValues: false,
+  multiplayerNickname: '',
+  multiplayerServerUrl: 'ws://localhost:3121'
 }
 
 export const DEFAULT_STRATEGY_STATS: StrategyStats = {
