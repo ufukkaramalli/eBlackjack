@@ -214,8 +214,16 @@ async function copyRoomCode(): Promise<void> {
   }, 1800)
 }
 
+function syncTheme(): void {
+  const targetTheme = mp.inRoom
+    ? mp.activeLounge.recommendedTheme
+    : gameStore.settings.theme
+  document.documentElement.setAttribute('data-theme', targetTheme)
+}
+
 function toggleSound(): void {
   gameStore.updateSettings({ soundEnabled: !gameStore.settings.soundEnabled })
+  syncTheme()
 }
 
 function handleDocumentClick(e: MouseEvent): void {
@@ -271,9 +279,9 @@ function handleKeyDown(e: KeyboardEvent): void {
 }
 
 watch(
-  () => [mp.inRoom, mp.activeLounge.recommendedTheme, gameStore.settings.theme] as const,
-  ([inRoom, loungeTheme, offlineTheme]) => {
-    document.documentElement.setAttribute('data-theme', inRoom ? loungeTheme : offlineTheme)
+  () => [mp.inRoom, mp.activeLounge.recommendedTheme, gameStore.settings] as const,
+  () => {
+    syncTheme()
   },
   { immediate: true }
 )
