@@ -699,13 +699,14 @@ function dealRound(
     events.push(soundEvent('shuffle'))
   }
 
-  // Validate active bettors vs spectators; refund/clear any sub-minBet staged wagers
+  // Validate connected active bettors vs spectators; refund/clear disconnected or sub-minBet staged wagers
   const activeSeatIds = new Set<string>()
   const wagersBySeat = new Map<string, { bet: number; sideBets: SideBetWagers }>()
 
   working.seats = sortSeatsByIndex(working.seats).map((seat) => {
     const sideBetTotal = sumSideBets(seat.stagedSideBets)
     const valid =
+      seat.connected &&
       seat.stagedBet >= lounge.minBet &&
       seat.stagedBet <= lounge.maxBet &&
       seat.stagedBet + sideBetTotal <= seat.bankroll

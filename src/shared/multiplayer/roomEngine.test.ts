@@ -595,4 +595,55 @@ describe('multiplayer roomEngine', () => {
     expect(r.seats).toHaveLength(1)
     expect(r.phase).toBe('dealer-turn')
   })
+
+  it('excludes seats disconnected during betting from dealRound without charging bankroll', () => {
+    const room = createRoomState({
+      roomCode: '7K4A9B',
+      hostNickname: 'Host',
+      loungeId: 'lounge',
+      startingBankroll: 1000,
+      maxSeats: 2,
+      fillWithAi: false,
+      nowMs: 1000
+    })
+    const joined = joinRoom(room, { nickname: 'Guest', nowMs: 1050 })
+    if (!joined.ok) throw new Error('join failed')
+
+    let r = joined.state
+    const hostId = r.seats[0].seatId
+    const guestId = joined.seatId
+    r.shoe = [
+      c('h1', '10'),
+      c('d1', '7'),
+      c('h2', '9'),
+      c('d2', '10'),
+      ...padShoe()
+    ]
+
+    r = stageBetAction(r, hostId, { type: 'set', amount: 100 }, 1100).state
+    r = stageBetAction(r, guestId, { type: 'set', amount: 100 }, 1150).state
+    r = toggleSideBet(r, guestId, 'perfectPairs', 'add', 1160, 25).state
+    r = toggleSideBet(r, guestId, 'twentyOnePlusThree', 'add', 1170, 25).state
+
+    // Guest disconnects during betting, then Host starts the round
+    r = handleDisconnect(r, guestId, 1200).state
+    r = setReady(r, hostId, true, 1250).state
+
+    expect(r.phase).toBe('player-turns')
+    expect(r.activeTurnSeatId).toBe(hostId)
+
+    const hostSeat = r.seats.find((s) => s.seatId === hostId)!
+    const guestSeat = r.seats.find((s) => s.seatId === guestId)!
+
+    expect(hostSeat.status).toBe('active')
+    expect(hostSeat.hands).toHaveLength(1)
+    expect(hostSeat.bankroll).toBe(900)
+
+    expect(guestSeat.connected).toBe(false)
+    expect(guestSeat.status).toBe('spectating')
+    expect(guestSeat.hands).toHaveLength(0)
+    expect(guestSeat.bankroll).toBe(1000)
+    expect(guestSeat.stagedBet).toBe(0)
+    expect(guestSeat.stagedSideBets).toEqual({ perfectPairs: 0, twentyOnePlusThree: 0 })
+  })
 })
