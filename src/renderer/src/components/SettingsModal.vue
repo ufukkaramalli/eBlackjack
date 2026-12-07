@@ -1,8 +1,10 @@
 <script setup lang="ts">
+import { ref, watch } from 'vue'
+import { isValidWsUrl } from '@shared/multiplayer/protocol'
 import { useGameStore } from '@renderer/stores/gameStore'
 import { useI18n } from '@renderer/composables/useI18n'
 
-defineProps<{
+const props = defineProps<{
   open: boolean
 }>()
 
@@ -14,6 +16,46 @@ const store = useGameStore()
 const { locale, locales, localeMeta, t, setLocale } = useI18n()
 
 const BANKROLL_PRESETS = [500, 1000, 2500, 5000]
+
+const mpServerUrlInput = ref(store.settings.multiplayerServerUrl)
+const mpServerUrlInvalid = ref(false)
+
+function syncMpServerUrl(): void {
+  mpServerUrlInput.value = store.settings.multiplayerServerUrl
+  mpServerUrlInvalid.value = false
+}
+
+function handleMpServerUrlInput(): void {
+  const trimmed = mpServerUrlInput.value.trim()
+  if (isValidWsUrl(trimmed)) {
+    mpServerUrlInvalid.value = false
+    if (trimmed !== store.settings.multiplayerServerUrl) {
+      store.updateSettings({ multiplayerServerUrl: trimmed })
+    }
+  } else {
+    mpServerUrlInvalid.value = true
+  }
+}
+
+watch(
+  () => props.open,
+  (isOpen) => {
+    if (isOpen) {
+      syncMpServerUrl()
+    }
+  },
+  { immediate: true }
+)
+
+watch(
+  () => store.settings.multiplayerServerUrl,
+  (nextUrl) => {
+    if (nextUrl !== mpServerUrlInput.value.trim()) {
+      mpServerUrlInput.value = nextUrl
+      mpServerUrlInvalid.value = false
+    }
+  }
+)
 </script>
 
 <template>
@@ -192,6 +234,35 @@ const BANKROLL_PRESETS = [500, 1000, 2500, 5000]
                 ${{ amount.toLocaleString('en-US') }}
               </button>
             </div>
+          </div>
+
+          <!-- Multiplayer Server URL -->
+          <div class="rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3">
+            <label
+              for="input-mp-server-url"
+              class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-white/65"
+            >
+              {{ t('settings.multiplayerServerUrl') }}
+            </label>
+            <input
+              id="input-mp-server-url"
+              v-model="mpServerUrlInput"
+              type="text"
+              placeholder="ws://localhost:3121"
+              class="w-full rounded-lg border bg-black/35 px-3 py-2 font-mono text-xs text-white placeholder-white/35 outline-none transition focus:bg-black/50"
+              :class="
+                mpServerUrlInvalid
+                  ? 'border-amber-400/70 focus:border-amber-400'
+                  : 'border-white/15 focus:border-[#d9b466]/70'
+              "
+              @input="handleMpServerUrlInput"
+            />
+            <p
+              class="mt-1.5 text-[11px]"
+              :class="mpServerUrlInvalid ? 'text-amber-300' : 'text-white/50'"
+            >
+              {{ t('settings.multiplayerServerUrlHint') }}
+            </p>
           </div>
           <!-- App Version & Update Check -->
           <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3">

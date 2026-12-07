@@ -11,6 +11,7 @@ import type { Locale } from '@shared/i18n'
 import type { TableTheme } from '@shared/types'
 import { useGameStore } from '@renderer/stores/gameStore'
 import { useI18n } from '@renderer/composables/useI18n'
+import MultiplayerEntryModal from '@renderer/components/MultiplayerEntryModal.vue'
 import logoMark from '@renderer/assets/logo-mark.png'
 
 const emit = defineEmits<{
@@ -22,6 +23,7 @@ const store = useGameStore()
 const { locale, locales, localeMeta, t, setLocale } = useI18n()
 
 const activeTab = ref<'lounges' | 'badges'>('lounges')
+const mpModalOpen = ref(false)
 const localeMenuOpen = ref(false)
 const localeMenuRef = ref<HTMLElement | null>(null)
 
@@ -229,7 +231,19 @@ function toggleSound(): void {
             </p>
           </div>
 
-          <div class="flex items-center gap-2 shrink-0">
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              id="btn-lobby-multiplayer"
+              type="button"
+              class="flex items-center gap-2 rounded-xl border border-[#d9b466]/70 bg-gradient-to-b from-[#e7c578]/25 to-[#b88c38]/20 px-3.5 py-2 text-xs font-bold text-[#f7e7ba] shadow-md transition hover:border-[#d9b466] hover:brightness-110 active:scale-[0.99] cursor-pointer"
+              @click="mpModalOpen = true"
+            >
+              <span>{{ t('mp.lobbyButton') }}</span>
+              <span class="rounded-full border border-[#d9b466]/60 bg-[#d9b466]/25 px-1.5 py-0.5 text-[9px] font-extrabold tracking-wider text-[#f7e7ba]">
+                {{ t('mp.lobbyBadge') }}
+              </span>
+            </button>
+
             <button
               id="lobby-tab-lounges"
               type="button"
@@ -431,5 +445,10 @@ function toggleSound(): void {
         </div>
       </div>
     </main>
+
+    <MultiplayerEntryModal
+      :open="mpModalOpen"
+      @close="mpModalOpen = false"
+    />
   </div>
 </template>
