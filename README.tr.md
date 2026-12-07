@@ -59,12 +59,29 @@ Türkçe (**TR**), İngilizce (**EN**), Almanca (**DE**) ve Latince (**LA**) ara
 
 | Kısayol | İşlem |
 | --- | --- |
-| `Space` / `Enter` | Dağıt / Tekrar Bahis |
+| `Space` / `Enter` | Dağıt / Tekrar Bahis (Multiplayer'da Hazırım / Kasa Yenile) |
 | `H` | Kart Çek (Hit) |
 | `S` | Kal (Stand) |
 | `D` | İkiye Katla (Double Down) |
 | `P` | Böl (Split) |
-| `Esc` | Açık pencereyi kapat |
+| `Esc` | Açık pencereyi, skor tablosunu veya oda sohbetini kapat |
+
+---
+
+## Multiplayer Sunucuyu Kendin Barındırma (Docker)
+
+Paylaşılabilir `E21-XXXXXX` oda kodlarıyla **2–5 oyunculu** canlı **Arkadaş Masası** oturumları (isteğe bağlı AI ile boş koltuk doldurma, Kasa Yenile / İzleyici desteği, hızlı tepkiler, masa sohbeti ve solo kasa/istatistiklerden izole yardımcısız online masa kuralları) çalıştırmak için hafif Node WebSocket sunucusunu Docker ile başlatabilirsiniz:
+
+```bash
+docker compose up -d
+```
+
+- **Ortam değişkenleri:** `PORT=3121` (`${PORT:-3121}:3121` eşlemesiyle) ve `MAX_ROOMS=50` (`docker-compose.yml` veya ortam değişkenleriyle özelleştirilebilir).
+- **Sağlık kontrolü:** Sunucunun ayakta olduğunu `GET /health` uç noktasıyla doğrulayın (ör. `curl http://localhost:3121/health`); dönen JSON yanıtı:
+  ```json
+  { "ok": true, "rooms": 0, "clients": 0 }
+  ```
+- **Uygulamadan bağlanma:** TLS sonlandırmalı bir reverse proxy arkasında `wss://your-domain` adresini (veya yerel ağda `ws://host:3121`) **Ayarlar** (**Multiplayer Sunucu Adresi**) ekranından ya da Lobideki **Arkadaş Masası** (**Masa Kur** / **Masaya Katıl**) penceresindeki **Sunucu Adresi** alanından girebilirsiniz.
 
 ---
 
@@ -86,6 +103,8 @@ npm run dev
 | `npm run test:watch` | Vitest'i izleme (watch) modunda çalıştırır |
 | `npm run typecheck` | TypeScript tip kontrolü yapar (`tsc` + `vue-tsc`) |
 | `npm run build` | Tip kontrolü ve üretim derlemesini (`out/`) oluşturur |
+| `npm run build:server` | Bağımsız multiplayer WebSocket sunucusunu `dist/server/` içine derler |
+| `npm run start:server` | Derlenmiş multiplayer sunucusunu başlatır (`node dist/server/server/src/index.js`) |
 | `npm run start` | Derlenmiş Electron uygulamasını önizler (`electron-vite preview`) |
 | `npm run release:dry` | Semantic Release simülasyonunu yerelde çalıştırır |
 | `npm run build:unpack` | Paketsiz uygulama dizini üretir (`electron-builder --dir`) |
@@ -96,11 +115,13 @@ npm run dev
 ## Proje Mimarisi
 
 ```text
+server/
+└── src/         # Yetkili multiplayer HTTP + WebSocket oda sunucusu
 src/
 ├── main/        # Electron ana süreç, atomik JSON yerel kayıt, otomatik güncelleyici
 ├── preload/     # İzole window.blackjackAPI köprüsü
-├── renderer/    # Vue 3 + Pinia arayüz, Lobi, Masa, Stitch çipler ve WebAudio motoru
-└── shared/      # Blackjack, Strateji, Hi-Lo Sayım, Salonlar, Yan Bahis, Analitik ve i18n
+├── renderer/    # Vue 3 + Pinia arayüz, Lobi, Solo & Multiplayer Masalar ve WebAudio motoru
+└── shared/      # Blackjack, Strateji, Hi-Lo, Salonlar, Yan Bahis, Multiplayer Protokol/Motor ve i18n
 ```
 
 ---

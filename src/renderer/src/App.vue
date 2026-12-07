@@ -2,6 +2,7 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { getSideBetOutcomeKey } from '@shared/engine/sideBets'
 import { useGameStore } from '@renderer/stores/gameStore'
+import { useMultiplayerStore } from '@renderer/stores/multiplayerStore'
 import { useI18n } from '@renderer/composables/useI18n'
 import TopBar from '@renderer/components/TopBar.vue'
 import HandArea from '@renderer/components/HandArea.vue'
@@ -13,10 +14,12 @@ import CoachHud from '@renderer/components/CoachHud.vue'
 import StatsModal from '@renderer/components/StatsModal.vue'
 import SettingsModal from '@renderer/components/SettingsModal.vue'
 import LoungeLobby from '@renderer/components/LoungeLobby.vue'
+import MultiplayerTable from '@renderer/components/MultiplayerTable.vue'
 import AiSeatCard from '@renderer/components/AiSeatCard.vue'
 import logoMark from '@renderer/assets/logo-mark.png'
 
 const store = useGameStore()
+const mpStore = useMultiplayerStore()
 const { t } = useI18n()
 
 const statsOpen = ref(false)
@@ -56,6 +59,21 @@ const ruleInscription = computed(() =>
   }).toUpperCase()
 )
 
+function isEditableTarget(target: EventTarget | null): boolean {
+  const el = target as HTMLElement | null
+  if (!el) return false
+  const tag = el.tagName?.toUpperCase()
+  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || Boolean(el.isContentEditable)
+}
+
+function isTextInputFocused(e: KeyboardEvent): boolean {
+  return (
+    isEditableTarget(e.target) ||
+    isEditableTarget(document.activeElement) ||
+    document.activeElement?.id === 'input-mp-chat'
+  )
+}
+
 function handleKeyDown(e: KeyboardEvent): void {
   if (e.metaKey || e.ctrlKey || e.altKey) return
 
@@ -65,9 +83,40 @@ function handleKeyDown(e: KeyboardEvent): void {
     return
   }
 
-  if (store.currentView !== 'table' || statsOpen.value || settingsOpen.value) return
+  if (isTextInputFocused(e)) return
 
   const key = e.key.toLowerCase()
+
+  if (mpStore.inRoom) {
+    if (statsOpen.value || settingsOpen.value || mpStore.reconnecting) return
+
+    if (
+      (key === ' ' || key === 'enter') &&
+      document.activeElement?.tagName !== 'BUTTON'
+    ) {
+      if (mpStore.canRebuy) {
+        e.preventDefault()
+        mpStore.rebuy()
+      } else if (
+        (mpStore.snapshot?.phase === 'betting' || mpStore.snapshot?.phase === 'round-over') &&
+        mpStore.canDeal
+      ) {
+        e.preventDefault()
+        mpStore.toggleReady()
+      }
+      return
+    }
+
+    if (mpStore.canAct) {
+      if (key === 'h' && mpStore.allowHit) mpStore.hit()
+      else if (key === 's' && mpStore.allowStand) mpStore.stand()
+      else if (key === 'd' && mpStore.allowDouble) mpStore.doubleDown()
+      else if (key === 'p' && mpStore.allowSplit) mpStore.split()
+    }
+    return
+  }
+
+  if (store.currentView !== 'table' || statsOpen.value || settingsOpen.value) return
 
   if ((key === ' ' || key === 'enter') && showChipTray.value && store.canDeal) {
     e.preventDefault()
@@ -97,11 +146,11 @@ onUnmounted(() => {
 <template>
   <div
     class="casino-table-bg flex h-full w-full flex-col overflow-hidden"
-    :class="{ 'table-hot-streak': isHotStreak }"
+    :class="{ 'table-hot-streak': !mpStore.inRoom && isHotStreak }"
   >
-    <!-- Top Header Rail (Table View Only) -->
+    <!-- Top Header Rail (Solo Table View Only) -->
     <TopBar
-      v-if="store.currentView === 'table'"
+      v-if="!mpStore.inRoom && store.currentView === 'table'"
       class="shrink-0"
     />
 
@@ -248,10 +297,15 @@ onUnmounted(() => {
       </div>
     </Transition>
 
-    <!-- Entry Lounge Lobby / Main Table Cross-Fade -->
+    <!-- Multiplayer Room / Entry Lounge Lobby / Solo Main Table Cross-Fade -->
     <Transition name="view-fade" mode="out-in">
+      <MultiplayerTable
+        v-if="mpStore.inRoom"
+        key="multiplayer"
+      />
+
       <LoungeLobby
-        v-if="store.currentView === 'lobby'"
+        v-else-if="store.currentView === 'lobby'"
         key="lobby"
         @open-stats="statsOpen = true"
         @open-settings="settingsOpen = true"

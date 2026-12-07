@@ -59,12 +59,29 @@ Switchable live in Turkish (**TR**), English (**EN**), German (**DE**), and Lati
 
 | Shortcut | Action |
 | --- | --- |
-| `Space` / `Enter` | Deal / Re-bet |
+| `Space` / `Enter` | Deal / Re-bet (or Ready / Rebuy in Multiplayer) |
 | `H` | Hit |
 | `S` | Stand |
 | `D` | Double Down |
 | `P` | Split |
-| `Esc` | Close open modal |
+| `Esc` | Close open modal, scoreboard, or room chat |
+
+---
+
+## Self-Hosting the Multiplayer Server (Docker)
+
+Play live **Friends Table** sessions with **2–5 players** (with optional AI fill, shareable `E21-XXXXXX` room codes, Rebuy & Spectator support, quick emotes, table chat, and unassisted online rules isolated from your solo bankroll and stats) by running the lightweight Node WebSocket server with Docker:
+
+```bash
+docker compose up -d
+```
+
+- **Environment variables:** `PORT=3121` (mapped `${PORT:-3121}:3121`) and `MAX_ROOMS=50` (configurable via `docker-compose.yml` or environment overrides).
+- **Health check:** Verify the server is running via `GET /health` (e.g. `curl http://localhost:3121/health`), which returns JSON:
+  ```json
+  { "ok": true, "rooms": 0, "clients": 0 }
+  ```
+- **Connect from the app:** Behind a TLS reverse proxy (recommended for public hosting), enter your `wss://your-domain` URL (or `ws://host:3121` on a LAN/local host) in **Settings** (**Multiplayer Server URL**) or directly under **Server URL** inside the **Friends Table** (**Create Table** / **Join Table**) modal from the Lobby.
 
 ---
 
@@ -86,6 +103,8 @@ npm run dev
 | `npm run test:watch` | Runs Vitest in watch mode |
 | `npm run typecheck` | Runs TypeScript checks (`tsc` for node + `vue-tsc` for web) |
 | `npm run build` | Type-checks and builds production bundles into `out/` |
+| `npm run build:server` | Compiles the standalone multiplayer WebSocket server into `dist/server/` |
+| `npm run start:server` | Runs the compiled multiplayer server (`node dist/server/server/src/index.js`) |
 | `npm run start` | Previews the built Electron application (`electron-vite preview`) |
 | `npm run release:dry` | Runs `semantic-release` locally in dry-run mode |
 | `npm run build:unpack` | Builds unpacked app directory via `electron-builder --dir` |
@@ -96,11 +115,13 @@ npm run dev
 ## Project Structure
 
 ```text
+server/
+└── src/         # Authoritative multiplayer HTTP + WebSocket room server
 src/
 ├── main/        # Electron main process, atomic JSON persistence, auto-updater
 ├── preload/     # Context-isolated window.blackjackAPI bridge
-├── renderer/    # Vue 3 + Pinia UI, Lobby, Felt Table, Stitch-derived Chips, WebAudio
-└── shared/      # Pure Blackjack, Strategy, Hi-Lo Counting, Lounges, Side Bets, Stats & i18n
+├── renderer/    # Vue 3 + Pinia UI, Lobby, Solo & Multiplayer Felt Tables, WebAudio
+└── shared/      # Pure Blackjack, Strategy, Hi-Lo, Lounges, Side Bets, Multiplayer Protocol/Engine & i18n
 ```
 
 ---

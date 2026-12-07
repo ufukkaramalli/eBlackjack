@@ -236,13 +236,6 @@ function handleDocumentClick(e: MouseEvent): void {
   }
 }
 
-function isEditableTarget(target: EventTarget | null): boolean {
-  const el = target as HTMLElement | null
-  if (!el) return false
-  const tag = el.tagName
-  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable
-}
-
 function handleKeyDown(e: KeyboardEvent): void {
   if (e.metaKey || e.ctrlKey || e.altKey) return
 
@@ -251,30 +244,6 @@ function handleKeyDown(e: KeyboardEvent): void {
     if (mp.chatOpen) {
       mp.setChatOpen(false)
     }
-    return
-  }
-
-  if (isEditableTarget(e.target) || isEditableTarget(document.activeElement)) return
-  if (document.activeElement?.id === 'input-mp-chat') return
-  if (!mp.inRoom || mp.reconnecting) return
-
-  const key = e.key.toLowerCase()
-
-  if ((key === ' ' || key === 'enter') && isBetOrRoundOver.value) {
-    const activeEl = document.activeElement as HTMLElement | null
-    if (activeEl?.tagName === 'BUTTON') return
-    if (!isReadyToggleDisabled.value) {
-      e.preventDefault()
-      mp.toggleReady()
-    }
-    return
-  }
-
-  if (mp.canAct) {
-    if (key === 'h' && mp.allowHit) mp.hit()
-    else if (key === 's' && mp.allowStand) mp.stand()
-    else if (key === 'd' && mp.allowDouble) mp.doubleDown()
-    else if (key === 'p' && mp.allowSplit) mp.split()
   }
 }
 
