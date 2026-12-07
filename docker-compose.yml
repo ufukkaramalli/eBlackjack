@@ -1,0 +1,12 @@
+services:
+  eblackjack-server:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: eblackjack-server
+    restart: unless-stopped
+    ports:
+      - "${PORT:-3121}:3121"
+    environment:
+      PORT: "3121"
+      MAX_ROOMS: "${MAX_ROOMS:-50}"
