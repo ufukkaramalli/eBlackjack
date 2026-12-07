@@ -74,6 +74,22 @@ function translateMpError(locale: Locale, code: MpClientErrorCode): string {
   return t(locale, key)
 }
 
+function sumSeatSideBets(seat: PublicPlayerSeat): number {
+  return (
+    Math.max(0, seat.stagedSideBets.perfectPairs) +
+    Math.max(0, seat.stagedSideBets.twentyOnePlusThree)
+  )
+}
+
+function hasValidSeatWager(seat: PublicPlayerSeat, minBet: number, maxBet: number): boolean {
+  const sideBets = sumSeatSideBets(seat)
+  return (
+    seat.stagedBet >= minBet &&
+    seat.stagedBet <= maxBet &&
+    seat.stagedBet + sideBets <= seat.bankroll
+  )
+}
+
 function resolveDefaultServerUrl(configured?: string): string {
   const trimmed = configured?.trim()
   if (trimmed) return trimmed
@@ -167,18 +183,34 @@ export const useMultiplayerStore = defineStore('multiplayer', () => {
   })
 
   const canBet = computed(() =>
-    Boolean(inRoom.value && snapshot.value?.phase === 'betting' && localSeat.value)
+    Boolean(
+      inRoom.value &&
+        !reconnecting.value &&
+        snapshot.value?.phase === 'betting' &&
+        localSeat.value
+    )
   )
 
   const canDeal = computed(() => {
-    if (!inRoom.value || !snapshot.value || !localSeat.value) return false
+    if (!inRoom.value || reconnecting.value || !snapshot.value || !localSeat.value) return false
     if (snapshot.value.phase === 'round-over') return true
-    if (snapshot.value.phase === 'betting') {
-      return (
-        localSeat.value.stagedBet >= activeLounge.value.minBet ||
-        localSeat.value.stagedBet === 0
+    if (snapshot.value.phase !== 'betting') return false
+
+    const { minBet, maxBet } = activeLounge.value
+    if (hasValidSeatWager(localSeat.value, minBet, maxBet)) {
+      return true
+    }
+
+    const localSideBets = sumSeatSideBets(localSeat.value)
+    if (localSeat.value.stagedBet === 0 && localSideBets === 0) {
+      return snapshot.value.seats.some(
+        (seat) =>
+          seat.seatId !== localSeatId.value &&
+          seat.connected &&
+          hasValidSeatWager(seat, minBet, maxBet)
       )
     }
+
     return false
   })
 
@@ -192,6 +224,7 @@ export const useMultiplayerStore = defineStore('multiplayer', () => {
   const canAct = computed(() =>
     Boolean(
       inRoom.value &&
+        !reconnecting.value &&
         snapshot.value?.phase === 'player-turns' &&
         snapshot.value.activeTurnSeatId === localSeatId.value &&
         activeHand.value &&
@@ -228,7 +261,14 @@ export const useMultiplayerStore = defineStore('multiplayer', () => {
   })
 
   const allowInsurance = computed(() => {
-    if (!inRoom.value || snapshot.value?.phase !== 'insurance' || !localSeat.value) return false
+    if (
+      !inRoom.value ||
+      reconnecting.value ||
+      snapshot.value?.phase !== 'insurance' ||
+      !localSeat.value
+    ) {
+      return false
+    }
     if (localSeat.value.status !== 'active' || localSeat.value.insuranceDecided) return false
     const firstHand = localSeat.value.hands[0]
     if (!firstHand) return false
@@ -239,6 +279,7 @@ export const useMultiplayerStore = defineStore('multiplayer', () => {
   const canRebuy = computed(() =>
     Boolean(
       inRoom.value &&
+        !reconnecting.value &&
         (snapshot.value?.phase === 'betting' || snapshot.value?.phase === 'round-over') &&
         localSeat.value &&
         localSeat.value.bankroll < activeLounge.value.minBet
@@ -613,8 +654,12 @@ export const useMultiplayerStore = defineStore('multiplayer', () => {
   }
 
   function getAvailableForMainBet(seat: PublicPlayerSeat): number {
-    const sideBets = seat.stagedSideBets.perfectPairs + seat.stagedSideBets.twentyOnePlusThree
-    return Math.max(0, seat.bankroll - sideBets)
+    return Math.max(0, seat.bankroll - sumSeatSideBets(seat))
+  }
+
+  function sendInRoom(msg: ClientMessage): boolean {
+    if (!inRoom.value || reconnecting.value || !client.isOpen()) return false
+    return client.send(msg)
   }
 
   function addChip(amount: number): void {
@@ -625,7 +670,7 @@ export const useMultiplayerStore = defineStore('multiplayer', () => {
       activeLounge.value.maxBet
     )
     if (localSeat.value.stagedBet + amount > maxAllowed) return
-    client.send({ type: 'add_chip', amount })
+    sendInRoom({ type: 'add_chip', amount })
   }
 
   function setBet(amount: number): void {
@@ -636,17 +681,17 @@ export const useMultiplayerStore = defineStore('multiplayer', () => {
       activeLounge.value.maxBet
     )
     const clamped = Math.max(0, Math.min(Math.floor(amount), maxAllowed))
-    client.send({ type: 'set_bet', amount: clamped })
+    sendInRoom({ type: 'set_bet', amount: clamped })
   }
 
   function clearBet(): void {
     if (!canBet.value || !localSeat.value) return
-    client.send({ type: 'set_bet', amount: 0 })
+    if (!sendInRoom({ type: 'set_bet', amount: 0 })) return
     if (localSeat.value.stagedSideBets.perfectPairs > 0) {
-      client.send({ type: 'set_side_bet', sideBet: 'perfectPairs', action: 'clear' })
+      sendInRoom({ type: 'set_side_bet', sideBet: 'perfectPairs', action: 'clear' })
     }
     if (localSeat.value.stagedSideBets.twentyOnePlusThree > 0) {
-      client.send({ type: 'set_side_bet', sideBet: 'twentyOnePlusThree', action: 'clear' })
+      sendInRoom({ type: 'set_side_bet', sideBet: 'twentyOnePlusThree', action: 'clear' })
     }
   }
 
@@ -658,7 +703,7 @@ export const useMultiplayerStore = defineStore('multiplayer', () => {
     )
     const amount = Math.min(lastBetAmount.value, maxAllowed)
     if (amount <= 0) return
-    client.send({ type: 'set_bet', amount })
+    sendInRoom({ type: 'set_bet', amount })
   }
 
   function doubleBet(): void {
@@ -671,7 +716,7 @@ export const useMultiplayerStore = defineStore('multiplayer', () => {
     )
     const amount = Math.min(base * 2, maxAllowed)
     if (amount <= 0) return
-    client.send({ type: 'set_bet', amount })
+    sendInRoom({ type: 'set_bet', amount })
   }
 
   function allIn(): void {
@@ -681,15 +726,15 @@ export const useMultiplayerStore = defineStore('multiplayer', () => {
       activeLounge.value.maxBet
     )
     if (maxAllowed <= 0) return
-    client.send({ type: 'set_bet', amount: maxAllowed })
+    sendInRoom({ type: 'set_bet', amount: maxAllowed })
   }
 
   function toggleReady(): void {
-    if (!inRoom.value || !snapshot.value || !localSeat.value) return
+    if (!inRoom.value || reconnecting.value || !snapshot.value || !localSeat.value) return
     if (snapshot.value.phase !== 'betting' && snapshot.value.phase !== 'round-over') return
     const nextReady = !localSeat.value.ready
     if (snapshot.value.phase === 'betting' && nextReady && !canDeal.value) return
-    client.send({ type: 'set_ready', ready: nextReady })
+    sendInRoom({ type: 'set_ready', ready: nextReady })
   }
 
   function toggleSideBet(type: SideBetType, action: 'add' | 'clear'): void {
@@ -700,54 +745,61 @@ export const useMultiplayerStore = defineStore('multiplayer', () => {
       if (remaining < step) return
       if (localSeat.value.stagedSideBets[type] + step > activeLounge.value.maxSideBet) return
     }
-    client.send({ type: 'set_side_bet', sideBet: type, action })
+    sendInRoom({ type: 'set_side_bet', sideBet: type, action })
   }
 
   function chooseInsurance(take: boolean): void {
-    if (!inRoom.value || snapshot.value?.phase !== 'insurance' || !localSeat.value) return
+    if (
+      !inRoom.value ||
+      reconnecting.value ||
+      snapshot.value?.phase !== 'insurance' ||
+      !localSeat.value
+    ) {
+      return
+    }
     if (localSeat.value.status !== 'active' || localSeat.value.insuranceDecided) return
     if (take && !allowInsurance.value) return
-    client.send({ type: 'insurance_decision', take })
+    sendInRoom({ type: 'insurance_decision', take })
   }
 
   function hit(): void {
     if (!allowHit.value) return
-    client.send({ type: 'player_action', action: 'hit' })
+    sendInRoom({ type: 'player_action', action: 'hit' })
   }
 
   function stand(): void {
     if (!allowStand.value) return
-    client.send({ type: 'player_action', action: 'stand' })
+    sendInRoom({ type: 'player_action', action: 'stand' })
   }
 
   function doubleDown(): void {
     if (!allowDouble.value) return
-    client.send({ type: 'player_action', action: 'double' })
+    sendInRoom({ type: 'player_action', action: 'double' })
   }
 
   function split(): void {
     if (!allowSplit.value) return
-    client.send({ type: 'player_action', action: 'split' })
+    sendInRoom({ type: 'player_action', action: 'split' })
   }
 
   function rebuy(): void {
     if (!canRebuy.value) return
-    client.send({ type: 'rebuy' })
+    sendInRoom({ type: 'rebuy' })
   }
 
   function sendEmote(emote: EmoteId): void {
-    if (!inRoom.value) return
+    if (!inRoom.value || reconnecting.value || !client.isOpen()) return
     if (!(EMOTE_IDS as readonly string[]).includes(emote)) return
-    client.send({ type: 'send_emote', emote })
+    sendInRoom({ type: 'send_emote', emote })
   }
 
   function sendChat(text: string): void {
-    if (!inRoom.value || typeof text !== 'string') return
+    if (!inRoom.value || reconnecting.value || !client.isOpen() || typeof text !== 'string') return
     const cleaned = text.replace(/[\u0000-\u001F\u007F]/g, ' ').trim()
     if (!cleaned) return
     const clamped = cleaned.slice(0, MAX_CHAT_LENGTH).trim()
     if (!clamped) return
-    client.send({ type: 'send_chat', text: clamped })
+    sendInRoom({ type: 'send_chat', text: clamped })
   }
 
   function setChatOpen(open: boolean): void {

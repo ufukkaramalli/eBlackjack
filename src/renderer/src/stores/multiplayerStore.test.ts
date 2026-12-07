@@ -613,6 +613,17 @@ describe('multiplayerStore state isolation and live events', () => {
     mp.addChip(25)
     mp.clearBet()
     mp.toggleSideBet('perfectPairs', 'add')
+
+    // Server updates localSeat with valid stagedBet before toggling Ready
+    ws.triggerMessage({
+      type: 'room_state',
+      serverTime: 3200,
+      snapshot: makeSnapshot({
+        loungeId: 'lounge',
+        phase: 'betting',
+        seats: [makeSeat({ seatId: 's0', nickname: 'Alice', bankroll: 1200, stagedBet: 25 })]
+      })
+    })
     mp.toggleReady()
 
     const sent = ws.parsedSent().slice(1)
@@ -905,5 +916,241 @@ describe('multiplayerStore state isolation and live events', () => {
     ])
 
     vi.unstubAllEnvs()
+  })
+
+  it('enforces canDeal table wager rules during betting (requires local or other connected valid bet)', () => {
+    const mp = useMultiplayerStore()
+
+    // Solo at table with stagedBet=0 -> cannot deal/ready
+    mp.applyServerMessage({
+      type: 'welcome',
+      seatId: 's0',
+      sessionToken: 'tok-deal',
+      serverTime: 1000,
+      snapshot: makeSnapshot({
+        loungeId: 'monte-carlo', // minBet: 25, maxBet: 1500
+        phase: 'betting',
+        seats: [makeSeat({ seatId: 's0', bankroll: 1000, stagedBet: 0 })]
+      })
+    })
+    expect(mp.canDeal).toBe(false)
+
+    // Other seat disconnected with bet -> still cannot deal
+    mp.applyServerMessage({
+      type: 'room_state',
+      serverTime: 1100,
+      snapshot: makeSnapshot({
+        loungeId: 'monte-carlo',
+        phase: 'betting',
+        seats: [
+          makeSeat({ seatId: 's0', bankroll: 1000, stagedBet: 0 }),
+          makeSeat({ seatId: 's1', seatIndex: 1, connected: false, stagedBet: 50, bankroll: 1000 })
+        ]
+      })
+    })
+    expect(mp.canDeal).toBe(false)
+
+    // Other connected seat places valid bet >= minBet while local seat sits out cleanly (0 main + 0 side) -> true
+    mp.applyServerMessage({
+      type: 'room_state',
+      serverTime: 1200,
+      snapshot: makeSnapshot({
+        loungeId: 'monte-carlo',
+        phase: 'betting',
+        seats: [
+          makeSeat({ seatId: 's0', bankroll: 1000, stagedBet: 0 }),
+          makeSeat({ seatId: 's1', seatIndex: 1, connected: true, stagedBet: 50, bankroll: 1000 })
+        ]
+      })
+    })
+    expect(mp.canDeal).toBe(true)
+
+    // Sitting out with leftover side bet > 0 is not a clean sit-out -> false
+    mp.applyServerMessage({
+      type: 'room_state',
+      serverTime: 1300,
+      snapshot: makeSnapshot({
+        loungeId: 'monte-carlo',
+        phase: 'betting',
+        seats: [
+          makeSeat({
+            seatId: 's0',
+            bankroll: 1000,
+            stagedBet: 0,
+            stagedSideBets: { perfectPairs: 25, twentyOnePlusThree: 0 }
+          }),
+          makeSeat({ seatId: 's1', seatIndex: 1, connected: true, stagedBet: 50, bankroll: 1000 })
+        ]
+      })
+    })
+    expect(mp.canDeal).toBe(false)
+
+    // Local stagedBet >= minBet but total wager exceeds bankroll -> false
+    mp.applyServerMessage({
+      type: 'room_state',
+      serverTime: 1400,
+      snapshot: makeSnapshot({
+        loungeId: 'monte-carlo',
+        phase: 'betting',
+        seats: [
+          makeSeat({
+            seatId: 's0',
+            bankroll: 40,
+            stagedBet: 25,
+            stagedSideBets: { perfectPairs: 25, twentyOnePlusThree: 0 }
+          })
+        ]
+      })
+    })
+    expect(mp.canDeal).toBe(false)
+
+    // Local valid wager -> true
+    mp.applyServerMessage({
+      type: 'room_state',
+      serverTime: 1500,
+      snapshot: makeSnapshot({
+        loungeId: 'monte-carlo',
+        phase: 'betting',
+        seats: [makeSeat({ seatId: 's0', bankroll: 1000, stagedBet: 25 })]
+      })
+    })
+    expect(mp.canDeal).toBe(true)
+  })
+
+  it('disables betting, gameplay, insurance, rebuy getters and blocks senders while reconnecting', () => {
+    vi.useFakeTimers()
+    const mp = useMultiplayerStore()
+    mp.joinRoom({ roomCode: '7K4A9B', nickname: 'Alice' })
+    const ws1 = MockWebSocket.instances[0]
+    ws1.triggerOpen()
+
+    // Start in betting with low bankroll so both canBet, canDeal (via valid bet), and canRebuy would apply,
+    // wait: test betting/rebuy first, then player-turns, then insurance while reconnecting
+    ws1.triggerMessage({
+      type: 'welcome',
+      seatId: 's0',
+      sessionToken: 'tok-reconn-guard',
+      serverTime: 1000,
+      snapshot: makeSnapshot({
+        loungeId: 'monte-carlo', // minBet 25
+        phase: 'betting',
+        seats: [makeSeat({ seatId: 's0', nickname: 'Alice', bankroll: 10, stagedBet: 0 })]
+      })
+    })
+    expect(mp.canBet).toBe(true)
+    expect(mp.canRebuy).toBe(true)
+
+    // Drop socket -> reconnecting becomes true
+    ws1.triggerUnexpectedClose()
+    expect(mp.reconnecting).toBe(true)
+    expect(mp.inRoom).toBe(true)
+
+    // Betting / rebuy getters must all be false and senders must be no-ops while reconnecting
+    expect(mp.canBet).toBe(false)
+    expect(mp.canDeal).toBe(false)
+    expect(mp.canRebuy).toBe(false)
+
+    const countBefore = ws1.sent.length
+    mp.addChip(25)
+    mp.setBet(25)
+    mp.clearBet()
+    mp.toggleReady()
+    mp.rebuy()
+    mp.sendEmote('fire')
+    mp.sendChat('hello?')
+    expect(ws1.sent).toHaveLength(countBefore)
+
+    // Reconnect in player-turns, verify action getters active, then drop ws2
+    vi.advanceTimersByTime(1000)
+    const ws2 = MockWebSocket.instances[1]
+    ws2.triggerOpen()
+    ws2.triggerMessage({
+      type: 'welcome',
+      seatId: 's0',
+      sessionToken: 'tok-reconn-guard',
+      serverTime: 1500,
+      snapshot: makeSnapshot({
+        phase: 'player-turns',
+        activeTurnSeatId: 's0',
+        seats: [
+          makeSeat({
+            seatId: 's0',
+            nickname: 'Alice',
+            bankroll: 500,
+            hands: [makeHand({ cards: [makeCard('1', '8'), makeCard('2', '8', 'hearts')], bet: 100 })]
+          })
+        ]
+      })
+    })
+    expect(mp.reconnecting).toBe(false)
+    expect(mp.canAct).toBe(true)
+    expect(mp.allowSplit).toBe(true)
+
+    ws2.triggerUnexpectedClose()
+    expect(mp.reconnecting).toBe(true)
+    expect(mp.canAct).toBe(false)
+    expect(mp.allowHit).toBe(false)
+    expect(mp.allowStand).toBe(false)
+    expect(mp.allowDouble).toBe(false)
+    expect(mp.allowSplit).toBe(false)
+
+    const ws2CountBefore = ws2.sent.length
+    mp.hit()
+    mp.stand()
+    mp.doubleDown()
+    mp.split()
+    mp.sendEmote('clap')
+    mp.sendChat('still blocked')
+    expect(ws2.sent).toHaveLength(ws2CountBefore)
+
+    // Reconnect in insurance -> allowInsurance true, drop ws3 -> allowInsurance false
+    vi.advanceTimersByTime(1000)
+    const ws3 = MockWebSocket.instances[2]
+    ws3.triggerOpen()
+    ws3.triggerMessage({
+      type: 'welcome',
+      seatId: 's0',
+      sessionToken: 'tok-reconn-guard',
+      serverTime: 2500,
+      snapshot: makeSnapshot({
+        phase: 'insurance',
+        seats: [
+          makeSeat({
+            seatId: 's0',
+            nickname: 'Alice',
+            bankroll: 500,
+            insuranceDecided: false,
+            hands: [makeHand({ bet: 100 })]
+          })
+        ]
+      })
+    })
+    expect(mp.reconnecting).toBe(false)
+    expect(mp.allowInsurance).toBe(true)
+
+    ws3.triggerUnexpectedClose()
+    expect(mp.reconnecting).toBe(true)
+    expect(mp.allowInsurance).toBe(false)
+    mp.chooseInsurance(true)
+    expect(ws3.parsedSent().some((m) => m.type === 'insurance_decision')).toBe(false)
+
+    // Reconnect in round-over -> canDeal true, drop ws4 -> canDeal false
+    vi.advanceTimersByTime(1000)
+    const ws4 = MockWebSocket.instances[3]
+    ws4.triggerOpen()
+    ws4.triggerMessage({
+      type: 'welcome',
+      seatId: 's0',
+      sessionToken: 'tok-reconn-guard',
+      serverTime: 3500,
+      snapshot: makeSnapshot({
+        phase: 'round-over',
+        seats: [makeSeat({ seatId: 's0', nickname: 'Alice', bankroll: 500 })]
+      })
+    })
+    expect(mp.canDeal).toBe(true)
+    ws4.triggerUnexpectedClose()
+    expect(mp.reconnecting).toBe(true)
+    expect(mp.canDeal).toBe(false)
   })
 })
