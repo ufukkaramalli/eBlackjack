@@ -7,7 +7,7 @@
 <h1 align="center">eBlackjack (e21)</h1>
 
 <p align="center">
-  A multi-platform desktop Blackjack &amp; Basic Strategy trainer built with <strong>Electron</strong>, <strong>Vue 3</strong>, <strong>TypeScript</strong>, <strong>Pinia</strong>, and <strong>Tailwind CSS</strong> for Windows, macOS, and Linux.
+  A multi-platform desktop Blackjack trainer &amp; online <strong>Friends Table</strong> client built with <strong>Electron</strong>, <strong>Vue 3</strong>, <strong>TypeScript</strong>, <strong>Pinia</strong>, <strong>Tailwind CSS</strong>, and an optional self-hosted <strong>Node.js + Docker WebSocket</strong> server for Windows, macOS, and Linux.
 </p>
 
 ---
@@ -41,6 +41,13 @@
 - Two distinct AI companions sit beside your spot in every lounge (configurable in Settings), playing their own hands (`Hit`, `Stand`, `Double`) before the dealer reveals the hole card.
 - All exposed AI cards count honestly into the shoe depletion and Hi-Lo card count.
 
+### Online Multiplayer Friends Tables
+- **Zero-Account Room Codes (`E21-XXXXXX`):** Open **Play with Friends** right from the Lounge Lobby to create or join a live table for **2–5 players**. The host chooses a lounge ruleset (`Classic Lounge`, `Monte Carlo`, `High Roller`, or `VIP Private Room`), starting bankroll (`$500`, `$1,000`, `$2,500`, or `$5,000`), and optional AI fill (up to `2` AI companions that automatically step aside as friends join).
+- **Authoritative Server & Strict Solo Isolation:** The WebSocket server executes `src/shared/engine/` directly (main bets, **Perfect Pairs**, **21+3**, **2:1 Insurance**, **3:2 Blackjack**, and a **2-hand Split cap**), strips unrevealed shoe and dealer hole cards from client snapshots, keeps all online rooms **strictly unassisted** (no Strategy Coach or Hi-Lo HUD), and never modifies your offline solo bankroll or stats.
+- **Drop-In Economy, Rebuy & Scoreboard:** Friends can join or leave freely, watch as **Spectators**, or click **Rebuy** (`+startingBankroll`) when busted — ranked fairly in the live **Scoreboard** popover by `Net Profit = bankroll - startingBankroll × (1 + rebuys)`.
+- **AFK Timers, Reconnect & Host Migration:** `15s` betting countdown (begins on the first valid bet, or deals immediately when everyone marks Ready), `10s` insurance window, `25s` per-turn timer (auto-stand on timeout or disconnect), `4.5s` round reset, `30s` `sessionToken` reconnect grace period, and automatic host migration (`15s` on disconnect or immediate on leave).
+- **Live Table Atmosphere:** Real-time friend seat cards with turn countdown rings, synchronized friend audio cues (`card`, `chip`, `knock`, `flip`, `shuffle`, `blackjack`), 6 quick casino emotes (`👏 🔥 😱 🥃 💀 🃏`), and a collapsible 140-char room chat drawer.
+
 ### Architectural Chrome Visuals & Acoustic Audio
 - **Custom Card & Chip Craft:** Frameless `Architectural Chrome` playing cards with bespoke full-bleed `J / Q / K` court portraits, authentic 2–10 pip geometry, smooth GPU-composited deal glides and 3D card flips, plus a riffle-animated dealer shoe.
 - **Lounge-Tailored Casino Chips:** Vector clay-ceramic and brushed-metal chips (`$1` to `$2.5K`) with per-theme edge patterns (`classic-bars`, `monte-carlo-notches`, `royal-chevrons`, `obsidian-vault`) and stacked 3D felt chip columns.
@@ -70,18 +77,25 @@ Switchable live in Turkish (**TR**), English (**EN**), German (**DE**), and Lati
 
 ## Self-Hosting the Multiplayer Server (Docker)
 
-Play live **Friends Table** sessions with **2–5 players** (with optional AI fill, shareable `E21-XXXXXX` room codes, Rebuy & Spectator support, quick emotes, table chat, and unassisted online rules isolated from your solo bankroll and stats) by running the lightweight Node WebSocket server with Docker:
+Run the lightweight authoritative Node 22 + `ws` server on a VPS, PaaS, or local host via Docker (runs as non-root `node` on `node:22-alpine` with a `4096`-byte payload limit, `15s` heartbeat, and `30m` idle room cleanup):
 
 ```bash
 docker compose up -d
 ```
 
-- **Environment variables:** `PORT=3121` (mapped `${PORT:-3121}:3121`) and `MAX_ROOMS=50` (configurable via `docker-compose.yml` or environment overrides).
+Or build and launch directly with Node.js:
+
+```bash
+npm run build:server
+npm run start:server
+```
+
+- **Environment variables:** `PORT=3121` (mapped `${PORT:-3121}:3121` in `docker-compose.yml`) and `MAX_ROOMS=50`; renderer builds also accept `VITE_MULTIPLAYER_SERVER_URL` as the default client fallback instead of `ws://localhost:3121`.
 - **Health check:** Verify the server is running via `GET /health` (e.g. `curl http://localhost:3121/health`), which returns JSON:
   ```json
   { "ok": true, "rooms": 0, "clients": 0 }
   ```
-- **Connect from the app:** Behind a TLS reverse proxy (recommended for public hosting), enter your `wss://your-domain` URL (or `ws://host:3121` on a LAN/local host) in **Settings** (**Multiplayer Server URL**) or directly under **Server URL** inside the **Friends Table** (**Create Table** / **Join Table**) modal from the Lobby.
+- **Connect from the app:** Behind a TLS reverse proxy (recommended for public hosting over the internet), enter your `wss://your-domain` URL (or `ws://host:3121` on a LAN/local host) in **Settings** (**Multiplayer Server URL**) or directly under **Server URL** inside the **Friends Table** (**Create Table** / **Join Table**) modal from the Lobby.
 
 ---
 
@@ -115,8 +129,11 @@ npm run dev
 ## Project Structure
 
 ```text
+Dockerfile
+docker-compose.yml
+tsconfig.server.json
 server/
-└── src/         # Authoritative multiplayer HTTP + WebSocket room server
+└── src/         # Authoritative multiplayer HTTP (/health) + WebSocket room server
 src/
 ├── main/        # Electron main process, atomic JSON persistence, auto-updater
 ├── preload/     # Context-isolated window.blackjackAPI bridge

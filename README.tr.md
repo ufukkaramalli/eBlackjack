@@ -7,7 +7,7 @@
 <h1 align="center">eBlackjack (e21)</h1>
 
 <p align="center">
-  Windows, macOS ve Linux için <strong>Electron</strong>, <strong>Vue 3</strong>, <strong>TypeScript</strong>, <strong>Pinia</strong> ve <strong>Tailwind CSS</strong> ile geliştirilen çoklu platform masaüstü Blackjack ve Strateji Koçu uygulaması.
+  Windows, macOS ve Linux için <strong>Electron</strong>, <strong>Vue 3</strong>, <strong>TypeScript</strong>, <strong>Pinia</strong>, <strong>Tailwind CSS</strong> ve isteğe bağlı kendin barındırılabilen <strong>Node.js + Docker WebSocket</strong> sunucusuyla geliştirilen çoklu platform masaüstü Blackjack, Strateji Koçu ve online <strong>Arkadaş Masası</strong> uygulaması.
 </p>
 
 ---
@@ -41,6 +41,13 @@
 - Her salonda sol ve sağ yanında oturan 2 özgün AI oyuncu (Ayarlar'dan açılıp kapatılabilir), krupiye kapalı kartını açmadan önce kendi ellerini (`Hit`, `Stand`, `Double`) oynar.
 - AI koltuklarına açılan tüm kartlar shoe'dan düşülür ve Hi-Lo sayımına dürüst biçimde dahil edilir.
 
+### Online Arkadaş Masaları (Multiplayer)
+- **Hesapsız Oda Kodları (`E21-XXXXXX`):** Salon Lobisi'ndeki **Arkadaşlarla Oyna** butonundan **2–5 oyunculu** canlı masa kurun veya koda katılın. Ev sahibi salon kural setini (`Classic Lounge`, `Monte Carlo`, `High Roller`, `VIP Özel Oda`), başlangıç kasasını (`$500`, `$1,000`, `$2,500`, `$5,000`) ve isteğe bağlı AI dolumunu (boş koltuklara en fazla `2` AI masadaşı, gerçek oyuncular geldikçe yer açılır) seçer.
+- **Yetkili Sunucu & Tam Solo İzolasyonu:** Sunucu `src/shared/engine/` motorunu doğrudan çalıştırır (ana bahis, **Perfect Pairs**, **21+3**, **2:1 Sigorta**, **3:2 Blackjack** ve **2 ellik Split sınırı**); kapalı shoe ve krupiye hole kartını açılana kadar istemcilere göndermez; online masaları **tamamen yardımcısız** tutar (Strateji Koçu / Hi-Lo HUD yok) ve çevrimdışı solo kasanızı ya da istatistiklerinizi asla etkilemez.
+- **Rahat Gir-Çık Ekonomi, Kasa Yenileme & Sıralama:** Batan oyuncular **Kasa Yenile** (`+startingBankroll`) ile devam edebilir veya **İzleyici** olarak masada kalabilir; canlı **Masa Sıralaması** tablosu `Net Kâr = kasa - başlangıçKasası × (1 + yenileme)` formülüyle adil sıralanır.
+- **AFK Zamanlayıcıları, Yeniden Bağlanma & Ev Sahibi Devri:** `15sn` bahis geri sayımı (ilk geçerli bahiste başlar, herkes Hazırım dediğinde anında dağıtır), `10sn` sigorta penceresi, `25sn` hamle süresi (süre dolunca veya bağlantı kopunca otomatik Stand), `4.5sn` el sonu sıfırlama, `30sn` `sessionToken` yeniden bağlanma süresi ve otomatik ev sahibi devri (ayrılmada anında, kopmada `15sn`).
+- **Canlı Masa Atmosferi:** Sıra geri sayımlı arkadaş koltuk kartları, senkronize ses efektleri (`card`, `chip`, `knock`, `flip`, `shuffle`, `blackjack`), 6 hızlı tepki (`👏 🔥 😱 🥃 💀 🃏`) ve 140 karakterlik açılır/kapanır oda sohbeti.
+
 ### Architectural Chrome Görseller & Akustik Ses Motoru
 - **Özel Kart & Çip Tasarımı:** Çerçevesiz tam alan portreli (`J / Q / K`) `Architectural Chrome` kartlar, otantik 2–10 pip yerleşimi, GPU hızlandırmalı akıcı kart gelişi/3D dönüş animasyonları ve karıştırma sırasında dalgalanan kart ayakkabısı (shoe).
 - **Salonlara Özel Casino Çipleri:** `$1`–`$2.5K` arası tüm değerlerde tema uyumlu kenar desenlerine (`classic-bars`, `monte-carlo-notches`, `royal-chevrons`, `obsidian-vault`) sahip vektörel çipler ve 3D masa bahis yığınları.
@@ -70,18 +77,25 @@ Türkçe (**TR**), İngilizce (**EN**), Almanca (**DE**) ve Latince (**LA**) ara
 
 ## Multiplayer Sunucuyu Kendin Barındırma (Docker)
 
-Paylaşılabilir `E21-XXXXXX` oda kodlarıyla **2–5 oyunculu** canlı **Arkadaş Masası** oturumları (isteğe bağlı AI ile boş koltuk doldurma, Kasa Yenile / İzleyici desteği, hızlı tepkiler, masa sohbeti ve solo kasa/istatistiklerden izole yardımcısız online masa kuralları) çalıştırmak için hafif Node WebSocket sunucusunu Docker ile başlatabilirsiniz:
+Hafif Node 22 + `ws` yetkili oyun sunucusunu VPS, PaaS veya kendi makinenizde Docker ile çalıştırabilirsiniz (`node:22-alpine` üzerinde root dışı `node` kullanıcısı, `4096` byte payload sınırı, `15sn` heartbeat ve `30dk` boş oda temizliği):
 
 ```bash
 docker compose up -d
 ```
 
-- **Ortam değişkenleri:** `PORT=3121` (`${PORT:-3121}:3121` eşlemesiyle) ve `MAX_ROOMS=50` (`docker-compose.yml` veya ortam değişkenleriyle özelleştirilebilir).
+İsterseniz Docker olmadan doğrudan Node.js ile de derleyip başlatabilirsiniz:
+
+```bash
+npm run build:server
+npm run start:server
+```
+
+- **Ortam değişkenleri:** `PORT=3121` (`docker-compose.yml` içinde `${PORT:-3121}:3121`) ve `MAX_ROOMS=50`; istemci derlemelerinde varsayılan `ws://localhost:3121` adresini değiştirmek için `VITE_MULTIPLAYER_SERVER_URL` kullanılabilir.
 - **Sağlık kontrolü:** Sunucunun ayakta olduğunu `GET /health` uç noktasıyla doğrulayın (ör. `curl http://localhost:3121/health`); dönen JSON yanıtı:
   ```json
   { "ok": true, "rooms": 0, "clients": 0 }
   ```
-- **Uygulamadan bağlanma:** TLS sonlandırmalı bir reverse proxy arkasında `wss://your-domain` adresini (veya yerel ağda `ws://host:3121`) **Ayarlar** (**Multiplayer Sunucu Adresi**) ekranından ya da Lobideki **Arkadaş Masası** (**Masa Kur** / **Masaya Katıl**) penceresindeki **Sunucu Adresi** alanından girebilirsiniz.
+- **Uygulamadan bağlanma:** İnternet üzerinden farklı evlerden bağlanmak için TLS sonlandırmalı bir reverse proxy arkasındaki `wss://your-domain` adresini (veya yerel ağda `ws://host:3121`) **Ayarlar** (**Multiplayer Sunucu Adresi**) ekranından ya da Lobideki **Arkadaş Masası** (**Masa Kur** / **Masaya Katıl**) penceresindeki **Sunucu Adresi** alanından girebilirsiniz.
 
 ---
 
@@ -115,8 +129,11 @@ npm run dev
 ## Proje Mimarisi
 
 ```text
+Dockerfile
+docker-compose.yml
+tsconfig.server.json
 server/
-└── src/         # Yetkili multiplayer HTTP + WebSocket oda sunucusu
+└── src/         # Yetkili multiplayer HTTP (/health) + WebSocket oda sunucusu
 src/
 ├── main/        # Electron ana süreç, atomik JSON yerel kayıt, otomatik güncelleyici
 ├── preload/     # İzole window.blackjackAPI köprüsü
