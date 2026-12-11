@@ -28,6 +28,9 @@ portable:
 mac:
   category: public.app-category.card-games
   icon: build/icon.png
+  identity: '-'
+  hardenedRuntime: false
+  notarize: false
   target:
     - dmg
     - zip

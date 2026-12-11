@@ -109,7 +109,7 @@ src/
 
 - **`main` Dal Koruması:** Doğrudan push ve force-push kapalıdır; değişiklikler Pull Request + başarılı CI (`typecheck`, `test`, `build`) kontrolleriyle birleştirilir.
 - **Otomatik Sürümleme (`semantic-release`):** `main` dalına birleştirilen [Conventional Commits](https://www.conventionalcommits.org/) commit'lerine göre (`fix:`/`perf:`/`refactor:` → Patch, `feat:` → Minor, `feat!:`/`BREAKING CHANGE:` → Major) GitHub Actions üzerinden otomatik `vX.Y.Z` etiketi, GitHub Release ve `package.json` / `CHANGELOG.md` senkronizasyonu yapılır.
-- **Çoklu Platform Kurulum Paketleri (`build-release.yml`):** Yeni sürüm yayınlandığında Windows (`.exe` NSIS & portable), macOS (`arm64` & `x64` `.dmg`/`.zip`) ve Linux (`.AppImage` & `.deb`) paketleri imzasız (unsigned) olarak üretilip GitHub Release'e eklenir.
+- **Çoklu Platform Kurulum Paketleri (`build-release.yml`):** Yeni sürüm yayınlandığında Windows (`.exe` NSIS & portable, imzasız), macOS (`arm64` & `x64` `.dmg`/`.zip`, ad-hoc imzalı) ve Linux (`.AppImage` & `.deb`, imzasız) paketleri üretilip GitHub Release'e eklenir.
 - **Uygulama İçi Güncelleme:** Açılışta ve **Ayarlar** ekranından GitHub Releases denetlenerek uygulama içi indirme ilerlemesi, tek tıkla yeniden başlatıp güncelleme (`electron-updater`) veya tarayıcıdan indirme seçeneği sunulur.
 
 ## Lisans

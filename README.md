@@ -109,7 +109,7 @@ src/
 
 - **Branch Protection (`main`):** Direct pushes and force-pushes are disabled; changes land via Pull Requests after passing CI checks (`typecheck`, `test`, `build`).
 - **Automated Releases (`semantic-release`):** Merging [Conventional Commits](https://www.conventionalcommits.org/) into `main` calculates the next version (`fix:`/`perf:`/`refactor:` → Patch, `feat:` → Minor, `feat!:`/`BREAKING CHANGE:` → Major), creates the GitHub Release + `vX.Y.Z` tag, and updates `package.json` & `CHANGELOG.md`.
-- **Multi-Platform Installers (`build-release.yml`):** Automatically builds unsigned Windows (`.exe` NSIS & portable), macOS (`arm64` & `x64` `.dmg`/`.zip`), and Linux (`.AppImage` & `.deb`) artifacts and attaches them to the corresponding GitHub Release.
+- **Multi-Platform Installers (`build-release.yml`):** Automatically builds Windows (`.exe` NSIS & portable, unsigned), macOS (`arm64` & `x64` `.dmg`/`.zip`, ad-hoc signed), and Linux (`.AppImage` & `.deb`, unsigned) artifacts and attaches them to the corresponding GitHub Release.
 - **In-App Auto-Updater:** Checks GitHub Releases on launch and inside **Settings**, supporting in-app download progress, one-click restart & install (`electron-updater`), or browser download fallback.
 
 ## License

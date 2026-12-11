@@ -223,4 +223,51 @@ describe('release CI workflows and electron-builder config', () => {
       }
     }
   })
+
+  it('configures explicit macOS ad-hoc signing in electron-builder.yml', () => {
+    const builderDoc = yaml.load(
+      readFileSync(resolve(ROOT, 'electron-builder.yml'), 'utf8')
+    ) as {
+      mac?: {
+        identity?: string | null
+        hardenedRuntime?: boolean
+        notarize?: boolean
+      }
+    }
+
+    expect(builderDoc.mac).toBeDefined()
+    expect(builderDoc.mac?.identity).toBe('-')
+    expect(builderDoc.mac?.hardenedRuntime).toBe(false)
+    expect(builderDoc.mac?.notarize).toBe(false)
+  })
+
+  it('verifies macOS ad-hoc code signatures in build-release.yml before uploading', () => {
+    const doc = yaml.load(
+      readFileSync(resolve(ROOT, '.github/workflows/build-release.yml'), 'utf8')
+    ) as {
+      jobs?: {
+        build?: {
+          steps?: Array<{ name?: string; if?: string; run?: string }>
+        }
+      }
+    }
+
+    const steps = doc.jobs?.build?.steps ?? []
+    const verifyIndex = steps.findIndex(
+      (s) => s.name === 'Verify macOS ad-hoc code signatures'
+    )
+    const uploadIndex = steps.findIndex(
+      (s) => s.name === 'Upload installers to GitHub Release'
+    )
+
+    expect(verifyIndex).toBeGreaterThan(-1)
+    expect(uploadIndex).toBeGreaterThan(verifyIndex)
+
+    const verifyStep = steps[verifyIndex]
+    expect(verifyStep.if).toBe("matrix.platform == 'mac'")
+    expect(verifyStep.run).toContain('codesign --verify --deep --strict')
+    expect(verifyStep.run).toContain('release/mac*/eBlackjack.app')
+    expect(verifyStep.run).toContain('Signature=adhoc')
+    expect(verifyStep.run).toContain('Signature=unsigned')
+  })
 })
