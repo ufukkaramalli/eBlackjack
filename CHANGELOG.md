@@ -1,3 +1,9 @@
+## [1.7.1](https://github.com/ufukkaramalli/eBlackjack/compare/v1.7.0...v1.7.1) (2026-12-11)
+
+### Hata Düzeltmeleri
+
+* **mac:** enable ad-hoc code signing for macOS builds ([a173f41](https://github.com/ufukkaramalli/eBlackjack/commit/a173f413266f07a561fe68c1fe47c2b4eb1c615c))
+
 ## [1.7.0](https://github.com/ufukkaramalli/eBlackjack/compare/v1.6.0...v1.7.0) (2026-12-06)
 
 ### Yeni Özellikler
