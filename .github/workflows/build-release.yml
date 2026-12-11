@@ -88,9 +88,36 @@ jobs:
         shell: bash
         run: npm run build
 
-      - name: Package unsigned installers
+      - name: Package installers
         shell: bash
         run: npx electron-builder ${{ matrix.builder_args }}
+
+      - name: Verify macOS ad-hoc code signatures
+        if: matrix.platform == 'mac'
+        shell: bash
+        run: |
+          shopt -s nullglob
+          apps=(release/mac*/eBlackjack.app)
+          if [ "${#apps[@]}" -lt 2 ]; then
+            echo "::error::Expected both arm64 and x64 macOS .app bundles in release/mac*/"
+            ls -la release || true
+            exit 1
+          fi
+
+          for app in "${apps[@]}"; do
+            echo "Verifying code signature for ${app}..."
+            codesign --verify --deep --strict --verbose=2 "$app"
+            info="$(codesign -dvv "$app" 2>&1)"
+            echo "$info"
+            if echo "$info" | grep -q "Signature=unsigned"; then
+              echo "::error::${app} is unsigned!"
+              exit 1
+            fi
+            if ! echo "$info" | grep -q "Signature=adhoc"; then
+              echo "::error::Expected ad-hoc signature for ${app}!"
+              exit 1
+            fi
+          done
 
       - name: Upload installers to GitHub Release
         shell: bash
